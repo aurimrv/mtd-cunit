@@ -130,7 +130,14 @@ def ensure_mutant(data: dict[str, Any], mutant_id: int) -> dict[str, Any]:
 
 
 def empty_tokens(source: str = "unavailable") -> dict[str, Any]:
-    return {"input": None, "output": None, "source": source}
+    return {
+        "input": None,
+        "output": None,
+        "total": None,
+        "cached": None,
+        "reasoning": None,
+        "source": source,
+    }
 
 
 def empty_cost(source: str = "unavailable") -> dict[str, Any]:
@@ -146,13 +153,13 @@ def normalize_tokens(obj: Any) -> dict[str, Any]:
     if not isinstance(obj, dict):
         return empty_tokens()
     src = obj.get("source")
-    inp = obj.get("input")
-    out = obj.get("output")
-    if inp is None and out is None:
+    fields = ("input", "output", "total", "cached", "reasoning")
+    values = {name: obj.get(name) for name in fields}
+    if all(values[name] is None for name in fields):
         return empty_tokens(src or "unavailable")
     if src is None:
         src = "reported"
-    return {"input": inp, "output": out, "source": src}
+    return {**values, "source": src}
 
 
 def normalize_cost(obj: Any) -> dict[str, Any]:
@@ -189,13 +196,25 @@ def aggregate_tokens(attempts: list[dict[str, Any]]) -> dict[str, Any]:
         outputs.append(float(t["output"]))
     if len(inputs) == 0:
         return empty_tokens("unavailable")
-    if len(inputs) < len(attempts):
-        return {
-            "input": sum(inputs),
-            "output": sum(outputs),
-            "source": "partial",
-        }
-    return {"input": sum(inputs), "output": sum(outputs), "source": "reported"}
+    source = "reported" if len(inputs) == len(attempts) else "partial"
+
+    def _sum_field(name: str) -> float | None:
+        vals: list[float] = []
+        for a in attempts:
+            t = normalize_tokens(a.get("tokens"))
+            if t["source"] == "unavailable" or t.get(name) is None:
+                return None
+            vals.append(float(t[name]))
+        return sum(vals)
+
+    return {
+        "input": sum(inputs),
+        "output": sum(outputs),
+        "total": _sum_field("total"),
+        "cached": _sum_field("cached"),
+        "reasoning": _sum_field("reasoning"),
+        "source": source,
+    }
 
 
 def aggregate_cost(attempts: list[dict[str, Any]]) -> dict[str, Any]:

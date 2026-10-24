@@ -218,6 +218,7 @@ def main() -> int:
             scenario_json = json.dumps(proposal["scenario"]).replace("\x00", "")
             rationality = str(proposal.get("rationality") or "").replace("\x00", "")
             tokens_json = json.dumps(proposal.get("tokens") or {})
+            cost_json = json.dumps(proposal.get("cost_usd") or {})
             cp = run(
                 [
                     sys.executable,
@@ -242,6 +243,8 @@ def main() -> int:
                     att.model,
                     "--tokens-json",
                     tokens_json,
+                    "--cost-json",
+                    cost_json,
                 ],
                 cwd=program_dir,
             )
@@ -300,7 +303,7 @@ def main() -> int:
 
         if not killed and target in read_alive_ids(alive_path(program_dir, op)):
             try:
-                er = propose_equivalence_rationality(
+                equivalence = propose_equivalence_rationality(
                     program_dir=program_dir,
                     session=session,
                     mutant_id=target,
@@ -328,7 +331,11 @@ def main() -> int:
                     str(target),
                     "--mark-equivalent",
                     "--rationality-summary",
-                    er,
+                    str(equivalence.get("text") or ""),
+                    "--tokens-json",
+                    json.dumps(equivalence.get("tokens") or {}),
+                    "--cost-json",
+                    json.dumps(equivalence.get("cost_usd") or {}),
                 ],
                 cwd=program_dir,
                 check=True,

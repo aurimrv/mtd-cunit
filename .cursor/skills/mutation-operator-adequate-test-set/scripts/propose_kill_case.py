@@ -11,7 +11,16 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from inspect_mutant import inspect
-from llm_client import chat_completion, completion_text, usage_tokens
+from llm_client import chat_completion, completion_text, usage_report
+
+
+def _coerce_call(call: str, calls: list[str]) -> str:
+    if call in calls:
+        return call
+    found = [name for name in calls if re.search(rf"\b{re.escape(name)}\b", call)]
+    if len(found) == 1:
+        return found[0]
+    return call
 
 JSON_BLOCK_RE = re.compile(r"```(?:json)?\s*(\{.*?\})\s*```", re.S)
 
@@ -99,7 +108,7 @@ def propose_kill_case(
         "Reply with a single JSON object and no markdown. "
         'Keys: "steps" (array of {"call", "args"}), "observe" '
         '(array of channel names), "rationality" (string). '
-        "steps[].call must be one of the provided signatures. "
+        "steps[].call must be exactly one name from calls, not an extern declaration. "
         "args keys are the parameter names. "
         "int[] values are JSON arrays of numbers; char[] values are strings; "
         "scalars are numbers. "
@@ -110,7 +119,8 @@ def propose_kill_case(
         "operator": op,
         "mutant_id": mutant_id,
         "function": fn,
-        "calls": signatures or calls,
+        "calls": calls,
+        "signatures": signatures,
         "observe_channels": ["return", "stdout", "stderr"],
         "get_on": get_on,
         "original_source": original,
@@ -132,12 +142,15 @@ def propose_kill_case(
         ],
     )
     text = completion_text(resp)
-    tokens = usage_tokens(resp)
+    tokens, cost = usage_report(resp, api_url=api_url, api_key=api_key)
     parsed = _extract_json_object(text)
     steps = parsed.get("steps")
     observe = parsed.get("observe")
     if not isinstance(steps, list) or not steps:
         raise RuntimeError("LLM JSON missing steps")
+    for step in steps:
+        if isinstance(step, dict) and isinstance(step.get("call"), str):
+            step["call"] = _coerce_call(step["call"], calls)
     if not isinstance(observe, list) or not observe:
         raise RuntimeError("LLM JSON missing observe")
     rationality = str(parsed.get("rationality") or "").strip()
@@ -150,6 +163,7 @@ def propose_kill_case(
         "rationality": rationality,
         "llm_name": model,
         "tokens": tokens,
+        "cost_usd": cost,
         "inspection": {
             "detected_function": fn,
             "get_on": get_on,
@@ -167,7 +181,7 @@ def propose_equivalence_rationality(
     api_key: str,
     api_url: str,
     prior_failures: list[dict[str, Any]],
-) -> str:
+) -> dict[str, Any]:
     insp = inspect(program_dir, session, mutant_id)
     fn = insp.get("detected_function") or "unknown"
     get_on = insp.get("get_on") or ""
@@ -201,4 +215,9 @@ def propose_equivalence_rationality(
             {"role": "user", "content": json.dumps(user, ensure_ascii=False)},
         ],
     )
-    return completion_text(resp).strip()
+    tokens, cost = usage_report(resp, api_url=api_url, api_key=api_key)
+    return {
+        "text": completion_text(resp).strip(),
+        "tokens": tokens,
+        "cost_usd": cost,
+    }

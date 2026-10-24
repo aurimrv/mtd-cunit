@@ -55,12 +55,19 @@
             "target_killed": true,
             "collateral_kills": []
           },
-          "tokens": { "input": null, "output": null, "source": "unavailable" },
+          "tokens": {
+            "input": 540,
+            "output": 120,
+            "total": 660,
+            "cached": 0,
+            "reasoning": 0,
+            "source": "provider"
+          },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00012,
+            "output": 0.00008,
+            "total": 0.0002,
+            "source": "provider"
           },
           "llm_name": "gpt-4o-mini"
         }

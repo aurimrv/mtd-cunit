@@ -29,6 +29,8 @@ def main() -> int:
     p.add_argument("--mutant-id", type=int, required=True)
     p.add_argument("--mark-equivalent", action="store_true")
     p.add_argument("--rationality-summary", default=None)
+    p.add_argument("--tokens-json", default=None)
+    p.add_argument("--cost-json", default=None)
     p.add_argument(
         "--session",
         default=None,
@@ -77,6 +79,11 @@ def main() -> int:
             cmd += ["--scenario-id", str(scenario_id)]
         if rationality is not None and mid == args.mutant_id:
             cmd += ["--rationality-summary", str(rationality)]
+        if args.mark_equivalent and mid == args.mutant_id:
+            if args.tokens_json:
+                cmd += ["--tokens-json", args.tokens_json]
+            if args.cost_json:
+                cmd += ["--cost-json", args.cost_json]
         subprocess.check_call(cmd)
 
     if args.mark_equivalent:

@@ -174,8 +174,18 @@ def cmd_finalize_mutant(args: argparse.Namespace) -> int:
     rec["end_time"] = now_iso()
     rec["duration_ms"] = duration_ms(rec["initial_time"], rec["end_time"])
     rec["number_of_iterations"] = len(rec.get("attempts") or [])
-    rec["tokens_total"] = aggregate_tokens(rec.get("attempts") or [])
-    rec["cost_usd_total"] = aggregate_cost(rec.get("attempts") or [])
+    if args.tokens_json or args.cost_json:
+        rec["equivalence_usage"] = {
+            "tokens": normalize_tokens(
+                json.loads(args.tokens_json) if args.tokens_json else None
+            ),
+            "cost_usd": normalize_cost(json.loads(args.cost_json) if args.cost_json else None),
+        }
+    usage_rows = list(rec.get("attempts") or [])
+    if rec.get("equivalence_usage"):
+        usage_rows.append(rec["equivalence_usage"])
+    rec["tokens_total"] = aggregate_tokens(usage_rows)
+    rec["cost_usd_total"] = aggregate_cost(usage_rows)
 
     if args.killed_by_mutant_target is not None:
         rec["killed_by_mutant_target"] = int(args.killed_by_mutant_target)
@@ -254,6 +264,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_fin.add_argument("--function", default=None)
     p_fin.add_argument("--scenario-id", default=None)
     p_fin.add_argument("--rationality-summary", default=None)
+    p_fin.add_argument("--tokens-json", default=None)
+    p_fin.add_argument("--cost-json", default=None)
     p_fin.set_defaults(func=cmd_finalize_mutant)
 
     return p
