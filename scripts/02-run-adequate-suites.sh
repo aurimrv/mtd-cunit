@@ -4,6 +4,7 @@
 # Requires repo-root .env with LLM_GEN_MODELS, API_KEYS, API_URLS
 # (see .env.example). Each model entry is one kill attempt per mutant.
 # Tests are kept only when they kill the target; otherwise rolled back.
+# A kept test is then run on the other live mutants of that operator.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

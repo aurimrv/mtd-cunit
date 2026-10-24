@@ -4,8 +4,10 @@ Run the adequate-suite loop for one operator on one program directory.
 
 Loads LLM_GEN_MODELS / API_KEYS / API_URLS from .env. Each model entry is one
 kill attempt. A scenario stays in testset.txt and Proteum only if the original
-trace passes and the target mutant is killed. Otherwise the scenario is removed
-and Proteum is refreshed with tcase -d -x and exemuta -exec.
+trace passes and the target mutant is killed. A kept scenario is then executed
+on the other live mutants of that operator; any of those that die are recorded
+as killed by the scenario and removed from the alive list. Otherwise the
+scenario is removed and Proteum is refreshed with tcase -d -x and exemuta -exec.
 """
 
 from __future__ import annotations
@@ -300,7 +302,12 @@ def main() -> int:
                 )
                 print(fin.stdout, flush=True)
                 killed = True
-                print(f"[{op}] KILLED mutant {target} with model {att.model}", flush=True)
+                n_collateral = len(outcome.get("collateral_kills") or [])
+                print(
+                    f"[{op}] KILLED mutant {target} with model {att.model}"
+                    f" collateral={n_collateral}",
+                    flush=True,
+                )
                 break
 
             # Non-kill or invalid: rollback if anything was added

@@ -58,12 +58,16 @@ A scenario stays in `testset.txt` and Proteum **only** if `./runner --scenario <
 3. **`exemuta -exec -f ID -t ID`** (refresh kill marks)
 4. `muta -l` (expect Alive)
 
-## Algorithm (per mutant)
+## Algorithm (per operator)
 
-1. `inspect_mutant.py` + original/mutated sources  
-2. For each `(model, key, url)` from `.env`:  
-   `propose_kill_case` → `run_attempt` → keep if kill, else `rollback_attempt`  
-3. If still Alive: `LLM_EQUIV_MODEL` writes rationality → mark EQUIVALENT  
+Take the first id still in `mutants/<OP>.txt`. Repeat until that list is empty.
+
+1. `inspect_mutant.py` + original/mutated sources
+2. For each `(model, key, url)` from `.env`:
+   `propose_kill_case` → `run_attempt` → keep if that mutant dies, else `rollback_attempt`
+3. When the scenario is kept, `exemuta -exec` runs it on the other live mutants of this operator. Each one that dies is `KILLED`, with `killed_by_mutant_target` set to the mutant the scenario was written for and `rationality_summary` naming that scenario. Those ids leave the alive list.
+4. If the target is still Alive: `LLM_EQUIV_MODEL` writes rationality → mark EQUIVALENT
+5. The next target is the first id still in the alive list.  
 
 ## How to run
 
@@ -101,7 +105,8 @@ scripts/diag-run-one-operator.sh \
 ```text
 Apply mutation-operator-adequate-test-set on programs-c99-clean using a
 programs file. Load .env. Keep tests only when original OK and the target
-mutant dies; otherwise delete the scenario, tcase -d -x, and exemuta -exec.
+mutant dies, then run that test on the other live mutants of the operator.
+Otherwise delete the scenario, tcase -d -x, and exemuta -exec.
 ```
 
 ## Equivalence rationality

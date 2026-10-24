@@ -22,6 +22,14 @@ from _common import find_mutant, load_status, status_path
 from mark_equivalent import mark_equivalent
 
 
+def collateral_rationality(scenario_id: str | None, target_id: int) -> str:
+    if scenario_id:
+        return (
+            f"Killed by scenario {scenario_id} generated for mutant {target_id}."
+        )
+    return f"Killed by the test case generated for mutant {target_id}."
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--program-dir", required=True)
@@ -58,7 +66,9 @@ def main() -> int:
     remove: list[int] = []
     equiv_info = None
 
-    def run_finalize(mid: int, status: str, killed_by: int | None) -> None:
+    def run_finalize(
+        mid: int, status: str, killed_by: int | None, summary: str | None
+    ) -> None:
         cmd = [
             sys.executable,
             str(scripts / "update_execution_status.py"),
@@ -78,8 +88,8 @@ def main() -> int:
             cmd += ["--function", str(fn)]
         if scenario_id is not None:
             cmd += ["--scenario-id", str(scenario_id)]
-        if rationality is not None and mid == args.mutant_id:
-            cmd += ["--rationality-summary", str(rationality)]
+        if summary:
+            cmd += ["--rationality-summary", str(summary)]
         if args.mark_equivalent and mid == args.mutant_id:
             if args.tokens_json:
                 cmd += ["--tokens-json", args.tokens_json]
@@ -119,14 +129,17 @@ def main() -> int:
                 file=sys.stderr,
             )
             return 1
-        run_finalize(args.mutant_id, "EQUIVALENT", None)
+        run_finalize(args.mutant_id, "EQUIVALENT", None, rationality)
         equiv_info = mark_equivalent(
             program_dir, session, args.operator, args.mutant_id
         )
         remove.append(args.mutant_id)
     elif outcome.get("target_killed"):
-        run_finalize(args.mutant_id, "KILLED", None)
+        run_finalize(args.mutant_id, "KILLED", None, rationality)
         remove.append(args.mutant_id)
+        note = collateral_rationality(
+            str(scenario_id) if scenario_id else None, args.mutant_id
+        )
         for cid in collateral:
             # ensure collateral record exists then finalize
             subprocess.check_call(
@@ -142,7 +155,7 @@ def main() -> int:
                     str(cid),
                 ]
             )
-            run_finalize(cid, "KILLED", args.mutant_id)
+            run_finalize(cid, "KILLED", args.mutant_id, note)
             remove.append(cid)
     else:
         print(

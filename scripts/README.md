@@ -157,7 +157,8 @@ Ask Cursor:
 ```text
 Apply mutation-operator-adequate-test-set on programs-c99-clean with a
 programs file. Use .env. Keep tests only when original OK and target killed;
-on failure delete the scenario, tcase -d -x, then exemuta -exec.
+then run that test on the other live mutants of the operator. On failure
+delete the scenario, tcase -d -x, then exemuta -exec.
 ```
 
 Details: skill `SKILL.md`, `reference.md`, `llm-gen-models-instructions.md`.

@@ -61,7 +61,11 @@ for each alive mutant M:
       exemuta -exec -f M -t M
       muta -l M
       if Dead:
-          KEEP scenario + proteum TC; finalize KILLED; break
+          KEEP scenario + proteum TC
+          exemuta -exec the other live mutants of this operator
+          each that dies: KILLED, killed_by = M, rationality names the scenario
+          remove those ids from the alive list
+          finalize KILLED; break
       else:
           ROLLBACK:
             delete scenario files and testset line

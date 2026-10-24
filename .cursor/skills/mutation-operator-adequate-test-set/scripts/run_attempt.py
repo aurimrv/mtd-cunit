@@ -16,7 +16,15 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _common import alive_path, normalize_cost, normalize_tokens, now_iso, parse_muta_listing, read_alive_ids
+from _common import (
+    alive_path,
+    normalize_cost,
+    normalize_tokens,
+    now_iso,
+    parse_muta_listing,
+    parse_muta_listings,
+    read_alive_ids,
+)
 from scenario_cases import (
     build_scenario,
     capture_original,
@@ -44,6 +52,78 @@ def muta_status(program_dir: Path, session: str, mutant_id: int) -> dict[str, An
         cwd=program_dir,
     )
     return parse_muta_listing(cp.stdout or "")
+
+
+def contiguous_ranges(ids: list[int]) -> list[tuple[int, int]]:
+    ordered = sorted(set(ids))
+    if not ordered:
+        return []
+    ranges: list[tuple[int, int]] = []
+    start = previous = ordered[0]
+    for mutant_id in ordered[1:]:
+        if mutant_id == previous + 1:
+            previous = mutant_id
+            continue
+        ranges.append((start, previous))
+        start = previous = mutant_id
+    ranges.append((start, previous))
+    return ranges
+
+
+def sweep_collateral(
+    program_dir: Path,
+    operator: str,
+    session: str,
+    target_id: int,
+) -> tuple[list[int], float]:
+    """Run the current test set on the other live mutants of this operator.
+
+    Returns ids that are now Dead, and the ``exemuta -exec`` wall time.
+    The caller has already kept the scenario because ``target_id`` is Dead,
+    so a mutant that was still alive and is Dead after this exec was killed
+    by that scenario.
+    """
+    others = [
+        mutant_id
+        for mutant_id in read_alive_ids(alive_path(program_dir, operator))
+        if mutant_id != target_id
+    ]
+    if not others:
+        return [], 0.0
+    wanted = set(others)
+    killed: list[int] = []
+    elapsed = 0.0
+    for low, high in contiguous_ranges(others):
+        started = time.perf_counter()
+        executed = run_tty(
+            [
+                "exemuta",
+                "-exec",
+                "-trace",
+                "-f",
+                str(low),
+                "-t",
+                str(high),
+                session,
+            ],
+            cwd=program_dir,
+        )
+        elapsed += (time.perf_counter() - started) * 1000.0
+        if executed.returncode != 0:
+            print(
+                f"error: collateral exemuta -exec -f {low} -t {high} "
+                f"exited {executed.returncode}",
+                file=sys.stderr,
+            )
+        listed = run(
+            ["muta", "-l", "-f", str(low), "-t", str(high), session],
+            cwd=program_dir,
+        )
+        for row in parse_muta_listings(listed.stdout or ""):
+            mutant_id = row.get("mutant_id")
+            if mutant_id in wanted and row.get("is_dead"):
+                killed.append(int(mutant_id))
+    return sorted(set(killed)), elapsed
 
 
 def main() -> int:
@@ -90,8 +170,8 @@ def main() -> int:
     proteum_tcase_index = None
     target_life = None
     target_killed = False
+    collateral_kills: list[int] = []
     runner_out = ""
-    read_alive_ids(alive_path(program_dir, operator))
 
     errors = scenario_errors(program_dir, doc)
     if errors:
@@ -140,6 +220,11 @@ def main() -> int:
                 status = muta_status(program_dir, session, args.mutant_id)
                 target_life = status.get("life")
                 target_killed = bool(status.get("is_dead"))
+                if target_killed:
+                    collateral_kills, sweep_ms = sweep_collateral(
+                        program_dir, operator, session, args.mutant_id
+                    )
+                    execution_ms += sweep_ms
             else:
                 discard_scenario(program_dir, operator, scenario_id)
 
@@ -159,7 +244,7 @@ def main() -> int:
         "outcome": {
             "target_life": target_life,
             "target_killed": target_killed,
-            "collateral_kills": [],
+            "collateral_kills": collateral_kills,
         },
         "tokens": tokens,
         "cost_usd": cost,

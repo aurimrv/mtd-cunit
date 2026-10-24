@@ -95,7 +95,7 @@
 }
 ```
 
-`generation_ms` is the wall clock of the LLM call that proposed the scenario. `execution_ms` is the wall clock of `exemuta -exec` for that attempt. `duration_ms` is their sum. Several attempts add up. Inspecting the mutant, capturing the original trace, `tcase -add`, and `muta -l` are outside both counters. The suite summary reports `sum_generation_ms`, `sum_execution_ms`, and `sum_duration_ms`.
+`generation_ms` is the wall clock of the LLM call that proposed the scenario. `execution_ms` is the wall clock of `exemuta -exec` for that attempt, including the follow-up exec of the other live mutants of the same operator once the target is Dead. `duration_ms` is their sum. Several attempts add up. Inspecting the mutant, capturing the original trace, `tcase -add`, and `muta -l` are outside both counters. A collateral mutant does not repeat that exec time. The suite summary reports `sum_generation_ms`, `sum_execution_ms`, and `sum_duration_ms`.
 
 ### Status values
 
@@ -114,13 +114,15 @@ to that theory, (4) residual doubt. Must **not** be only “still alive after N 
 
 ### Collateral
 
-When mutant `Y` dies while targeting `X`:
+After the target `X` is Dead and the scenario stays in the session, that same test set is executed on the other live mutants of the operator. Mutant `Y` was alive before this scenario was added, so a Dead result is this scenario's kill.
 
 - `Y.status` = `KILLED`
 - `Y.killed_by_mutant_target` = `X`
 - `Y.function_under_testing` / `scenario_id` = the attempt that killed it
-- `Y.attempts` may be empty; totals still filled if known
+- `Y.rationality_summary` = `Killed by scenario <id> generated for mutant X.`
+- `Y.attempts` may be empty; `generation_ms` and `execution_ms` stay null so the sweep is counted once, on `X`
 - Attempt on `X` lists `Y` in `outcome.collateral_kills`
+- `Y` is removed from `mutants/<OP>.txt` before the next target is chosen
 
 ### Token / cost aggregation
 
@@ -159,8 +161,9 @@ After kill:
 	Causa Mortis: ... - Test Case N
 ```
 
-`_common.parse_muta_listing` maps the first life token after `Status` to
-`Alive` | `Dead` | `Anomalous` | `Unknown`.
+`_common.parse_muta_listing` maps the life token after `Status` to
+`Alive` | `Dead` | `Anomalous` | `Unknown`. `parse_muta_listings` returns one
+dict per `MUTANT #` block.
 
 Treat **`Dead` as killed**. `Anomalous` means Proteum failed to produce an
 executable (often `-E` / `-o` name mismatch in the session). Do **not** invent
@@ -201,6 +204,8 @@ A scenario stays in `testset.txt` and in the Proteum session only if:
 
 1. `./runner --scenario <id> --capture` exits 0, and
 2. `muta -l` shows the **target** mutant Dead after `exemuta -exec`.
+
+The kept test case is then executed on the other live mutants of that operator. Those that die are removed from the alive list and are not given a scenario of their own.
 
 Otherwise:
 

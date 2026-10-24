@@ -349,3 +349,14 @@ def parse_muta_listing(text: str) -> dict[str, Any]:
         "killing_test_case": test_case,
         "is_dead": life.lower() == "dead",
     }
+
+
+def parse_muta_listings(text: str) -> list[dict[str, Any]]:
+    """One status dict per ``MUTANT #`` block, in listing order."""
+    chunks = re.split(r"(?=MUTANT\s*#\s*\d+)", text, flags=re.IGNORECASE)
+    rows: list[dict[str, Any]] = []
+    for chunk in chunks:
+        if not _MUTANT_RE.search(chunk):
+            continue
+        rows.append(parse_muta_listing(chunk))
+    return rows
