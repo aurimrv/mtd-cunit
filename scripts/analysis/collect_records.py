@@ -76,7 +76,7 @@ def load_records(programs_dir: Path, programs: list[str] | None) -> list[dict]:
                     if m.get("attempts")
                     else None,
                     "function_under_testing": m.get("function_under_testing"),
-                    "test_case_number": m.get("test_case_number"),
+                    "scenario_id": m.get("scenario_id"),
                     "status_file": str(path),
                 }
             )

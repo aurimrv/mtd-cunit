@@ -102,7 +102,7 @@ def reopen_program(
         m["rationality_summary"] = None
         m["killed_by_mutant_target"] = None
         m["function_under_testing"] = None
-        m["test_case_number"] = None
+        m["scenario_id"] = None
     data["mutants"] = mutants
     st_path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 

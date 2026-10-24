@@ -5,17 +5,17 @@
 
 ## Motivation
 
-Prior runs produced large false-EQUIVALENT rates because probes were weak, CSV kept non-killing rows, and Proteum kill marks were not refreshed after deletes. Attempt budget was an opaque integer that did not name the generator.
+Prior runs produced large false-EQUIVALENT rates because probes were weak, non-killing cases stayed in the suite, and Proteum kill marks were not refreshed after deletes. Attempt budget was an opaque integer that did not name the generator.
 
 ## Goals
 
-1. Keep a test in CSV **and** Proteum **only** if:
-   - original `./runner` succeeds, **and**
+1. Keep a scenario in `testset.txt` **and** Proteum **only** if:
+   - `./runner --scenario <id> --capture` succeeds, **and**
    - the case **kills the target mutant**.
-2. Otherwise **rollback**: remove CSV row + `testset` line, `tcase -d -x <proteum_index>`, then **`exemuta -exec`** and re-`muta -l`.
+2. Otherwise **rollback**: delete the scenario and its testset line, `tcase -d -x <proteum_index>`, then **`exemuta -exec`** and re-`muta -l`.
 3. Attempt budget = **`LLM_GEN_MODELS`** in `.env` (comma-separated model ids; length = attempts; duplicates allowed).
 4. Each attempt uses **`API_KEYS` / `API_URLS`** (broadcast one value, or one per model).
-5. Each LLM call gets **original + mutated** source and returns CSV fields + rationality; after exhaustion, **`LLM_EQUIV_MODEL`** writes equivalence rationality.
+5. Each LLM call gets **original + mutated** source and returns a scenario plus rationality; after exhaustion, **`LLM_EQUIV_MODEL`** writes equivalence rationality.
 
 ## Configuration (`.env`)
 
@@ -44,26 +44,27 @@ Do not log or persist raw API keys in status JSON.
 
 ```
 for each alive mutant M:
-  inspect(M) → Get on:, build-view, function, schema
+  inspect(M) → Get on:, build-view, function, dispatch signatures
   load original + mutated sources for owning function
 
   for i, model in enumerate(LLM_GEN_MODELS):
       key = API_KEYS[0] if len(API_KEYS)==1 else API_KEYS[i]
       url = API_URLS[0] if len(API_URLS)==1 else API_URLS[i]
-      prompt(model, url, key, original, mutant, schema, prior_failures)
-      → fields, rationality
-      append CSV + testset line (temporary)
-      validate original runner
+      prompt(model, url, key, original, mutant, signatures, prior_failures)
+      → steps, observe, rationality
+      write scenarios/<id>.scenario.json and lower it
+      ./runner --scenario <id> --capture
       if fail:
-          remove CSV/testset row; continue   # never tcase-add
-      tcase -add → proteum_index
+          delete scenario files; continue   # never tcase-add
+      append id to testset.txt
+      tcase -add -p "--scenario <id>" → proteum_index
       exemuta -exec -f M -t M
       muta -l M
       if Dead:
-          KEEP csv + proteum TC; finalize KILLED; break
+          KEEP scenario + proteum TC; finalize KILLED; break
       else:
           ROLLBACK:
-            remove CSV row + testset line
+            delete scenario files and testset line
             tcase -d -x proteum_index SESSION
             exemuta -exec -f M -t M
             muta -l M
@@ -76,7 +77,7 @@ for each alive mutant M:
 
 ### Rollback atomicity
 
-**CSV remove + `tcase -d -x` + `exemuta -exec` + `muta -l`** as one unit. Prefer deleting the last-added TC to avoid index surprises.
+**Scenario delete + `tcase -d -x` + `exemuta -exec` + `muta -l`** as one unit. Prefer deleting the last-added TC to avoid index surprises.
 
 ### What stays in the suite
 
@@ -84,19 +85,19 @@ Only tests that killed their **target**. Non-killers must not remain.
 
 ## LLM prompt contract (kill attempt)
 
-**Inputs:** program, operator, mutant id; function + CSV headers + format example; `Get on:` + build-view; original and mutated function source; prior failed field sets.
+**Inputs:** program, operator, mutant id; dispatch signatures; `Get on:` + build-view; original and mutated function source; prior failed scenarios.
 
 **Output (JSON):**
 
 ```json
 {
-  "function": "digit_reverser",
-  "fields": { "N": "123", "expected_output": "", "expected_stdout": "" },
-  "rationality": "why this input reaches Get on: and distinguishes mutant"
+  "steps": [{"call": "isPalindrome", "args": {"s": "ab"}}],
+  "observe": ["return"],
+  "rationality": "why this scenario reaches Get on: and distinguishes the mutant"
 }
 ```
 
-Oracles: `CUNIT_CAPTURE` on the original after inputs are chosen (LLM may leave oracle columns empty).
+The tool assigns `id`, lowers the scenario, and captures `golden/<id>.trace` from the original runner. Proteum replays `--scenario <id>` on each mutant.
 
 ## Equivalence contract
 
@@ -107,7 +108,7 @@ Exhausting `LLM_GEN_MODELS` is evidence, not the explanation. Require semantic r
 | Phase | Work |
 |-------|------|
 | P0 | `.env` loader: `LLM_GEN_MODELS`, `API_KEYS`, `API_URLS`, `LLM_EQUIV_MODEL` |
-| P1 | `rollback_attempt.py` (CSV + testset + `tcase -d -x` + `exemuta -exec`) |
+| P1 | `rollback_attempt.py` (scenario + testset + `tcase -d -x` + `exemuta -exec`) |
 | P2 | Keep-only-on-kill in attempt/finalize path |
 | P3 | LLM client + `propose_kill_case.py` (original vs mutant in prompt) |
 | P4 | Equivalence LLM pass; forbid budget-only rationality |

@@ -1,20 +1,19 @@
 ---
 name: mutation-operator-adequate-test-set
 description: >-
-  Builds one adequate CUnit test set per Proteum/IM mutation operator for
-  programs under programs-*/ with runner/runner_instr sessions. Uses
-  LLM_GEN_MODELS from .env for kill attempts; records metrics in
-  mutants/<OP>_execution_status.json. Use when creating operator-adequate
-  suites, killing alive mutants, or configuring API_KEYS / API_URLS.
+  Builds one adequate scenario test set per Proteum/IM mutation operator.
+  Scenarios live outside the runner. LLM_GEN_MODELS from .env is the kill
+  schedule. A case stays in testset.txt only when the original trace passes
+  and the target mutant dies. Metrics go in mutants/<OP>_execution_status.json.
 disable-model-invocation: true
 ---
 
 # Mutation-operator adequate test set
 
 Build an adequate test suite **per mutation operator**: for each alive mutant,
-ask models listed in `LLM_GEN_MODELS` to invent CUnit CSV cases (original +
-mutated source in the prompt) until the mutant is KILLED or the schedule is
-exhausted and the mutant is marked **possible EQUIVALENT**.
+ask models listed in `LLM_GEN_MODELS` for one scenario (original and mutated
+source in the prompt) until the mutant is KILLED or the schedule is exhausted
+and the mutant is marked **possible EQUIVALENT**.
 
 Design details: [PROPOSAL-llm-gen-models.md](PROPOSAL-llm-gen-models.md).
 
@@ -45,19 +44,18 @@ Copy from repo `.env.example`. Never commit `.env` or log raw keys.
 - `PROTEUMIMHOME` on `PATH`
 - Session from `scripts/00-create-test-session.sh`
 - Ordered alive lists from `scripts/01-ordering-alive-mutants.sh`
-- `ts_data/` CSV schemas + `functions.txt`
+- `scenario_dispatch.c` and `functions.txt`
 - Repo `.env` configured
 
 `test-new -E runner` must match `compile_cunit.txt` (`-o runner`).
 
 ## Keep / rollback rules
 
-A case stays in `ts_<OP>/` and Proteum **only** if original `./runner` OK **and**
-the **target** mutant is Dead. Otherwise:
+A scenario stays in `testset.txt` and Proteum **only** if `./runner --scenario <id> --capture` exits 0 **and** the **target** mutant is Dead. Otherwise:
 
-1. Remove CSV row + `testset_<OP>.txt` line  
-2. `tcase -d -x <proteum_index> S_<PROG>`  
-3. **`exemuta -exec -f ID -t ID`** (refresh kill marks)  
+1. Remove the id from `testset.txt` and `testset_<OP>.txt`, and delete the scenario files
+2. `tcase -d -x <proteum_index> S_<PROG>`
+3. **`exemuta -exec -f ID -t ID`** (refresh kill marks)
 4. `muta -l` (expect Alive)
 
 ## Algorithm (per mutant)
@@ -98,7 +96,7 @@ scripts/diag-run-one-operator.sh \
 ```text
 Apply mutation-operator-adequate-test-set on programs-v1 using
 scripts/pilot-llm-high-equiv.txt. Load .env. Keep tests only when original OK
-and target killed; otherwise tcase -d -x + exemuta -exec.
+and the target mutant dies; otherwise delete the scenario, tcase -d -x, and exemuta -exec.
 ```
 
 ## Equivalence rationality
@@ -111,8 +109,10 @@ doubt). Forbidden: “Alive after N attempts” alone.
 
 | Path | Role |
 |------|------|
-| `ts_<OP>/test_cases_*.csv` | **Killing** cases only |
-| `testset_<OP>.txt` | `<function> <n>` |
+| `scenarios/<id>.scenario.json` | Kept scenario (original trace passed and the target died) |
+| `golden/<id>.trace` | Original observation for that id |
+| `testset.txt` | One scenario id per line; Proteum parameter is `--scenario <id>` |
+| `testset_<OP>.txt` | Same ids, kept after the next operator resets `testset.txt` |
 | `mutants/<OP>.txt` | Remaining alive IDs |
 | `mutants/<OP>_execution_status.json` | Metrics (`llm_gen_models`, per-attempt `llm_name`) |
 | `equivalents_<OP>.txt` | Possible equivalents |

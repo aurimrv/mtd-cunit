@@ -49,7 +49,7 @@ def main() -> int:
     last = attempts[-1] if attempts else {}
     outcome = last.get("outcome") or {}
     fn = last.get("function_under_testing")
-    tc = last.get("test_case_number")
+    scenario_id = last.get("scenario_id")
     rationality = args.rationality_summary or last.get("rationality")
     collateral = [int(x) for x in (outcome.get("collateral_kills") or [])]
     remove: list[int] = []
@@ -73,8 +73,8 @@ def main() -> int:
             cmd += ["--killed-by-mutant-target", str(killed_by)]
         if fn is not None:
             cmd += ["--function", str(fn)]
-        if tc is not None:
-            cmd += ["--test-case-number", str(tc)]
+        if scenario_id is not None:
+            cmd += ["--scenario-id", str(scenario_id)]
         if rationality is not None and mid == args.mutant_id:
             cmd += ["--rationality-summary", str(rationality)]
         subprocess.check_call(cmd)

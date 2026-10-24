@@ -3,8 +3,9 @@
 Run the adequate-suite loop for one operator on one program directory.
 
 Loads LLM_GEN_MODELS / API_KEYS / API_URLS from .env. Each model entry is one
-kill attempt. A CSV/Proteum test is kept only if original OK and the target
-mutant is killed; otherwise rollback (CSV remove + tcase -d -x + exemuta -exec).
+kill attempt. A scenario stays in testset.txt and Proteum only if the original
+trace passes and the target mutant is killed. Otherwise the scenario is removed
+and Proteum is refreshed with tcase -d -x and exemuta -exec.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from inspect_mutant import inspect
 from llm_env import load_llm_env
 from propose_kill_case import propose_equivalence_rationality, propose_kill_case
 from rollback_attempt import rollback
+from scenario_cases import ensure_scenario_dirs
 
 
 def run(cmd: list[str], cwd: Path, check: bool = False) -> subprocess.CompletedProcess[str]:
@@ -102,13 +104,7 @@ def main() -> int:
         resume = True
 
     clear_tcases(program_dir, session)
-    py(
-        scripts,
-        "seed_operator_ts.py",
-        ["--program-dir", str(program_dir), "--operator", op, "--reset-csv-data"],
-        program_dir,
-    )
-    (program_dir / f"testset_{op}.txt").write_text("", encoding="utf-8")
+    ensure_scenario_dirs(program_dir, op)
 
     init_args = [
         "init",
@@ -219,7 +215,7 @@ def main() -> int:
                 )
                 continue
 
-            fields_json = json.dumps(proposal["fields"]).replace("\x00", "")
+            scenario_json = json.dumps(proposal["scenario"]).replace("\x00", "")
             rationality = str(proposal.get("rationality") or "").replace("\x00", "")
             tokens_json = json.dumps(proposal.get("tokens") or {})
             cp = run(
@@ -238,8 +234,8 @@ def main() -> int:
                     str(attempt_i),
                     "--function",
                     proposal["function"],
-                    "--fields-json",
-                    fields_json,
+                    "--scenario-json",
+                    scenario_json,
                     "--rationality",
                     rationality,
                     "--llm-name",
@@ -257,9 +253,8 @@ def main() -> int:
 
             validation = attempt_info.get("validation") or {}
             outcome = attempt_info.get("outcome") or {}
-            test_number = attempt_info.get("test_case_number")
+            scenario_id = attempt_info.get("scenario_id")
             proteum_idx = attempt_info.get("proteum_tcase_index")
-            fn = proposal["function"]
 
             target_killed = bool(outcome.get("target_killed"))
             if target_killed and validation.get("original_runner_ok"):
@@ -289,8 +284,7 @@ def main() -> int:
                 operator=op,
                 session=session,
                 mutant_id=target,
-                function=fn,
-                test_number=int(test_number) if test_number is not None else None,
+                scenario_id=str(scenario_id) if scenario_id else None,
                 proteum_tcase_index=int(proteum_idx) if proteum_idx is not None else None,
             )
             print(json.dumps({"rollback": rb}), flush=True)
@@ -298,11 +292,7 @@ def main() -> int:
                 {
                     "iteration": attempt_i,
                     "model": att.model,
-                    "fields": {
-                        k: v
-                        for k, v in (proposal.get("fields") or {}).items()
-                        if not str(k).startswith("expected")
-                    },
+                    "scenario": proposal.get("scenario"),
                     "original_runner_ok": validation.get("original_runner_ok"),
                     "target_killed": False,
                 }

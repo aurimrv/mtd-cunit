@@ -115,7 +115,7 @@ def ensure_mutant(data: dict[str, Any], mutant_id: int) -> dict[str, Any]:
         "status": "ALIVE",
         "killed_by_mutant_target": None,
         "function_under_testing": None,
-        "test_case_number": None,
+        "scenario_id": None,
         "rationality_summary": None,
         "initial_time": None,
         "end_time": None,

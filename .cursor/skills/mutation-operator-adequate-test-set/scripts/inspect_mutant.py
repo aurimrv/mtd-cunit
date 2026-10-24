@@ -2,20 +2,21 @@
 """
 Inspect a mutant for LLM kill-case generation.
 
-Returns build-view context, Get on:, detected function, and CSV *schema*
-from ts_data (headers + one format example). Does NOT propose executable
-test cases — callers (propose_kill_case / run_operator) use this context.
+Returns build-view context, Get on:, the detected function, and the calls
+compiled into scenario_dispatch.c. Does not propose a scenario.
 """
 
 from __future__ import annotations
 
 import argparse
-import csv
 import json
 import re
 import subprocess
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from scenario_cases import dispatch_calls, dispatch_signatures
 
 # Allow `char *foo` (no space after *) as well as `char * foo` / `void foo`.
 FUN_RE = re.compile(
@@ -75,35 +76,6 @@ def detect_function(view: str, functions: list[str]) -> str | None:
     return functions[0] if functions else None
 
 
-def csv_schema(program_dir: Path, function: str) -> dict:
-    """Headers + one format-example row from ts_data (not a candidate to reuse)."""
-    path = program_dir / "ts_data" / f"test_cases_{function}.csv"
-    if not path.exists():
-        return {"function": function, "csv_path": str(path), "exists": False}
-    with path.open(newline="", encoding="utf-8", errors="replace") as fh:
-        reader = csv.DictReader(fh)
-        headers = list(reader.fieldnames or [])
-        example = next(reader, None)
-    format_example = None
-    if example:
-        format_example = {
-            k: v
-            for k, v in example.items()
-            if k != "test_number"
-        }
-    return {
-        "function": function,
-        "csv_path": str(path),
-        "exists": True,
-        "headers": [h for h in headers if h != "test_number"],
-        "format_example_row": format_example,
-        "note": (
-            "format_example_row is ONLY to illustrate CSV encoding. "
-            "Do not reuse it as a killing test; generate a new case for this mutation."
-        ),
-    }
-
-
 def inspect(program_dir: Path, session: str, mutant_id: int) -> dict:
     functions = [
         ln.split()[0]
@@ -129,11 +101,6 @@ def inspect(program_dir: Path, session: str, mutant_id: int) -> dict:
         if "Operator:" in line and "(" in line:
             operator = line[line.find("(") + 1 : line.find(")")]
 
-    schemas = {}
-    for f in functions:
-        schemas[f] = csv_schema(program_dir, f)
-
-    # Usable for equivalence claims: must see the mutation site in build-view.
     view_ok = bool(view.strip()) and "@" in view
     inspect_usable = (not inspect_error) and view_ok
 
@@ -144,14 +111,16 @@ def inspect(program_dir: Path, session: str, mutant_id: int) -> dict:
         "get_on": get_on,
         "build_view": view.strip(),
         "functions": functions,
-        "csv_schemas": schemas,
+        "calls": dispatch_calls(program_dir),
+        "signatures": dispatch_signatures(program_dir),
+        "observe": ["return", "stdout", "stderr"],
         "inspect_error": inspect_error or None,
         "inspect_usable": inspect_usable,
         "instruction": (
-            "Invent a NEW CUnit CSV row for the detected (or most relevant) function. "
-            "Match csv_schemas[function].headers. Use format_example_row only as encoding "
-            "reference. Do not reuse it as a killing test. Aim at Get on: / build_view. "
-            "Oracle = original ./runner. "
+            "Invent a scenario whose steps call only the listed signatures. "
+            "observe is a subset of return, stdout, stderr. "
+            "The original runner writes golden/<id>.trace; a mutant dies when its "
+            "trace differs. "
             "If still alive after LLM_GEN_MODELS is exhausted, write an elaborated equivalence "
             "rationality_summary explaining WHY the mutation may be equivalent "
             "(semantics / dead code / unreachable difference), referencing Get on: "

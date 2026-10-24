@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ask an LLM for a kill case given original + mutated sources; fill oracles."""
+"""Ask an LLM for one scenario that can distinguish a mutant from the original."""
 
 from __future__ import annotations
 
@@ -12,7 +12,6 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from inspect_mutant import inspect
 from llm_client import chat_completion, completion_text, usage_tokens
-from oracle_capture import ORACLE_COLS, capture_oracles
 
 JSON_BLOCK_RE = re.compile(r"```(?:json)?\s*(\{.*?\})\s*```", re.S)
 
@@ -82,12 +81,11 @@ def propose_kill_case(
     fn = insp.get("detected_function")
     if not fn:
         raise RuntimeError(f"no detected function for mutant {mutant_id}")
-    schema = (insp.get("csv_schemas") or {}).get(fn) or {}
-    if not schema.get("exists"):
-        raise RuntimeError(f"no CSV schema for function {fn!r}")
+    calls = list(insp.get("calls") or [])
+    if not calls:
+        raise RuntimeError(f"scenario_dispatch.c has no callable functions in {program_dir}")
 
-    headers = list(schema.get("headers") or [])
-    example = schema.get("format_example_row")
+    signatures = list(insp.get("signatures") or [])
     get_on = insp.get("get_on") or ""
     op = insp.get("operator") or ""
     original = _original_source(program_dir, fn)
@@ -97,27 +95,31 @@ def propose_kill_case(
 
     prior = prior_failures or []
     system = (
-        "You invent ONE CUnit CSV test case to kill a Proteum mutant. "
-        "Reply with a single JSON object only (no markdown prose). "
-        'Keys: "function" (string), "fields" (object of CSV column→string, '
-        "omit test_number; oracle columns may be empty), "
-        '"rationality" (string explaining how the input distinguishes the mutant).'
+        "You invent ONE scenario to kill a Proteum mutant. "
+        "Reply with a single JSON object and no markdown. "
+        'Keys: "steps" (array of {"call", "args"}), "observe" '
+        '(array of channel names), "rationality" (string). '
+        "steps[].call must be one of the provided signatures. "
+        "args keys are the parameter names. "
+        "int[] values are JSON arrays of numbers; char[] values are strings; "
+        "scalars are numbers. "
+        "observe may contain only return, stdout, and stderr."
     )
     user = {
         "program": program_dir.name,
         "operator": op,
         "mutant_id": mutant_id,
         "function": fn,
-        "csv_headers": headers,
-        "format_example_row": example,
+        "calls": signatures or calls,
+        "observe_channels": ["return", "stdout", "stderr"],
         "get_on": get_on,
         "original_source": original,
         "mutated_source": mutated,
-        "prior_failed_fields": prior,
+        "prior_failed_scenarios": prior,
         "instructions": (
-            "Choose inputs that reach Get on: and make original vs mutant "
-            "differ on return value or stdout observed by the harness. "
-            "Do not reuse prior_failed_fields."
+            "Reach Get on: and make original vs mutant differ on a channel in observe. "
+            "Use several steps when the function needs state built by earlier calls. "
+            "Do not repeat prior_failed_scenarios."
         ),
     }
     resp = chat_completion(
@@ -132,33 +134,22 @@ def propose_kill_case(
     text = completion_text(resp)
     tokens = usage_tokens(resp)
     parsed = _extract_json_object(text)
-    out_fn = str(parsed.get("function") or fn)
-    fields = parsed.get("fields")
-    if not isinstance(fields, dict):
-        raise RuntimeError("LLM JSON missing fields object")
-    # stringify values
-    clean = {str(k): "" if v is None else str(v) for k, v in fields.items()}
-    # drop test_number if present
-    clean.pop("test_number", None)
+    steps = parsed.get("steps")
+    observe = parsed.get("observe")
+    if not isinstance(steps, list) or not steps:
+        raise RuntimeError("LLM JSON missing steps")
+    if not isinstance(observe, list) or not observe:
+        raise RuntimeError("LLM JSON missing observe")
     rationality = str(parsed.get("rationality") or "").strip()
     if not rationality:
-        rationality = f"LLM case aimed at Get on: `{get_on}`"
-
-    # Fill oracles from original
-    filled = capture_oracles(program_dir, out_fn, headers, clean)
-    capture_ok = bool(filled.pop("_capture_ok", True))
-    filled.pop("_runner_exit", None)
-    for col in ORACLE_COLS:
-        if col in headers and col not in filled:
-            filled[col] = ""
+        rationality = f"Scenario aimed at Get on: `{get_on}`"
 
     return {
-        "function": out_fn,
-        "fields": filled,
+        "function": fn,
+        "scenario": {"steps": steps, "observe": observe},
         "rationality": rationality,
         "llm_name": model,
         "tokens": tokens,
-        "capture_ok": capture_ok,
         "inspection": {
             "detected_function": fn,
             "get_on": get_on,
@@ -187,7 +178,7 @@ def propose_equivalence_rationality(
     )[:8000]
     system = (
         "You explain why a Proteum mutant may be a possible equivalent under "
-        "the CUnit CSV interface. Write 4–8 sentences covering: what changed "
+        "the scenario runner (return, stdout, stderr). Write 4–8 sentences covering: what changed "
         "(Get on:), why observable behaviour may match, what was tried, and "
         "residual doubt. Do NOT say only that it survived N attempts."
     )

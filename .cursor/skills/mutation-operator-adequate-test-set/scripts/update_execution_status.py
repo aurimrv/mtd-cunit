@@ -184,8 +184,8 @@ def cmd_finalize_mutant(args: argparse.Namespace) -> int:
 
     if args.function:
         rec["function_under_testing"] = args.function
-    if args.test_case_number is not None:
-        rec["test_case_number"] = int(args.test_case_number)
+    if args.scenario_id is not None:
+        rec["scenario_id"] = args.scenario_id
     if args.rationality_summary is not None:
         rec["rationality_summary"] = args.rationality_summary
 
@@ -195,8 +195,8 @@ def cmd_finalize_mutant(args: argparse.Namespace) -> int:
             if a.get("outcome", {}).get("target_killed"):
                 if rec.get("function_under_testing") is None:
                     rec["function_under_testing"] = a.get("function_under_testing")
-                if rec.get("test_case_number") is None:
-                    rec["test_case_number"] = a.get("test_case_number")
+                if rec.get("scenario_id") is None:
+                    rec["scenario_id"] = a.get("scenario_id")
                 break
 
     save_status(path, data)
@@ -252,7 +252,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_fin.add_argument("--status", required=True)
     p_fin.add_argument("--killed-by-mutant-target", type=int, default=None)
     p_fin.add_argument("--function", default=None)
-    p_fin.add_argument("--test-case-number", type=int, default=None)
+    p_fin.add_argument("--scenario-id", default=None)
     p_fin.add_argument("--rationality-summary", default=None)
     p_fin.set_defaults(func=cmd_finalize_mutant)
 

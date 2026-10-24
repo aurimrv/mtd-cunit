@@ -22,9 +22,9 @@
       "mutant_number": 823,
       "status": "KILLED",
       "killed_by_mutant_target": null,
-      "function_under_testing": "printBoundedQueue",
-      "test_case_number": 1,
-      "rationality_summary": "Size≥2 prints separators; CCDL widens comma condition.",
+      "function_under_testing": "isPalindrome",
+      "scenario_id": "u-CRCR-m14-a1",
+      "rationality_summary": "Non-palindrome input returns 0; the mutated comparison returns 1.",
       "initial_time": "2026-10-17T21:01:00.000000000+01:00",
       "end_time": "2026-10-17T21:02:00.000000000+01:00",
       "duration_ms": 60000.0,
@@ -35,15 +35,15 @@
           "start_time": "2026-10-17T21:01:00.000000000+01:00",
           "end_time": "2026-10-17T21:02:00.000000000+01:00",
           "duration_ms": 60000.0,
-          "function_under_testing": "printBoundedQueue",
-          "test_case_number": 1,
+          "function_under_testing": "isPalindrome",
+          "scenario_id": "u-CRCR-m14-a1",
           "proteum_tcase_index": 1,
-          "csv_values": {
-            "q": "cap=3|init=1,2,3",
-            "expected_output": "",
-            "expected_stdout": "[1, 2, 3]"
+          "scenario": {
+            "id": "u-CRCR-m14-a1",
+            "steps": [{"call": "isPalindrome", "args": {"s": "ab"}}],
+            "observe": ["return"]
           },
-          "rationality": "Mutant uses (i < q->size); trailing comma → stdout mismatch.",
+          "rationality": "ab is not a palindrome; the mutated scan reports that it is.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -98,7 +98,7 @@ When mutant `Y` dies while targeting `X`:
 
 - `Y.status` = `KILLED`
 - `Y.killed_by_mutant_target` = `X`
-- `Y.function_under_testing` / `test_case_number` = the attempt that killed it
+- `Y.function_under_testing` / `scenario_id` = the attempt that killed it
 - `Y.attempts` may be empty; totals still filled if known
 - Attempt on `X` lists `Y` in `outcome.collateral_kills`
 
@@ -111,28 +111,16 @@ When mutant `Y` dies while targeting `X`:
 
 Never coerce missing values to `0`.
 
-## CSV / testset conventions
+## Scenario / testset conventions
 
-- Directory: `ts_<OP>/`
-- Files: `test_cases_<function>.csv` — header copied from `ts_data/test_cases_<function>.csv`
-- First column: `test_number` (integer, assigned by `append_csv_case.py`)
-- `testset_<OP>.txt`: one line per imported case: `<function> <test_number>`
-- Runner: `./runner --data ts_<OP> <function> <test_number>`
-- Proteum import params: `--data ts_<OP> <function> <test_number>`
-
-### Queue value encoding (`q` column)
-
-Examples from `ts_data`:
-
-- `cap=3|init=` — empty queue capacity 3
-- `cap=3|init=1,2` — two elements
-- `cap=3|init=1,2,3|deq=1` — enqueue then dequeue once
-- Quoted when commas appear: `"cap=2|init=1,2"`
-
-### Pointer / output expectations
-
-- `expected_output`: numeric, empty, `NULL`, or `NONNULL` as used by the program’s CUnit tests
-- `expected_stdout`: exact stdout string (may include `\n` as two characters in CSV or real newlines per existing files)
+- `scenarios/<id>.scenario.json` — the edited scenario (`id`, `steps`, `observe`)
+- `scenarios/<id>.steps` — lowered form the runner executes
+- `golden/<id>.trace` — channels captured from the original program
+- `testset.txt` — one scenario id per line, matching the live Proteum session
+- `testset_<OP>.txt` — the same ids for that operator, kept when the next operator clears `testset.txt`
+- Runner: `./runner --scenario <id>` (add `--capture` to write the golden trace)
+- Proteum import parameter: `--scenario <id>`
+- Compared channels: `return`, `stdout`, `stderr`
 
 ## `muta -l` status parsing
 
@@ -189,16 +177,16 @@ LLM_EQUIV_MODEL=model_a
 
 ## Keep / rollback rules
 
-A case stays in `ts_<OP>/` and in the Proteum session only if:
+A scenario stays in `testset.txt` and in the Proteum session only if:
 
-1. Original `./runner` exits 0, and  
+1. `./runner --scenario <id> --capture` exits 0, and
 2. `muta -l` shows the **target** mutant Dead after `exemuta -exec`.
 
 Otherwise:
 
-1. Remove the CSV row and `testset_<OP>.txt` line.  
-2. `tcase -d -x <proteum_tcase_index> S_<PROG>`  
-3. **`exemuta -exec -f <id> -t <id> S_<PROG>`** — required so kill marks match the suite after deletion.  
+1. Remove the id from `testset.txt` and `testset_<OP>.txt`, and delete `scenarios/<id>.*` plus `golden/<id>.trace`.
+2. `tcase -d -x <proteum_tcase_index> S_<PROG>`
+3. **`exemuta -exec -f <id> -t <id> S_<PROG>`** — required so kill marks match the suite after deletion.
 4. Re-check `muta -l` (expect Alive before the next attempt).
 
 ## Proteum delete + re-exec
