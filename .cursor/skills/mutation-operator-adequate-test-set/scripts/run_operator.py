@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _common import alive_path, read_alive_ids, status_path
+from _common import alive_path, log_block, log_line, read_alive_ids, status_path
 from inspect_mutant import inspect
 from llm_env import load_llm_env
 from propose_kill_case import (
@@ -48,6 +48,24 @@ def run(cmd: list[str], cwd: Path, check: bool = False) -> subprocess.CompletedP
             f"cmd failed ({out.returncode}): {cmd}\n{out.stdout}\n{out.stderr}"
         )
     return out
+
+
+def run_live(cmd: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
+    """Capture stdout for parsing. Stderr is inherited so phase lines appear as they happen."""
+    proc = subprocess.Popen(
+        cmd,
+        cwd=str(cwd),
+        stdout=subprocess.PIPE,
+        stderr=None,
+        text=True,
+    )
+    stdout, _ = proc.communicate()
+    return subprocess.CompletedProcess(
+        args=cmd,
+        returncode=proc.returncode if proc.returncode is not None else 1,
+        stdout=stdout or "",
+        stderr="",
+    )
 
 
 def py(scripts: Path, name: str, args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
@@ -93,15 +111,15 @@ def main() -> int:
     try:
         llm_cfg = load_llm_env(Path(args.dotenv_dir) if args.dotenv_dir else program_dir)
     except ValueError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        log_line(f"error: {exc}", stream=sys.stderr)
         return 2
 
     alive = read_alive_ids(alive_path(program_dir, op))
     if args.skip_if_done and not alive and status_path(program_dir, op).exists():
-        print(json.dumps({"operator": op, "skipped": True, "reason": "done"}))
+        log_line(json.dumps({"operator": op, "skipped": True, "reason": "done"}))
         return 0
     if not alive:
-        print(json.dumps({"operator": op, "skipped": True, "reason": "no_alive"}))
+        log_line(json.dumps({"operator": op, "skipped": True, "reason": "no_alive"}))
         return 0
 
     status_exists = status_path(program_dir, op).exists()
@@ -128,11 +146,10 @@ def main() -> int:
     if not resume:
         init_args.append("--force")
     else:
-        print(
+        log_line(
             json.dumps(
                 {"operator": op, "resume": True, "alive": len(alive), "models": llm_cfg.models}
-            ),
-            flush=True,
+            )
         )
     py(scripts, "update_execution_status.py", init_args, program_dir)
     run(["exemuta", "-select", "-all", "0.0", f"-{op}", "1.0", session], cwd=program_dir)
@@ -146,7 +163,7 @@ def main() -> int:
             break
         target = alive[0]
         processed += 1
-        print(f"[{op}] target={target} remaining={len(alive)}", flush=True)
+        log_line(f"[{op}] target={target} remaining={len(alive)}")
 
         start_args = [
             "start-mutant",
@@ -168,8 +185,9 @@ def main() -> int:
             pass
         py(scripts, "update_execution_status.py", start_args, program_dir)
 
+        log_line(f"[{op}] inspect begin mutant={target}")
         insp = inspect(program_dir, session, target)
-        print(
+        log_block(
             json.dumps(
                 {
                     "inspection": {
@@ -180,15 +198,14 @@ def main() -> int:
                     }
                 },
                 indent=2,
-            ),
-            flush=True,
+            )
         )
 
         killed = False
         prior_failures: list[dict] = []
         extra_generation_ms = 0.0
         for attempt_i, att in enumerate(llm_cfg.attempts, start=1):
-            print(
+            log_line(
                 json.dumps(
                     {
                         "attempt": attempt_i,
@@ -197,8 +214,7 @@ def main() -> int:
                         if "://" in att.api_url
                         else att.api_url,
                     }
-                ),
-                flush=True,
+                )
             )
             try:
                 proposal = propose_kill_case(
@@ -213,33 +229,40 @@ def main() -> int:
             except ProposalError as exc:
                 if exc.generation_ms is not None:
                     extra_generation_ms += exc.generation_ms
-                print(
+                log_line(
                     f"error: [{op}] LLM propose failed for mutant {target} "
                     f"(model={att.model}): {exc}",
-                    file=sys.stderr,
-                    flush=True,
+                    stream=sys.stderr,
                 )
                 prior_failures.append(
                     {"iteration": attempt_i, "error": str(exc), "model": att.model}
                 )
                 continue
             except Exception as exc:  # noqa: BLE001
-                print(
+                log_line(
                     f"error: [{op}] LLM propose failed for mutant {target} "
                     f"(model={att.model}): {exc}",
-                    file=sys.stderr,
-                    flush=True,
+                    stream=sys.stderr,
                 )
                 prior_failures.append(
                     {"iteration": attempt_i, "error": str(exc), "model": att.model}
                 )
                 continue
 
+            log_line(
+                json.dumps(
+                    {
+                        "proposal": attempt_i,
+                        "model": att.model,
+                        "generation_ms": proposal.get("generation_ms"),
+                    }
+                )
+            )
             scenario_json = json.dumps(proposal["scenario"]).replace("\x00", "")
             rationality = str(proposal.get("rationality") or "").replace("\x00", "")
             tokens_json = json.dumps(proposal.get("tokens") or {})
             cost_json = json.dumps(proposal.get("cost_usd") or {})
-            cp = run(
+            cp = run_live(
                 [
                     sys.executable,
                     str(scripts / "run_attempt.py"),
@@ -270,7 +293,7 @@ def main() -> int:
                 ],
                 cwd=program_dir,
             )
-            print(cp.stdout, flush=True)
+            log_block(cp.stdout)
             try:
                 attempt_info = json.loads(cp.stdout or "{}")
             except json.JSONDecodeError:
@@ -300,13 +323,12 @@ def main() -> int:
                     ],
                     cwd=program_dir,
                 )
-                print(fin.stdout, flush=True)
+                log_block(fin.stdout)
                 killed = True
                 n_collateral = len(outcome.get("collateral_kills") or [])
-                print(
+                log_line(
                     f"[{op}] KILLED mutant {target} with model {att.model}"
-                    f" collateral={n_collateral}",
-                    flush=True,
+                    f" collateral={n_collateral}"
                 )
                 break
 
@@ -319,7 +341,7 @@ def main() -> int:
                 scenario_id=str(scenario_id) if scenario_id else None,
                 proteum_tcase_index=int(proteum_idx) if proteum_idx is not None else None,
             )
-            print(json.dumps({"rollback": rb}), flush=True)
+            log_line(json.dumps({"rollback": rb}))
             prior_failures.append(
                 {
                     "iteration": attempt_i,
@@ -331,6 +353,11 @@ def main() -> int:
             )
 
         if not killed and target in read_alive_ids(alive_path(program_dir, op)):
+            log_line(
+                json.dumps(
+                    {"equivalence": True, "mutant": target, "model": llm_cfg.equiv_model}
+                )
+            )
             try:
                 equivalence = propose_equivalence_rationality(
                     program_dir=program_dir,
@@ -342,10 +369,9 @@ def main() -> int:
                     prior_failures=prior_failures,
                 )
             except Exception as exc:  # noqa: BLE001
-                print(
+                log_line(
                     f"error: [{op}] equivalence LLM failed for mutant {target}: {exc}",
-                    file=sys.stderr,
-                    flush=True,
+                    stream=sys.stderr,
                 )
                 return 3
             run(
@@ -371,10 +397,10 @@ def main() -> int:
                 cwd=program_dir,
                 check=True,
             )
-            print(f"[{op}] marked EQUIVALENT mutant {target}", flush=True)
+            log_line(f"[{op}] marked EQUIVALENT mutant {target}")
 
     remaining = read_alive_ids(alive_path(program_dir, op))
-    print(
+    log_line(
         json.dumps(
             {
                 "operator": op,
@@ -383,8 +409,7 @@ def main() -> int:
                 "llm_gen_models": llm_cfg.models,
                 "status_json": str(status_path(program_dir, op)),
             }
-        ),
-        flush=True,
+        )
     )
     return 0
 

@@ -18,6 +18,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _common import (
     alive_path,
+    log_line,
     normalize_cost,
     normalize_tokens,
     now_iso,
@@ -26,6 +27,7 @@ from _common import (
     read_alive_ids,
 )
 from scenario_cases import (
+    EXECUTION_TIMEOUT_S,
     build_scenario,
     capture_original,
     discard_scenario,
@@ -94,6 +96,7 @@ def sweep_collateral(
     killed: list[int] = []
     elapsed = 0.0
     for low, high in contiguous_ranges(others):
+        log_line(f"collateral begin {low}-{high}", stream=sys.stderr)
         started = time.perf_counter()
         executed = run_tty(
             [
@@ -108,12 +111,17 @@ def sweep_collateral(
             ],
             cwd=program_dir,
         )
-        elapsed += (time.perf_counter() - started) * 1000.0
+        range_ms = (time.perf_counter() - started) * 1000.0
+        elapsed += range_ms
+        log_line(
+            f"collateral end {low}-{high} exit={executed.returncode} {range_ms:.0f}ms",
+            stream=sys.stderr,
+        )
         if executed.returncode != 0:
-            print(
+            log_line(
                 f"error: collateral exemuta -exec -f {low} -t {high} "
                 f"exited {executed.returncode}",
-                file=sys.stderr,
+                stream=sys.stderr,
             )
         listed = run(
             ["muta", "-l", "-f", str(low), "-t", str(high), session],
@@ -178,15 +186,30 @@ def main() -> int:
         runner_out = "\n".join(errors)
     else:
         install_scenario(program_dir, doc)
+        log_line(f"capture begin {scenario_id}", stream=sys.stderr)
+        capture_started = time.perf_counter()
         captured = capture_original(program_dir, scenario_id)
+        capture_ms = (time.perf_counter() - capture_started) * 1000.0
         validation["original_runner_exit_code"] = captured.returncode
         validation["original_runner_ok"] = captured.returncode == 0
         runner_out = (captured.stdout or "") + (captured.stderr or "")
+        if captured.returncode == 124:
+            log_line(
+                f"capture end {scenario_id} timed out after {EXECUTION_TIMEOUT_S:g}s",
+                stream=sys.stderr,
+            )
+        else:
+            log_line(
+                f"capture end {scenario_id} exit={captured.returncode} {capture_ms:.0f}ms",
+                stream=sys.stderr,
+            )
         if not validation["original_runner_ok"]:
             discard_scenario(program_dir, operator, scenario_id)
         else:
             publish_scenario(program_dir, operator, scenario_id)
             before_n = count_tcases(program_dir, session)
+            log_line(f"tcase-add begin {scenario_id}", stream=sys.stderr)
+            tcase_started = time.perf_counter()
             added = run_tty(
                 [
                     "tcase",
@@ -201,15 +224,29 @@ def main() -> int:
                     session,
                 ],
                 cwd=program_dir,
+                timeout_s=EXECUTION_TIMEOUT_S,
             )
+            tcase_ms = (time.perf_counter() - tcase_started) * 1000.0
+            if added.returncode == 124:
+                log_line(
+                    f"tcase-add end {scenario_id} timed out after {EXECUTION_TIMEOUT_S:g}s",
+                    stream=sys.stderr,
+                )
+            else:
+                log_line(
+                    f"tcase-add end {scenario_id} exit={added.returncode} {tcase_ms:.0f}ms",
+                    stream=sys.stderr,
+                )
             after_n = count_tcases(program_dir, session)
+            if after_n > before_n:
+                proteum_tcase_index = after_n
             if after_n == before_n + 1 and added.returncode == 0:
                 validation["tcase_add_ok"] = True
-                proteum_tcase_index = after_n
             else:
                 runner_out += (added.stdout or "") + (added.stderr or "")
             if validation["tcase_add_ok"]:
                 mid = str(args.mutant_id)
+                log_line(f"exemuta begin mutant={mid}", stream=sys.stderr)
                 exec_started = time.perf_counter()
                 executed = run_tty(
                     ["exemuta", "-exec", "-trace", "-f", mid, "-t", mid, session],
@@ -217,6 +254,10 @@ def main() -> int:
                 )
                 execution_ms = (time.perf_counter() - exec_started) * 1000.0
                 validation["exemuta_exec_ok"] = executed.returncode == 0
+                log_line(
+                    f"exemuta end mutant={mid} exit={executed.returncode} {execution_ms:.0f}ms",
+                    stream=sys.stderr,
+                )
                 status = muta_status(program_dir, session, args.mutant_id)
                 target_life = status.get("life")
                 target_killed = bool(status.get("is_dead"))

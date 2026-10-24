@@ -64,7 +64,8 @@ Take the first id still in `mutants/<OP>.txt`. Repeat until that list is empty.
 
 1. `inspect_mutant.py` + original/mutated sources
 2. For each `(model, key, url)` from `.env`:
-   `propose_kill_case` → `run_attempt` → keep if that mutant dies, else `rollback_attempt`
+   `propose_kill_case` → `run_attempt` → keep if that mutant dies, else `rollback_attempt`.
+   The original capture and `tcase -add` stop after 30 seconds; a scenario that does not finish is discarded.
 3. When the scenario is kept, `exemuta -exec` runs it on the other live mutants of this operator. Each one that dies is `KILLED`, with `killed_by_mutant_target` set to the mutant the scenario was written for and `rationality_summary` naming that scenario. Those ids leave the alive list.
 4. If the target is still Alive: `LLM_EQUIV_MODEL` writes rationality → mark EQUIVALENT
 5. The next target is the first id still in the alive list.  

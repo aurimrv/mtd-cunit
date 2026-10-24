@@ -202,8 +202,10 @@ LLM_EQUIV_MODEL=model_a
 
 A scenario stays in `testset.txt` and in the Proteum session only if:
 
-1. `./runner --scenario <id> --capture` exits 0, and
+1. `./runner --scenario <id> --capture` exits 0 within 30 seconds, and
 2. `muta -l` shows the **target** mutant Dead after `exemuta -exec`.
+
+The golden capture and `tcase -add` each have a 30-second wall-clock limit (`EXECUTION_TIMEOUT_S`). A scenario that does not finish is discarded and the next attempt starts. Operator progress lines, proposal, capture, `tcase`, `exemuta`, rollback, and the `02` stage lines are prefixed with an ISO timestamp.
 
 The kept test case is then executed on the other live mutants of that operator. Those that die are removed from the alive list and are not given a scenario of their own.
 

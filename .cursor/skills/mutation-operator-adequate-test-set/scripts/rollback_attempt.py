@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _common import parse_muta_listing
+from _common import log_line, parse_muta_listing
 from scenario_cases import discard_scenario, run, run_tty
 
 
@@ -27,6 +27,10 @@ def rollback(
     scenario_id: str | None,
     proteum_tcase_index: int | None,
 ) -> dict[str, Any]:
+    log_line(
+        f"rollback begin mutant={mutant_id} scenario={scenario_id or '-'}",
+        stream=sys.stderr,
+    )
     discarded = (
         discard_scenario(program_dir, operator, scenario_id)
         if scenario_id
@@ -34,16 +38,26 @@ def rollback(
     )
     tcase_deleted = False
     if proteum_tcase_index is not None and proteum_tcase_index > 0:
+        log_line(f"tcase-delete begin index={proteum_tcase_index}", stream=sys.stderr)
         deleted = run_tty(
             ["tcase", "-d", "-x", str(proteum_tcase_index), session],
             cwd=program_dir,
         )
         tcase_deleted = deleted.returncode == 0
+        log_line(
+            f"tcase-delete end index={proteum_tcase_index} exit={deleted.returncode}",
+            stream=sys.stderr,
+        )
 
     mid = str(mutant_id)
+    log_line(f"rollback exemuta begin mutant={mid}", stream=sys.stderr)
     executed = run_tty(
         ["exemuta", "-exec", "-trace", "-f", mid, "-t", mid, session],
         cwd=program_dir,
+    )
+    log_line(
+        f"rollback exemuta end mutant={mid} exit={executed.returncode}",
+        stream=sys.stderr,
     )
     listed = run(["muta", "-l", "-f", mid, "-t", mid, session], cwd=program_dir)
     life = parse_muta_listing(listed.stdout or "")

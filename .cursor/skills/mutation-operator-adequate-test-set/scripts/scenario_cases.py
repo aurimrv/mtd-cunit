@@ -7,10 +7,16 @@ steps file, and the testset lines, and can remove all of them again.
 from __future__ import annotations
 
 import json
+import os
 import re
+import signal
 import subprocess
 from pathlib import Path
 from typing import Any
+
+# Wall clock for one execution of the program under test (golden capture and
+# tcase -add). A non-terminating scenario is discarded instead of holding the suite.
+EXECUTION_TIMEOUT_S = 30.0
 
 from lower_scenario import lower_file
 from validate_scenario import validate_document
@@ -21,24 +27,68 @@ EXTERN_RE = re.compile(r"^extern\s+.+?;", re.M)
 ID_SAFE_RE = re.compile(r"[^A-Za-z0-9_.-]+")
 
 
-def run(cmd: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
-    cp = subprocess.run(cmd, cwd=str(cwd), capture_output=True)
+def _decode(data: bytes | None) -> str:
+    return (data or b"").decode("utf-8", errors="replace")
 
-    def _dec(data: bytes | None) -> str:
-        return (data or b"").decode("utf-8", errors="replace")
 
+def _kill_group(pid: int) -> None:
+    try:
+        os.killpg(pid, signal.SIGKILL)
+    except ProcessLookupError:
+        return
+    except PermissionError:
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except ProcessLookupError:
+            return
+
+
+def run(
+    cmd: list[str],
+    cwd: Path,
+    timeout_s: float | None = None,
+) -> subprocess.CompletedProcess[str]:
+    """Run cmd. With timeout_s, the command is its own process group and is killed at the limit."""
+    proc = subprocess.Popen(
+        cmd,
+        cwd=str(cwd),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        start_new_session=timeout_s is not None,
+    )
+    timed_out = False
+    try:
+        stdout_b, stderr_b = proc.communicate(timeout=timeout_s)
+        returncode = proc.returncode if proc.returncode is not None else 1
+    except subprocess.TimeoutExpired:
+        timed_out = True
+        _kill_group(proc.pid)
+        stdout_b, stderr_b = proc.communicate()
+        returncode = 124
+    except KeyboardInterrupt:
+        if timeout_s is not None:
+            _kill_group(proc.pid)
+            proc.communicate()
+        raise
+    stderr = _decode(stderr_b)
+    if timed_out:
+        stderr = f"{stderr.rstrip()}\ntimed out after {timeout_s:g}s\n"
     return subprocess.CompletedProcess(
-        args=cp.args,
-        returncode=cp.returncode,
-        stdout=_dec(cp.stdout),
-        stderr=_dec(cp.stderr),
+        args=cmd,
+        returncode=returncode,
+        stdout=_decode(stdout_b),
+        stderr=stderr,
     )
 
 
-def run_tty(cmd: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
+def run_tty(
+    cmd: list[str],
+    cwd: Path,
+    timeout_s: float | None = None,
+) -> subprocess.CompletedProcess[str]:
     """Proteum tcase/exemuta call tcgetattr on stdin and need a TTY."""
     wrapped = ["script", "-q", "-e", "-c", subprocess.list2cmdline(cmd), "/dev/null"]
-    return run(wrapped, cwd=cwd)
+    return run(wrapped, cwd=cwd, timeout_s=timeout_s)
 
 
 def scenario_id_for(operator: str, mutant_id: int, iteration: int) -> str:
@@ -172,4 +222,8 @@ def discard_scenario(program_dir: Path, operator: str, scenario_id: str) -> dict
 
 
 def capture_original(program_dir: Path, scenario_id: str) -> subprocess.CompletedProcess[str]:
-    return run(["./runner", "--scenario", scenario_id, "--capture"], cwd=program_dir)
+    return run(
+        ["./runner", "--scenario", scenario_id, "--capture"],
+        cwd=program_dir,
+        timeout_s=EXECUTION_TIMEOUT_S,
+    )

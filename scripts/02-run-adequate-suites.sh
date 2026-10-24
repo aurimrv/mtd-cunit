@@ -7,6 +7,10 @@
 # A kept test is then run on the other live mutants of that operator.
 set -euo pipefail
 
+log() {
+  printf '%s %s\n' "$(date --rfc-3339=ns | tr ' ' T)" "$*"
+}
+
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PROGRAMS_DIR=""
 PROGRAMS_FILE=""
@@ -69,8 +73,8 @@ for raw in "${PROG_LINES[@]}"; do
   LOG_DIR="${PROG_DIR}/mutants/adequate-run-logs"
   mkdir -p "$LOG_DIR"
 
-  echo "########## PROGRAM ${PROG} ##########"
-  echo "Ordering alive mutant lists..."
+  log "########## PROGRAM ${PROG} ##########"
+  log "Ordering alive mutant lists..."
   printf '%s\n' "$PROG" >"${LOG_DIR}/programs.txt"
   "${ROOT}/scripts/01-ordering-alive-mutants.sh" \
     --programs-dir "$PROGRAMS_DIR" \
@@ -102,13 +106,13 @@ for raw in "${PROG_LINES[@]}"; do
     n="$(echo "$n" | head -n1 | tr -d '[:space:]')"
     if [ -z "$n" ] || [ "$n" -eq 0 ]; then
       if [ -f "${PROG_DIR}/mutants/${op}_execution_status.json" ]; then
-        echo "SKIP ${PROG}/${op} (no alive; status exists)"
+        log "SKIP ${PROG}/${op} (no alive; status exists)"
       else
-        echo "SKIP ${PROG}/${op} (no mutants)"
+        log "SKIP ${PROG}/${op} (no mutants)"
       fi
       continue
     fi
-    echo "===== START ${PROG}/${op} (alive=${n}) ====="
+    log "===== START ${PROG}/${op} (alive=${n}) ====="
     python3 "${SKILL}/run_operator.py" \
       --program-dir "$PROG_DIR" \
       --operator "$op" \
@@ -117,10 +121,10 @@ for raw in "${PROG_LINES[@]}"; do
       --skip-if-done \
       </dev/null \
       2>&1 | tee "${LOG_DIR}/${op}.log"
-    echo "===== END ${PROG}/${op} ====="
+    log "===== END ${PROG}/${op} ====="
     python3 "${SKILL}/summarize_status.py" --program-dir "$PROG_DIR" </dev/null >/dev/null || true
   done
 
   python3 "${SKILL}/summarize_status.py" --program-dir "$PROG_DIR"
-  echo "Done ${PROG}. Summary: ${PROG_DIR}/mutants/adequate-suite-summary.json"
+  log "Done ${PROG}. Summary: ${PROG_DIR}/mutants/adequate-suite-summary.json"
 done

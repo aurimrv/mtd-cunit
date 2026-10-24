@@ -6,14 +6,27 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, TextIO
 
 
 SCHEMA_VERSION = 1
 VALID_STATUSES = frozenset({"KILLED", "EQUIVALENT", "ALIVE", "UNKNOWN"})
+
+
+def log_line(message: str, *, stream: TextIO | None = None) -> None:
+    """Write one timestamped line. Flushed so a pipe (tee) shows it immediately."""
+    out = sys.stdout if stream is None else stream
+    print(f"{now_iso()} {message}", file=out, flush=True)
+
+
+def log_block(text: str) -> None:
+    """Timestamp, then a multi-line body. The timestamp is the moment the body is emitted."""
+    body = (text or "").strip("\n")
+    print(f"{now_iso()}\n{body}", flush=True)
 
 
 def now_iso() -> str:
