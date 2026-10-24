@@ -121,3 +121,28 @@ doubt). Forbidden: “Alive after N attempts” alone.
 
 `scripts/pilot-llm-high-equiv.txt`: CheckPalindrome, DigitReverser, twoPred,
 RecursiveSelectionSort, Stack.
+
+## Scenario runner (`programs-v2`)
+
+Test inputs live in JSON, not in C. One compiled `runner` loads a lowered
+steps file and compares a golden trace. Proteum still needs `testset.txt`
+with one scenario id per line and `Results:` from the runner.
+
+```bash
+python3 scripts/create_programs_v2.py \
+  --source programs-c99-with-cunit \
+  --dest programs-v2
+
+python3 .cursor/skills/mutation-operator-adequate-test-set/scripts/lower_scenario.py \
+  --root programs-v2/CheckPalindrome \
+  programs-v2/CheckPalindrome/scenarios/T001.scenario.json
+
+cd programs-v2/CheckPalindrome
+bash compile_cunit.txt
+./runner --scenario T001 --capture   # writes golden/T001.trace
+./runner --scenario T001             # exit 0 iff the trace matches
+```
+
+`scenario_dispatch.c` calls only signatures the generator can parse (`int`,
+`long`, `double`, `float`, `void`, `char *`, `char[]`, `int[]`). Other
+functions are omitted. An unknown `call` fails the test.
