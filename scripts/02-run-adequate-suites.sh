@@ -55,6 +55,7 @@ fi
 
 export PATH="${PROTEUMIMHOME:-/home/auri/Documentos/testingtools/ProteumIM64/bin}:${PATH}"
 export DOTENV_PATH="${DOTENV_PATH:-${ROOT}/.env}"
+PROGRAMS_DIR="$(cd "$PROGRAMS_DIR" && pwd)"
 
 mapfile -t PROG_LINES <"$PROGRAMS_FILE"
 for raw in "${PROG_LINES[@]}"; do

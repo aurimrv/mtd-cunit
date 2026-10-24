@@ -28,6 +28,8 @@ if [ -z "$PROG" ] || [ -z "$OP" ]; then
   exit 1
 fi
 
+PROGRAMS_DIR="$(cd "$PROGRAMS_DIR" && pwd)"
+
 if [ ! -f "${ROOT}/.env" ] && [ -z "${DOTENV_PATH:-}" ]; then
   echo "error: missing ${ROOT}/.env (copy from .env.example)" >&2
   exit 1
