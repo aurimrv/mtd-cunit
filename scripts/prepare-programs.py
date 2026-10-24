@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
-"""Build programs-v2 from programs-c99-with-cunit sources and a scenario runner.
+"""Copy selected programs into an empty experiment directory.
 
-Copies each program's own C sources (not harnesses, sessions, or mutants) and
-emits scenario_dispatch.c for function definitions the generator can call.
+Sources come from programs-c99-with-cunit. Each selected program receives its
+own .c/.h sources, functions.txt, compile lines, and scenario_dispatch.c.
+Scenarios and golden traces start empty. Run this once before creating a
+Proteum session.
+
+Selection matches clean-programs.sh: --program names one program and ignores
+--programs-file. Otherwise every name in --programs-file is prepared.
 """
 
 from __future__ import annotations
@@ -10,6 +15,7 @@ from __future__ import annotations
 import argparse
 import re
 import shutil
+import sys
 from pathlib import Path
 
 SIG_RE = re.compile(
@@ -21,8 +27,9 @@ PARAM_RE = re.compile(
     r"(?P<type>int|double|float|long|char)\s*(?P<ptr>\*+)?\s*"
     r"(?P<name>[A-Za-z_][A-Za-z0-9_]*)\s*(?P<array>\[\s*\])?"
 )
-
+NAME_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 SKIP_NAMES = {"main"}
+SOURCE_DIRNAME = "programs-c99-with-cunit"
 
 
 def program_sources(src: Path) -> list[Path]:
@@ -144,7 +151,7 @@ def emit_dispatch(functions: list[tuple[str, str, list[tuple[str, str]]]]) -> st
         invocation = f"{name}({', '.join(call_args)})"
         if ret == "void":
             lines.append(f"        {invocation};")
-            lines.append('        if (ret_sz > 0) ret[0] = \'\\0\';')
+            lines.append("        if (ret_sz > 0) ret[0] = '\\0';")
         elif ret in {"double", "float"}:
             lines.append(f"        double result = {invocation};")
             lines.append('        snprintf(ret, ret_sz, "%.17g", result);')
@@ -185,8 +192,39 @@ def write_compile(dest: Path, sources: list[str], instrumented_stem: str) -> Non
     )
 
 
-def build_program(src: Path, dest_root: Path) -> dict:
-    dest = dest_root / src.name
+def read_names(programs_file: Path | None, only_program: str | None) -> list[str]:
+    if only_program:
+        raw_lines = [only_program]
+    else:
+        assert programs_file is not None
+        raw_lines = programs_file.read_text(encoding="utf-8").splitlines()
+    names: list[str] = []
+    for raw in raw_lines:
+        name = raw.split("#", 1)[0]
+        name = "".join(name.split())
+        if not name:
+            continue
+        if NAME_RE.fullmatch(name) is None:
+            raise SystemExit(f"error: invalid program name: {name}")
+        names.append(name)
+    if not names:
+        raise SystemExit("error: no program names selected")
+    return names
+
+
+def has_session(dest: Path, name: str) -> bool:
+    return (dest / f"S_{name}.IND").exists() or (dest / "mutants").is_dir()
+
+
+def prepare_one(source_root: Path, programs_dir: Path, name: str) -> list[str]:
+    src = source_root / name
+    if not src.is_dir():
+        raise SystemExit(f"error: source program not found: {src}")
+    dest = programs_dir / name
+    if dest.exists() and has_session(dest, name):
+        raise SystemExit(
+            f"error: {dest} already has a Proteum session; clean it before preparing again"
+        )
     if dest.exists():
         shutil.rmtree(dest)
     dest.mkdir(parents=True)
@@ -198,33 +236,49 @@ def build_program(src: Path, dest_root: Path) -> dict:
         if path.suffix == ".c":
             blobs.append(path.read_text(encoding="utf-8", errors="replace"))
     functions_txt = src / "functions.txt"
-    if functions_txt.exists():
+    if functions_txt.is_file():
         shutil.copy2(functions_txt, dest / "functions.txt")
     functions = parse_functions("\n".join(blobs))
     (dest / "scenario_dispatch.c").write_text(emit_dispatch(functions), encoding="utf-8")
-    stem = next((Path(name).stem for name in copied if name.endswith(".c")), src.name)
-    write_compile(dest, [name for name in copied if name.endswith(".c")], stem)
+    stem = next((Path(item).stem for item in copied if item.endswith(".c")), name)
+    write_compile(dest, [item for item in copied if item.endswith(".c")], stem)
     (dest / "scenarios").mkdir()
     (dest / "golden").mkdir()
+    (dest / "scenarios" / ".gitkeep").write_text("", encoding="utf-8")
+    (dest / "golden" / ".gitkeep").write_text("", encoding="utf-8")
     (dest / "testset.txt").write_text("", encoding="utf-8")
-    return {"program": src.name, "sources": copied, "calls": [name for _, name, _ in functions]}
+    return [fn for _, fn, _ in functions]
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, required=True)
-    parser.add_argument("--dest", type=Path, required=True)
+    parser.add_argument("--programs-dir", type=Path, required=True)
+    parser.add_argument("--programs-file", type=Path, default=None)
+    parser.add_argument("--program", default=None)
     args = parser.parse_args()
-    source = args.source.resolve()
-    dest = args.dest.resolve()
-    dest.mkdir(parents=True, exist_ok=True)
-    reports = []
-    for program in sorted(p for p in source.iterdir() if p.is_dir()):
-        reports.append(build_program(program, dest))
-    for row in reports:
-        print(f"{row['program']}: {', '.join(row['calls']) or '(no direct calls)'}")
+    if args.program is None and args.programs_file is None:
+        parser.error("--programs-file or --program is required")
+    if args.program is None and not args.programs_file.is_file():
+        raise SystemExit(f"error: programs file not found: {args.programs_file}")
+
+    repo = Path(__file__).resolve().parent.parent
+    source_root = repo / SOURCE_DIRNAME
+    if not source_root.is_dir():
+        raise SystemExit(f"error: source directory not found: {source_root}")
+    programs_dir = args.programs_dir
+    if not programs_dir.is_absolute():
+        programs_dir = Path.cwd() / programs_dir
+    programs_dir.mkdir(parents=True, exist_ok=True)
+    programs_dir = programs_dir.resolve()
+
+    names = read_names(args.programs_file, args.program)
+    for name in names:
+        calls = prepare_one(source_root, programs_dir, name)
+        shown = ", ".join(calls) if calls else "(no direct calls)"
+        print(f"prepared {name}: {shown}")
+    print(f"Done: {len(names)} program(s) in {programs_dir}")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

@@ -11,6 +11,28 @@ Shared CLI flags:
 `--programs-file` is used as given (relative to CWD or absolute). It is **not**
 automatically prefixed with `--programs-dir`.
 
+`--program <name>` selects one program. When it is set, `--programs-file` is ignored.
+`clean-programs.sh` and `prepare-programs.py` both accept it.
+
+---
+
+## `prepare-programs.py`
+
+Copies programs out of `programs-c99-with-cunit` into an empty experiment
+directory and writes each program's `scenario_dispatch.c`. Run it once, before
+`00-create-test-session.sh`. Scenarios, golden traces, and `testset.txt` start
+empty. A program that already has a Proteum session is left untouched.
+
+```bash
+python3 scripts/prepare-programs.py \
+  --programs-dir programs-c99-clean \
+  --programs-file /path/to/programs.txt
+
+python3 scripts/prepare-programs.py \
+  --programs-dir programs-c99-clean \
+  --program sum
+```
+
 ---
 
 ## `00-create-test-session.sh`

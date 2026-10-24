@@ -118,22 +118,25 @@ doubt). Forbidden: “Alive after N attempts” alone.
 | `mutants/adequate-suite-summary.json` | Per operator and program: `sum_generation_ms`, `sum_execution_ms`, `sum_duration_ms` |
 | `equivalents_<OP>.txt` | Possible equivalents |
 
-## Scenario runner (`programs-v2`)
+## Scenario runner (`programs-c99-clean`)
 
 Test inputs live in JSON, not in C. One compiled `runner` loads a lowered
 steps file and compares a golden trace. Proteum still needs `testset.txt`
 with one scenario id per line and `Results:` from the runner.
 
+Prepare the empty corpus once from `programs-c99-with-cunit`. `--program`
+prepares one program and ignores `--programs-file`.
+
 ```bash
-python3 scripts/create_programs_v2.py \
-  --source programs-c99-with-cunit \
-  --dest programs-v2
+python3 scripts/prepare-programs.py \
+  --programs-dir programs-c99-clean \
+  --programs-file /path/to/programs.txt
 
 python3 .cursor/skills/mutation-operator-adequate-test-set/scripts/lower_scenario.py \
-  --root programs-v2/CheckPalindrome \
-  programs-v2/CheckPalindrome/scenarios/T001.scenario.json
+  --root programs-c99-clean/CheckPalindrome \
+  programs-c99-clean/CheckPalindrome/scenarios/T001.scenario.json
 
-cd programs-v2/CheckPalindrome
+cd programs-c99-clean/CheckPalindrome
 bash compile_cunit.txt
 ./runner --scenario T001 --capture   # writes golden/T001.trace
 ./runner --scenario T001             # exit 0 iff the trace matches
