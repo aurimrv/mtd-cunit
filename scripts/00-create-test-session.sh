@@ -61,7 +61,9 @@ if [ -z "$PROGRAMS_DIR" ] || [ -z "$PROGRAMS_FILE" ]; then
   exit 1
 fi
 
-EXPER_HOME=$PROGRAMS_DIR
+# Absolute path: the loop cds into each program, and a relative
+# --programs-dir would be resolved from inside the previous one.
+EXPER_HOME="$(cd "$PROGRAMS_DIR" && pwd)"
 FILES=$PROGRAMS_FILE
 
 OUTTN=script-test-new.out
@@ -74,6 +76,15 @@ CMDTIME=script-execution-time.csv
 for PROG in $(cat "$FILES")
 do
    SESSION=S_$PROG
+
+   if [ -f "$EXPER_HOME/$PROG/S_$PROG.IND" ]; then
+      if [ -f "$EXPER_HOME/$PROG/mutants/total-mutants-per-operator.csv" ]; then
+         echo "session already exists for $PROG; skipping"
+         continue
+      fi
+      echo "error: $PROG has a partial Proteum session; clean it before creating it again" >&2
+      exit 1
+   fi
 
    # Compiling source code
    cd "$EXPER_HOME/$PROG"
