@@ -61,6 +61,31 @@ def duration_ms(start: str | None, end: str | None) -> float | None:
         return None
 
 
+def as_ms(value: Any) -> float | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        return round(float(value), 3)
+    except (TypeError, ValueError):
+        return None
+
+
+def sum_ms(values: list[float | None]) -> float | None:
+    present = [v for v in values if v is not None]
+    if not present:
+        return None
+    return round(sum(present), 3)
+
+
+def combined_duration_ms(
+    generation_ms: float | None, execution_ms: float | None
+) -> float | None:
+    """Total is generation plus Proteum ``exemuta -exec``. Missing side counts as 0."""
+    if generation_ms is None and execution_ms is None:
+        return None
+    return round((generation_ms or 0.0) + (execution_ms or 0.0), 3)
+
+
 def status_path(program_dir: Path, operator: str) -> Path:
     return program_dir / "mutants" / f"{operator}_execution_status.json"
 
@@ -119,6 +144,8 @@ def ensure_mutant(data: dict[str, Any], mutant_id: int) -> dict[str, Any]:
         "rationality_summary": None,
         "initial_time": None,
         "end_time": None,
+        "generation_ms": None,
+        "execution_ms": None,
         "duration_ms": None,
         "number_of_iterations": 0,
         "attempts": [],

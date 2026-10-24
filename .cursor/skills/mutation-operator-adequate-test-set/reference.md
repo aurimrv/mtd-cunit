@@ -27,14 +27,18 @@
       "rationality_summary": "Non-palindrome input returns 0; the mutated comparison returns 1.",
       "initial_time": "2026-10-17T21:01:00.000000000+01:00",
       "end_time": "2026-10-17T21:02:00.000000000+01:00",
-      "duration_ms": 60000.0,
+      "generation_ms": 4200.0,
+      "execution_ms": 1800.0,
+      "duration_ms": 6000.0,
       "number_of_iterations": 1,
       "attempts": [
         {
           "iteration": 1,
           "start_time": "2026-10-17T21:01:00.000000000+01:00",
           "end_time": "2026-10-17T21:02:00.000000000+01:00",
-          "duration_ms": 60000.0,
+          "generation_ms": 4200.0,
+          "execution_ms": 1800.0,
+          "duration_ms": 6000.0,
           "function_under_testing": "isPalindrome",
           "scenario_id": "u-CRCR-m14-a1",
           "proteum_tcase_index": 1,
@@ -83,6 +87,8 @@
   ]
 }
 ```
+
+`generation_ms` is the wall clock of the LLM call that proposed the scenario. `execution_ms` is the wall clock of `exemuta -exec` for that attempt. `duration_ms` is their sum. Several attempts add up. Inspecting the mutant, capturing the original trace, `tcase -add`, and `muta -l` are outside both counters. The suite summary reports `sum_generation_ms`, `sum_execution_ms`, and `sum_duration_ms`.
 
 ### Status values
 

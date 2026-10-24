@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -58,6 +59,12 @@ def main() -> int:
     parser.add_argument("--llm-name", default=None)
     parser.add_argument("--tokens-json", default=None)
     parser.add_argument("--cost-json", default=None)
+    parser.add_argument(
+        "--generation-ms",
+        type=float,
+        default=None,
+        help="Wall clock of the LLM call that produced this scenario",
+    )
     parser.add_argument("--skip-record", action="store_true")
     args = parser.parse_args()
 
@@ -71,6 +78,8 @@ def main() -> int:
 
     tokens = normalize_tokens(json.loads(args.tokens_json) if args.tokens_json else None)
     cost = normalize_cost(json.loads(args.cost_json) if args.cost_json else None)
+    generation_ms = args.generation_ms
+    execution_ms = 0.0
     start_time = now_iso()
     validation = {
         "original_runner_exit_code": None,
@@ -121,10 +130,12 @@ def main() -> int:
                 runner_out += (added.stdout or "") + (added.stderr or "")
             if validation["tcase_add_ok"]:
                 mid = str(args.mutant_id)
+                exec_started = time.perf_counter()
                 executed = run_tty(
                     ["exemuta", "-exec", "-trace", "-f", mid, "-t", mid, session],
                     cwd=program_dir,
                 )
+                execution_ms = (time.perf_counter() - exec_started) * 1000.0
                 validation["exemuta_exec_ok"] = executed.returncode == 0
                 status = muta_status(program_dir, session, args.mutant_id)
                 target_life = status.get("life")
@@ -137,6 +148,8 @@ def main() -> int:
         "iteration": args.iteration,
         "start_time": start_time,
         "end_time": end_time,
+        "generation_ms": generation_ms,
+        "execution_ms": execution_ms,
         "function_under_testing": args.function,
         "scenario_id": scenario_id,
         "scenario": doc,

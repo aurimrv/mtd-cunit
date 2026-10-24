@@ -10,6 +10,11 @@ import sys
 from pathlib import Path
 
 
+def _sum_field(rows: list[dict], key: str) -> float | None:
+    vals = [float(r[key]) for r in rows if r.get(key) is not None]
+    return round(sum(vals), 3) if vals else None
+
+
 def load_all(mutants_dir: Path) -> list[dict]:
     rows = []
     for path in sorted(mutants_dir.glob("*_execution_status.json")):
@@ -18,12 +23,18 @@ def load_all(mutants_dir: Path) -> list[dict]:
         mutants = data.get("mutants") or []
         counts = {"KILLED": 0, "EQUIVALENT": 0, "ALIVE": 0, "UNKNOWN": 0}
         attempts = 0
+        generations = []
+        executions = []
         durations = []
         collateral = 0
         for m in mutants:
             st = m.get("status") or "UNKNOWN"
             counts[st] = counts.get(st, 0) + 1
             attempts += int(m.get("number_of_iterations") or 0)
+            if m.get("generation_ms") is not None:
+                generations.append(float(m["generation_ms"]))
+            if m.get("execution_ms") is not None:
+                executions.append(float(m["execution_ms"]))
             if m.get("duration_ms") is not None:
                 durations.append(float(m["duration_ms"]))
             if m.get("killed_by_mutant_target") is not None:
@@ -47,6 +58,8 @@ def load_all(mutants_dir: Path) -> list[dict]:
                 "unknown": counts.get("UNKNOWN", 0),
                 "collateral_kills": collateral,
                 "total_attempts": attempts,
+                "sum_generation_ms": round(sum(generations), 3) if generations else None,
+                "sum_execution_ms": round(sum(executions), 3) if executions else None,
                 "sum_duration_ms": round(sum(durations), 3) if durations else None,
                 "status_file": str(path),
             }
@@ -71,6 +84,9 @@ def main() -> int:
         "equivalent": sum(r["equivalent"] for r in rows),
         "alive": sum(r["alive"] for r in rows),
         "total_attempts": sum(r["total_attempts"] for r in rows),
+        "sum_generation_ms": _sum_field(rows, "sum_generation_ms"),
+        "sum_execution_ms": _sum_field(rows, "sum_execution_ms"),
+        "sum_duration_ms": _sum_field(rows, "sum_duration_ms"),
         "by_operator": rows,
     }
 
@@ -90,7 +106,23 @@ def main() -> int:
             w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
             w.writeheader()
             w.writerows(rows)
-    print(json.dumps({"out_json": str(out_json), "out_csv": str(out_csv), **{k: summary[k] for k in ("operators", "killed", "equivalent", "alive", "total_attempts")}}, indent=2))
+    print(json.dumps({
+        "out_json": str(out_json),
+        "out_csv": str(out_csv),
+        **{
+            k: summary[k]
+            for k in (
+                "operators",
+                "killed",
+                "equivalent",
+                "alive",
+                "total_attempts",
+                "sum_generation_ms",
+                "sum_execution_ms",
+                "sum_duration_ms",
+            )
+        },
+    }, indent=2))
     return 0
 
 

@@ -114,7 +114,8 @@ doubt). Forbidden: “Alive after N attempts” alone.
 | `testset.txt` | One scenario id per line; Proteum parameter is `--scenario <id>` |
 | `testset_<OP>.txt` | Same ids, kept after the next operator resets `testset.txt` |
 | `mutants/<OP>.txt` | Remaining alive IDs |
-| `mutants/<OP>_execution_status.json` | Metrics (`llm_gen_models`, per-attempt `llm_name`) |
+| `mutants/<OP>_execution_status.json` | Metrics. `generation_ms` is the LLM call, `execution_ms` is `exemuta -exec`, `duration_ms` is their sum |
+| `mutants/adequate-suite-summary.json` | Per operator and program: `sum_generation_ms`, `sum_execution_ms`, `sum_duration_ms` |
 | `equivalents_<OP>.txt` | Possible equivalents |
 
 ## Scenario runner (`programs-v2`)

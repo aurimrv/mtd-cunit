@@ -31,6 +31,7 @@ def main() -> int:
     p.add_argument("--rationality-summary", default=None)
     p.add_argument("--tokens-json", default=None)
     p.add_argument("--cost-json", default=None)
+    p.add_argument("--extra-generation-ms", type=float, default=None)
     p.add_argument(
         "--session",
         default=None,
@@ -84,6 +85,8 @@ def main() -> int:
                 cmd += ["--tokens-json", args.tokens_json]
             if args.cost_json:
                 cmd += ["--cost-json", args.cost_json]
+        if mid == args.mutant_id and args.extra_generation_ms:
+            cmd += ["--extra-generation-ms", str(args.extra_generation_ms)]
         subprocess.check_call(cmd)
 
     if args.mark_equivalent:

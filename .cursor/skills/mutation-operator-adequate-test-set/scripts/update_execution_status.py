@@ -15,7 +15,8 @@ from _common import (
     VALID_STATUSES,
     aggregate_cost,
     aggregate_tokens,
-    duration_ms,
+    as_ms,
+    combined_duration_ms,
     ensure_mutant,
     empty_cost,
     empty_tokens,
@@ -25,6 +26,7 @@ from _common import (
     now_iso,
     save_status,
     status_path,
+    sum_ms,
 )
 
 
@@ -80,6 +82,8 @@ def cmd_start_mutant(args: argparse.Namespace) -> int:
         rec["initial_time"] = now_iso()
         rec["status"] = "ALIVE"
         rec["end_time"] = None
+        rec["generation_ms"] = None
+        rec["execution_ms"] = None
         rec["duration_ms"] = None
         if args.reset:
             rec["attempts"] = []
@@ -118,7 +122,13 @@ def cmd_record_attempt(args: argparse.Namespace) -> int:
         attempt["start_time"] = now_iso()
     if not attempt.get("end_time"):
         attempt["end_time"] = now_iso()
-    attempt["duration_ms"] = duration_ms(attempt["start_time"], attempt["end_time"])
+    attempt["generation_ms"] = as_ms(attempt.get("generation_ms"))
+    attempt["execution_ms"] = as_ms(attempt.get("execution_ms"))
+    if attempt["execution_ms"] is None:
+        attempt["execution_ms"] = 0.0
+    attempt["duration_ms"] = combined_duration_ms(
+        attempt["generation_ms"], attempt["execution_ms"]
+    )
 
     attempt["tokens"] = normalize_tokens(attempt.get("tokens"))
     attempt["cost_usd"] = normalize_cost(attempt.get("cost_usd"))
@@ -172,8 +182,16 @@ def cmd_finalize_mutant(args: argparse.Namespace) -> int:
         rec["initial_time"] = now_iso()
     rec["status"] = status
     rec["end_time"] = now_iso()
-    rec["duration_ms"] = duration_ms(rec["initial_time"], rec["end_time"])
-    rec["number_of_iterations"] = len(rec.get("attempts") or [])
+    attempts = rec.get("attempts") or []
+    generation = sum_ms([as_ms(a.get("generation_ms")) for a in attempts])
+    execution = sum_ms([as_ms(a.get("execution_ms")) for a in attempts])
+    extra = as_ms(args.extra_generation_ms)
+    if extra:
+        generation = round((generation or 0.0) + extra, 3)
+    rec["generation_ms"] = generation
+    rec["execution_ms"] = execution
+    rec["duration_ms"] = combined_duration_ms(generation, execution)
+    rec["number_of_iterations"] = len(attempts)
     if args.tokens_json or args.cost_json:
         rec["equivalence_usage"] = {
             "tokens": normalize_tokens(
@@ -215,6 +233,8 @@ def cmd_finalize_mutant(args: argparse.Namespace) -> int:
             {
                 "mutant_number": int(args.mutant_id),
                 "status": rec["status"],
+                "generation_ms": rec["generation_ms"],
+                "execution_ms": rec["execution_ms"],
                 "duration_ms": rec["duration_ms"],
                 "number_of_iterations": rec["number_of_iterations"],
             }
@@ -266,6 +286,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_fin.add_argument("--rationality-summary", default=None)
     p_fin.add_argument("--tokens-json", default=None)
     p_fin.add_argument("--cost-json", default=None)
+    p_fin.add_argument(
+        "--extra-generation-ms",
+        type=float,
+        default=None,
+        help="LLM time for proposals that never became an attempt",
+    )
     p_fin.set_defaults(func=cmd_finalize_mutant)
 
     return p

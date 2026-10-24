@@ -20,7 +20,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _common import alive_path, read_alive_ids, status_path
 from inspect_mutant import inspect
 from llm_env import load_llm_env
-from propose_kill_case import propose_equivalence_rationality, propose_kill_case
+from propose_kill_case import (
+    ProposalError,
+    propose_equivalence_rationality,
+    propose_kill_case,
+)
 from rollback_attempt import rollback
 from scenario_cases import ensure_scenario_dirs
 
@@ -180,6 +184,7 @@ def main() -> int:
 
         killed = False
         prior_failures: list[dict] = []
+        extra_generation_ms = 0.0
         for attempt_i, att in enumerate(llm_cfg.attempts, start=1):
             print(
                 json.dumps(
@@ -203,6 +208,19 @@ def main() -> int:
                     api_url=att.api_url,
                     prior_failures=prior_failures,
                 )
+            except ProposalError as exc:
+                if exc.generation_ms is not None:
+                    extra_generation_ms += exc.generation_ms
+                print(
+                    f"error: [{op}] LLM propose failed for mutant {target} "
+                    f"(model={att.model}): {exc}",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                prior_failures.append(
+                    {"iteration": attempt_i, "error": str(exc), "model": att.model}
+                )
+                continue
             except Exception as exc:  # noqa: BLE001
                 print(
                     f"error: [{op}] LLM propose failed for mutant {target} "
@@ -245,6 +263,8 @@ def main() -> int:
                     tokens_json,
                     "--cost-json",
                     cost_json,
+                    "--generation-ms",
+                    str(proposal.get("generation_ms") or 0),
                 ],
                 cwd=program_dir,
             )
@@ -273,6 +293,8 @@ def main() -> int:
                         str(target),
                         "--rationality-summary",
                         rationality,
+                        "--extra-generation-ms",
+                        str(extra_generation_ms),
                     ],
                     cwd=program_dir,
                 )
@@ -336,6 +358,8 @@ def main() -> int:
                     json.dumps(equivalence.get("tokens") or {}),
                     "--cost-json",
                     json.dumps(equivalence.get("cost_usd") or {}),
+                    "--extra-generation-ms",
+                    str(extra_generation_ms),
                 ],
                 cwd=program_dir,
                 check=True,

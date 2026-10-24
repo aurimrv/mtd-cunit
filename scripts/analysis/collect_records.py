@@ -62,7 +62,19 @@ def load_records(programs_dir: Path, programs: list[str] | None) -> list[dict]:
                     if m.get("killed_by_mutant_target") is not None
                     else 0,
                     "number_of_iterations": int(m.get("number_of_iterations") or 0),
+                    "generation_ms": m.get("generation_ms"),
+                    "execution_ms": m.get("execution_ms"),
                     "duration_ms": m.get("duration_ms"),
+                    "generation_s": (
+                        float(m["generation_ms"]) / 1000.0
+                        if m.get("generation_ms") is not None
+                        else None
+                    ),
+                    "execution_s": (
+                        float(m["execution_ms"]) / 1000.0
+                        if m.get("execution_ms") is not None
+                        else None
+                    ),
                     "duration_s": (
                         float(m["duration_ms"]) / 1000.0
                         if m.get("duration_ms") is not None

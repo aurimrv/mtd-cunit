@@ -6,8 +6,17 @@ from __future__ import annotations
 import json
 import re
 import sys
+import time
 from pathlib import Path
 from typing import Any
+
+
+class ProposalError(RuntimeError):
+    """LLM replied, but the scenario could not be parsed. Carries generation time."""
+
+    def __init__(self, message: str, generation_ms: float | None = None) -> None:
+        super().__init__(message)
+        self.generation_ms = generation_ms
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from inspect_mutant import inspect
@@ -132,6 +141,7 @@ def propose_kill_case(
             "Do not repeat prior_failed_scenarios."
         ),
     }
+    started = time.perf_counter()
     resp = chat_completion(
         api_url=api_url,
         api_key=api_key,
@@ -141,18 +151,24 @@ def propose_kill_case(
             {"role": "user", "content": json.dumps(user, ensure_ascii=False)},
         ],
     )
-    text = completion_text(resp)
-    tokens, cost = usage_report(resp, api_url=api_url, api_key=api_key)
-    parsed = _extract_json_object(text)
-    steps = parsed.get("steps")
-    observe = parsed.get("observe")
-    if not isinstance(steps, list) or not steps:
-        raise RuntimeError("LLM JSON missing steps")
-    for step in steps:
-        if isinstance(step, dict) and isinstance(step.get("call"), str):
-            step["call"] = _coerce_call(step["call"], calls)
-    if not isinstance(observe, list) or not observe:
-        raise RuntimeError("LLM JSON missing observe")
+    generation_ms = (time.perf_counter() - started) * 1000.0
+    try:
+        text = completion_text(resp)
+        tokens, cost = usage_report(resp, api_url=api_url, api_key=api_key)
+        parsed = _extract_json_object(text)
+        steps = parsed.get("steps")
+        observe = parsed.get("observe")
+        if not isinstance(steps, list) or not steps:
+            raise ProposalError("LLM JSON missing steps", generation_ms)
+        for step in steps:
+            if isinstance(step, dict) and isinstance(step.get("call"), str):
+                step["call"] = _coerce_call(step["call"], calls)
+        if not isinstance(observe, list) or not observe:
+            raise ProposalError("LLM JSON missing observe", generation_ms)
+    except ProposalError:
+        raise
+    except (RuntimeError, ValueError, json.JSONDecodeError) as exc:
+        raise ProposalError(str(exc), generation_ms) from exc
     rationality = str(parsed.get("rationality") or "").strip()
     if not rationality:
         rationality = f"Scenario aimed at Get on: `{get_on}`"
@@ -164,6 +180,7 @@ def propose_kill_case(
         "llm_name": model,
         "tokens": tokens,
         "cost_usd": cost,
+        "generation_ms": generation_ms,
         "inspection": {
             "detected_function": fn,
             "get_on": get_on,
