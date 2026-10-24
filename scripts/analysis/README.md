@@ -1,4 +1,7 @@
-# RQ analysis (RQ1–RQ4)
+# RQ analysis (RQ1–RQ6)
+
+Reads `mutants/*_execution_status.json` from a programs directory and writes a
+CSV, a JSON of test results, and a LaTeX report.
 
 ## What it answers
 
@@ -15,17 +18,27 @@
 
 **Scopes:** each program separately, plus `ALL` (all mutant rows pooled).
 
+`duration_s` is `duration_ms / 1000`. That total is `generation_ms` (the LLM
+call) plus `execution_ms` (`exemuta -exec`). The CSV also has `generation_s`
+and `execution_s`. Inspecting the mutant, capturing the original trace,
+`tcase -add`, and `muta -l` are outside this total.
+
 ## Run
 
 ```bash
 # from repo root
-scripts/analysis/run_rq_analysis.sh programs-v1 programs-v1/_analysis
-pdflatex -output-directory programs-v1/_analysis programs-v1/_analysis/rq_report.tex
+scripts/analysis/run_rq_analysis.sh programs-c99-clean programs-c99-clean/_analysis
+pdflatex -output-directory programs-c99-clean/_analysis programs-c99-clean/_analysis/rq_report.tex
 ```
 
-Requires: `python3`, `pandas`, `numpy`, `scipy`.
+If the two arguments are omitted, the script uses `programs-v1` and writes
+`programs-v1/_analysis`. `PROGRAMS` defaults to `boundedQueue,cal,UnixCal`.
+Override it with the comma-separated names you want:
 
-## Caveat
+```bash
+PROGRAMS=sum,CheckPalindrome \
+  scripts/analysis/run_rq_analysis.sh programs-c99-clean programs-c99-clean/_analysis
+```
 
-Older batch runs used automated `ts_data` reuse (`composer-automated-proposer`).
-The report states this. Future LLM-invented suites should be re-analysed the same way.
+Requires: `python3`, `pandas`, `numpy`, `scipy`. The script creates
+`.venv-analysis` when those packages are missing.

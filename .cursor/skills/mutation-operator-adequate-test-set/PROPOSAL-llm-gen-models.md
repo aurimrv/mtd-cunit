@@ -20,13 +20,13 @@ Prior runs produced large false-EQUIVALENT rates because probes were weak, non-k
 ## Configuration (`.env`)
 
 ```bash
-LLM_GEN_MODELS=composer-2,composer-2,gpt-5.6-sol-medium
+LLM_GEN_MODELS=openai/gpt-4o-mini,openai/gpt-4o-mini
 
 # Length 1 ⇒ reuse for every model; or same length as LLM_GEN_MODELS
-API_KEYS=sk-...
-API_URLS=https://api.openai.com/v1
+API_KEYS=sk-or-v1-...
+API_URLS=https://openrouter.ai/api/v1
 
-LLM_EQUIV_MODEL=composer-2
+LLM_EQUIV_MODEL=openai/gpt-4o-mini
 ```
 
 | Setting | Meaning |
@@ -124,11 +124,13 @@ Exhausting `LLM_GEN_MODELS` is evidence, not the explanation. Require semantic r
 | 4 | **RecursiveSelectionSort** | 90.8% | 555 | High EQ, bounded |
 | 5 | **Stack** | 70.3% | 451 | ADT pressure |
 
-Pass the chosen names with `--programs-file`. No pilot list is checked in.
+Pass the chosen names with `--programs-file` against `programs-c99-clean`.
+No pilot list is checked in. `twoPred` and `RecursiveSelectionSort` have no
+callable `scenario_dispatch` entry, so a current run cannot exercise them.
 
 ## Success metrics
 
-- Lower EQ rate on pilots vs prior summaries  
-- `ts_<OP>/` rows ≈ killing tests only  
-- After rollback, target is Alive before next attempt  
-- Status JSON: per-attempt `llm_name` (= model id); no raw keys stored  
+- Lower EQ rate on pilots vs prior summaries
+- `testset.txt` and `scenarios/` contain only tests that killed their target
+- After rollback, target is Alive before next attempt
+- Status JSON: per-attempt `llm_name` (= model id); `generation_ms` plus `execution_ms` equals `duration_ms`; no raw keys stored

@@ -23,10 +23,10 @@ alive-list updates so metrics stay consistent.
 ## Configuration (`.env`)
 
 ```bash
-LLM_GEN_MODELS=gpt-4o-mini,gpt-4o-mini
-API_KEYS=sk-...
-API_URLS=https://api.openai.com/v1
-LLM_EQUIV_MODEL=gpt-4o-mini
+LLM_GEN_MODELS=openai/gpt-4o-mini,openai/gpt-4o-mini
+API_KEYS=sk-or-v1-...
+API_URLS=https://openrouter.ai/api/v1
+LLM_EQUIV_MODEL=openai/gpt-4o-mini
 ```
 
 | Variable | Role |
@@ -42,9 +42,9 @@ Copy from repo `.env.example`. Never commit `.env` or log raw keys.
 ## Prerequisites
 
 - `PROTEUMIMHOME` on `PATH`
+- Empty program tree from `scripts/prepare-programs.py` (`programs-c99-clean`)
 - Session from `scripts/00-create-test-session.sh`
-- Ordered alive lists from `scripts/01-ordering-alive-mutants.sh`
-- `scenario_dispatch.c` and `functions.txt`
+- `scenario_dispatch.c` and `functions.txt` (`02` orders `mutants/<OP>.txt` itself)
 - Repo `.env` configured
 
 `test-new -E runner` must match `compile_cunit.txt` (`-o runner`).
@@ -70,33 +70,38 @@ A scenario stays in `testset.txt` and Proteum **only** if `./runner --scenario <
 ```bash
 cp .env.example .env   # edit models + keys + URLs
 
-scripts/00-create-test-session.sh \
-  --programs-dir programs-v2 \
+python3 scripts/prepare-programs.py \
+  --programs-dir programs-c99-clean \
   --programs-file /path/to/programs.txt
 
-scripts/01-ordering-alive-mutants.sh \
-  --programs-dir programs-v2 \
-  --programs-file /path/to/programs.txt \
-  --order ascending
+scripts/00-create-test-session.sh \
+  --programs-dir programs-c99-clean \
+  --programs-file /path/to/programs.txt
 
 scripts/02-run-adequate-suites.sh \
-  --programs-dir programs-v2 \
+  --programs-dir programs-c99-clean \
   --programs-file /path/to/programs.txt
 ```
 
-Single operator:
+`02` orders alive lists, compiles both runners, and writes
+`mutants/adequate-suite-summary.json` with `sum_generation_ms`,
+`sum_execution_ms`, and `sum_duration_ms`. Reset one program with
+`scripts/clean-programs.sh --programs-dir programs-c99-clean --program <name>`.
+
+Single operator. Pass `--programs-dir`; without it the script looks in `programs-v1`.
 
 ```bash
 scripts/diag-run-one-operator.sh \
+  --programs-dir programs-c99-clean \
   --program CheckPalindrome --operator u-CRCR --limit 2 --timeout 300
 ```
 
 ### Cursor skill
 
 ```text
-Apply mutation-operator-adequate-test-set on programs-v2 using a programs
-file. Load .env. Keep tests only when original OK and the target mutant dies;
-otherwise delete the scenario, tcase -d -x, and exemuta -exec.
+Apply mutation-operator-adequate-test-set on programs-c99-clean using a
+programs file. Load .env. Keep tests only when original OK and the target
+mutant dies; otherwise delete the scenario, tcase -d -x, and exemuta -exec.
 ```
 
 ## Equivalence rationality

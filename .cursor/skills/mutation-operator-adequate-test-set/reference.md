@@ -9,9 +9,9 @@
 ```json
 {
   "schema_version": 1,
-  "program": "boundedQueue",
-  "operator": "u-CCDL",
-  "session": "S_boundedQueue",
+  "program": "CheckPalindrome",
+  "operator": "u-CRCR",
+  "session": "S_CheckPalindrome",
   "llm_gen_models": ["gpt-4o-mini", "gpt-4o-mini"],
   "max_attempts": 2,
   "llm_equiv_model": "gpt-4o-mini",
@@ -76,7 +76,14 @@
           "llm_name": "gpt-4o-mini"
         }
       ],
-      "tokens_total": { "input": null, "output": null, "source": "unavailable" },
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
       "cost_usd_total": {
         "input": null,
         "output": null,
@@ -165,11 +172,11 @@ then re-exec.
 ## Proteum select / exec
 
 ```bash
-exemuta -select -all 0.0 -u-CCDL 1.0 S_boundedQueue
-exemuta -build-view -x 823 S_boundedQueue
-# reads muta823_S_boundedQueue (and .c twin)
-exemuta -exec -trace S_boundedQueue
-muta -l -f 823 -t 823 S_boundedQueue
+exemuta -select -all 0.0 -u-CRCR 1.0 S_CheckPalindrome
+exemuta -build-view -x 14 S_CheckPalindrome
+# reads muta14_S_CheckPalindrome (and .c twin)
+exemuta -exec -trace -f 14 -t 14 S_CheckPalindrome
+muta -l -f 14 -t 14 S_CheckPalindrome
 ```
 
 ## Attempt budget: `LLM_GEN_MODELS`

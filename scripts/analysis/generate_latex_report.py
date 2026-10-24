@@ -341,7 +341,8 @@ def main() -> int:
 
 \begin{{abstract}}
 This report summarises kill versus possible-equivalence outcomes and timings
-from Proteum/IM unit-mutation experiments with CUnit data-driven tests.
+from Proteum/IM unit-mutation experiments driven by external scenarios.
+Kill time is LLM generation plus \texttt{{exemuta -exec}}.
 Analyses are reported per program and for all programs pooled (mutant-level).
 Statistical tests use $\\alpha={data.get('alpha', 0.05)}$.
 RQ5--RQ6 test whether kill and equivalence-detection times are equal across

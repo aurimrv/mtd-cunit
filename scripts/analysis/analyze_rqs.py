@@ -204,7 +204,7 @@ def analyze_scope(df: pd.DataFrame, scope_name: str) -> dict:
     # RQ3 / RQ3.1 — time to kill
     out["RQ3"] = {
         "question": "How long does it take to kill mutants of each operator?",
-        "metric": "duration_s (mutant end_time − initial_time)",
+        "metric": "duration_s (generation_ms + exemuta -exec execution_ms)",
         "by_operator": summarise_duration(killed, "operator", "duration_s"),
         "kruskal_duration_by_operator": kruskal_wallis(killed, "operator", "duration_s"),
     }
@@ -220,7 +220,7 @@ def analyze_scope(df: pd.DataFrame, scope_name: str) -> dict:
             "How long does it take to detect possible equivalence "
             "(until EQUIVALENT after LLM_GEN_MODELS is exhausted)?"
         ),
-        "metric": "duration_s (mutant end_time − initial_time)",
+        "metric": "duration_s (generation_ms + exemuta -exec execution_ms)",
         "by_operator": summarise_duration(equiv, "operator", "duration_s"),
         "kruskal_duration_by_operator": kruskal_wallis(equiv, "operator", "duration_s"),
     }
