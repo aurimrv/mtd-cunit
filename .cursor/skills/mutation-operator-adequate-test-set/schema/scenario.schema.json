@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/aurimrv/mtd-cunit/schema/scenario.schema.json",
+  "title": "Proteum scenario test",
+  "description": "External test scenario executed by a precompiled runner. Inputs and observation channels live in this file, not in CUnit source. One file corresponds to one line in testset.txt and one Proteum test case.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "steps", "observe"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional pointer to this schema for editor validation."
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$",
+      "description": "Test id. Must match the file stem and the testset.txt line imported by Proteum."
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "description": "Ordered calls. The runner dispatches each call without recompiling.",
+      "items": { "$ref": "#/$defs/step" }
+    },
+    "observe": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "uniqueItems": true,
+      "description": "Channels compared against golden/<id>.trace. Names must exist as dumpers compiled into the runner. Well-known channels: return, stdout, stderr, exit. Program-specific fingerprints (queue, buffer, pat, ...) are allowed when that runner implements them.",
+      "items": { "$ref": "#/$defs/channel" }
+    }
+  },
+  "$defs": {
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["call"],
+      "properties": {
+        "call": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "description": "Function name in the program's fixed dispatch table."
+        },
+        "args": {
+          "type": "object",
+          "description": "Arguments by parameter name. Omitted means no arguments. Values are strings, numbers, booleans, or arrays of those.",
+          "additionalProperties": { "$ref": "#/$defs/argValue" },
+          "propertyNames": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "maxProperties": 32
+        }
+      }
+    },
+    "channel": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+    },
+    "argValue": {
+      "description": "Scalar or a one-level list (for arrays/buffers passed as data).",
+      "oneOf": [
+        { "type": "string", "maxLength": 8192 },
+        { "type": "number" },
+        { "type": "boolean" },
+        { "type": "null" },
+        {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "oneOf": [
+              { "type": "string", "maxLength": 8192 },
+              { "type": "number" },
+              { "type": "boolean" },
+              { "type": "null" }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
