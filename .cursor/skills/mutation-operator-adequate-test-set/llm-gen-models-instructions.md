@@ -1,4 +1,4 @@
-# Proposal: LLM-scheduled adequate test generation
+# Instructions: LLM_GEN_MODELS schedule
 
 **Status:** implemented in skill scripts + `02-run-adequate-suites.sh`.  
 **Git marker:** tag `no-llm-support` is the pre-LLM experiment snapshot (history only).

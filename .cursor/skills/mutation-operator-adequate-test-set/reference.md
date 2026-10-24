@@ -181,7 +181,7 @@ muta -l -f 14 -t 14 S_CheckPalindrome
 
 ## Attempt budget: `LLM_GEN_MODELS`
 
-Configure in repo-root `.env` (see PROPOSAL-llm-gen-models.md):
+Configure in repo-root `.env` (see llm-gen-models-instructions.md):
 
 ```bash
 LLM_GEN_MODELS=model_a,model_b,model_a

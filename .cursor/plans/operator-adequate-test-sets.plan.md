@@ -42,5 +42,5 @@ and `testset_<OP>.txt`, then `tcase -d -x` and `exemuta -exec`.
 - `scripts/README.md` — command lines
 - `.cursor/skills/mutation-operator-adequate-test-set/SKILL.md` — loop and `.env`
 - `reference.md` — status JSON
-- `PROPOSAL-llm-gen-models.md` — schedule and rollback
+- `llm-gen-models-instructions.md` — schedule and rollback
 - `scripts/analysis/README.md` — RQ1–RQ6

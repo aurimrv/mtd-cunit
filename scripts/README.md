@@ -160,7 +160,7 @@ programs file. Use .env. Keep tests only when original OK and target killed;
 on failure delete the scenario, tcase -d -x, then exemuta -exec.
 ```
 
-Details: skill `SKILL.md`, `reference.md`, `PROPOSAL-llm-gen-models.md`.
+Details: skill `SKILL.md`, `reference.md`, `llm-gen-models-instructions.md`.
 
 **Metrics:** unknown token/cost → `null` + `"source": "unavailable"` — never `0`.
 

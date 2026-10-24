@@ -15,7 +15,7 @@ ask models listed in `LLM_GEN_MODELS` for one scenario (original and mutated
 source in the prompt) until the mutant is KILLED or the schedule is exhausted
 and the mutant is marked **possible EQUIVALENT**.
 
-Design details: [PROPOSAL-llm-gen-models.md](PROPOSAL-llm-gen-models.md).
+Schedule and rollback: [llm-gen-models-instructions.md](llm-gen-models-instructions.md).
 
 Helpers live in this skill’s `scripts/`. Always use them for status JSON and
 alive-list updates so metrics stay consistent.
