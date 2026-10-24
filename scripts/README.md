@@ -42,7 +42,7 @@ python3 scripts/prepare-programs.py \
 
 ## `clean-programs.sh`
 
-Deletes a Proteum session and generated scenarios for the selected programs.
+Deletes a Proteum session, generated scenarios, and `equivalents_<OP>.txt` for the selected programs.
 Sources, `scenario_dispatch.c`, compile lines, and a `T001` example are kept.
 `testset.txt` is emptied.
 

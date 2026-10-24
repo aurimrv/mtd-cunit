@@ -22,7 +22,8 @@ Usage: clean-programs.sh \\
 
 For each selected name PROG, this removes the same artifacts as a from-scratch
 reset: mutants/, runner, runner_instr, S_PROG.*, __PROG*, muta*_S_PROG,
-mutants.txt, script-*, report-*, testset_*.txt, and generated scenarios.
+mutants.txt, script-*, report-*, testset_*.txt, equivalents_*.txt, and
+generated scenarios.
 scenarios/T001.* and golden/T001.trace are kept. testset.txt is emptied.
 EOF
 }
@@ -88,7 +89,8 @@ clean_one() {
         "$prog_dir"/mutants.txt \
         "$prog_dir"/script-* \
         "$prog_dir"/report-* \
-        "$prog_dir"/testset_*.txt
+        "$prog_dir"/testset_*.txt \
+        "$prog_dir"/equivalents_*.txt
   if [ -d "$prog_dir/scenarios" ]; then
     find "$prog_dir/scenarios" -type f ! -name 'T001.*' -delete
   fi
