@@ -45,7 +45,7 @@ Create `.cursor/skills/mutation-operator-adequate-test-set/`:
 - `scripts/` (helpers called by the agent):
   - `update_execution_status.py` — create/merge mutant records in `mutants/<OP>_execution_status.json`
   - `sync_alive_list.py` — remove IDs from `mutants/<OP>.txt` after KILLED/EQUIVALENT
-  - `parse_muta_status.py` — parse `muta -l -f/-t` for Alive/Dead
+  - `_common.parse_muta_listing` — parse `muta -l -f/-t` for Alive/Dead
   - `append_csv_case.py` — append a row to `ts_<OP>/test_cases_<function>.csv` and return next `test_number`
 
 Also update `scripts/README.md` with how to invoke the skill and the `max_iterations` knob.

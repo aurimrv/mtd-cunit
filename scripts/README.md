@@ -21,8 +21,8 @@ per operator.
 
 ```bash
 scripts/00-create-test-session.sh \
-  --programs-dir programs-v1 \
-  --programs-file scripts/pilot-llm-high-equiv.txt
+  --programs-dir programs-v2 \
+  --programs-file /path/to/programs.txt
 ```
 
 Uses `test-new -E runner` matching `compile_cunit.txt` (`-o runner`).
@@ -35,8 +35,8 @@ Reorders mutant IDs in each `mutants/<OP>.txt` in place.
 
 ```bash
 scripts/01-ordering-alive-mutants.sh \
-  --programs-dir programs-v1 \
-  --programs-file scripts/pilot-llm-high-equiv.txt \
+  --programs-dir programs-v2 \
+  --programs-file /path/to/programs.txt \
   --order ascending
 ```
 
@@ -60,21 +60,19 @@ Batch driver: for each program/operator with alive mutants, runs
 cp .env.example .env   # set models + keys + URLs
 
 scripts/02-run-adequate-suites.sh \
-  --programs-dir programs-v1 \
-  --programs-file scripts/pilot-llm-high-equiv.txt
+  --programs-dir programs-v2 \
+  --programs-file /path/to/programs.txt
 ```
 
-Requires sessions from `00`. Per operator: clear Proteum TCs, seed `ts_<OP>/`,
-LLM kill attempts with keep-only-if-kills + rollback. Logs under
-`<prog>/mutants/adequate-run-logs/`.
-
-**Pilot list:** `scripts/pilot-llm-high-equiv.txt`
+Requires sessions from `00`. Per operator: clear Proteum test cases, then keep a
+scenario only when the original trace passes and the target mutant dies.
+Logs under `<prog>/mutants/adequate-run-logs/`.
 
 Summarize:
 
 ```bash
 python3 .cursor/skills/mutation-operator-adequate-test-set/scripts/summarize_status.py \
-  --program-dir programs-v1/CheckPalindrome
+  --program-dir programs-v2/CheckPalindrome
 ```
 
 ---
@@ -103,9 +101,9 @@ scripts/diag-run-one-operator.sh \
 Ask Cursor:
 
 ```text
-Apply mutation-operator-adequate-test-set on programs-v1 with
-scripts/pilot-llm-high-equiv.txt. Use .env. Keep tests only when original OK
-and target killed; on failure tcase -d -x then exemuta -exec.
+Apply mutation-operator-adequate-test-set on programs-v2 with a programs
+file. Use .env. Keep tests only when original OK and target killed; on
+failure tcase -d -x then exemuta -exec.
 ```
 
 Details: skill `SKILL.md`, `reference.md`, `PROPOSAL-llm-gen-models.md`.

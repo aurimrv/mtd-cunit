@@ -146,7 +146,7 @@ After kill:
 	Causa Mortis: ... - Test Case N
 ```
 
-`parse_muta_status.py` maps the first life token after `Status` to
+`_common.parse_muta_listing` maps the first life token after `Status` to
 `Alive` | `Dead` | `Anomalous` | `Unknown`.
 
 Treat **`Dead` as killed**. `Anomalous` means Proteum failed to produce an

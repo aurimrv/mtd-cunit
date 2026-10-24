@@ -124,7 +124,7 @@ Exhausting `LLM_GEN_MODELS` is evidence, not the explanation. Require semantic r
 | 4 | **RecursiveSelectionSort** | 90.8% | 555 | High EQ, bounded |
 | 5 | **Stack** | 70.3% | 451 | ADT pressure |
 
-File: `scripts/pilot-llm-high-equiv.txt`.
+Pass the chosen names with `--programs-file`. No pilot list is checked in.
 
 ## Success metrics
 

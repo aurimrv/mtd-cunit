@@ -71,17 +71,17 @@ A scenario stays in `testset.txt` and Proteum **only** if `./runner --scenario <
 cp .env.example .env   # edit models + keys + URLs
 
 scripts/00-create-test-session.sh \
-  --programs-dir programs-v1 \
-  --programs-file scripts/pilot-llm-high-equiv.txt
+  --programs-dir programs-v2 \
+  --programs-file /path/to/programs.txt
 
 scripts/01-ordering-alive-mutants.sh \
-  --programs-dir programs-v1 \
-  --programs-file scripts/pilot-llm-high-equiv.txt \
+  --programs-dir programs-v2 \
+  --programs-file /path/to/programs.txt \
   --order ascending
 
 scripts/02-run-adequate-suites.sh \
-  --programs-dir programs-v1 \
-  --programs-file scripts/pilot-llm-high-equiv.txt
+  --programs-dir programs-v2 \
+  --programs-file /path/to/programs.txt
 ```
 
 Single operator:
@@ -94,9 +94,9 @@ scripts/diag-run-one-operator.sh \
 ### Cursor skill
 
 ```text
-Apply mutation-operator-adequate-test-set on programs-v1 using
-scripts/pilot-llm-high-equiv.txt. Load .env. Keep tests only when original OK
-and the target mutant dies; otherwise delete the scenario, tcase -d -x, and exemuta -exec.
+Apply mutation-operator-adequate-test-set on programs-v2 using a programs
+file. Load .env. Keep tests only when original OK and the target mutant dies;
+otherwise delete the scenario, tcase -d -x, and exemuta -exec.
 ```
 
 ## Equivalence rationality
@@ -116,11 +116,6 @@ doubt). Forbidden: “Alive after N attempts” alone.
 | `mutants/<OP>.txt` | Remaining alive IDs |
 | `mutants/<OP>_execution_status.json` | Metrics (`llm_gen_models`, per-attempt `llm_name`) |
 | `equivalents_<OP>.txt` | Possible equivalents |
-
-## Pilot programs
-
-`scripts/pilot-llm-high-equiv.txt`: CheckPalindrome, DigitReverser, twoPred,
-RecursiveSelectionSort, Stack.
 
 ## Scenario runner (`programs-v2`)
 
