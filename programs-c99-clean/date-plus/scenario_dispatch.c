@@ -1,8 +1,9 @@
-#include "scenario_program.h"
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
+
+#include "scenario_program.h"
 
 extern int incrdate(int argc, char argv[]);
 extern void missing(void);
@@ -19,8 +20,8 @@ int scenario_dispatch(const char *call,
         int argc_val = atoi(scenario_find_arg(argc, names, values, "argc"));
         char argv_buf[8192];
         snprintf(argv_buf, sizeof argv_buf, "%s", scenario_find_arg(argc, names, values, "argv"));
-        long result = incrdate(argc_val, argv_buf);
-        snprintf(ret, ret_sz, "%ld", result);
+        int result = incrdate(argc_val, argv_buf);
+        snprintf(ret, ret_sz, "%ld", (long)result);
         return 0;
     }
     if (strcmp(call, "missing") == 0) {
@@ -32,8 +33,8 @@ int scenario_dispatch(const char *call,
         int argc_val = atoi(scenario_find_arg(argc, names, values, "argc"));
         char argv_buf[8192];
         snprintf(argv_buf, sizeof argv_buf, "%s", scenario_find_arg(argc, names, values, "argv"));
-        long result = printdate(argc_val, argv_buf);
-        snprintf(ret, ret_sz, "%ld", result);
+        int result = printdate(argc_val, argv_buf);
+        snprintf(ret, ret_sz, "%ld", (long)result);
         return 0;
     }
     (void)argc;

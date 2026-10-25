@@ -26,6 +26,8 @@ def render_steps(doc: dict) -> str:
         lines.append(f"observe {channel}")
     for step in doc["steps"]:
         lines.append(f"call {step['call']}")
+        if step.get("bind"):
+            lines.append(f"bind {step['bind']}")
         for name, value in (step.get("args") or {}).items():
             if isinstance(value, bool):
                 text = "1" if value else "0"

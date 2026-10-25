@@ -115,13 +115,19 @@ def propose_kill_case(
     system = (
         "You invent ONE scenario to kill a Proteum mutant. "
         "Reply with a single JSON object and no markdown. "
-        'Keys: "steps" (array of {"call", "args"}), "observe" '
+        'Keys: "steps" (array of {"call", "args", "bind"}), "observe" '
         '(array of channel names), "rationality" (string). '
         "steps[].call must be exactly one name from calls, not an extern declaration. "
         "args keys are the parameter names. "
-        "int[] values are JSON arrays of numbers; char[] values are strings; "
-        "scalars are numbers. "
-        "observe may contain only return, stdout, and stderr."
+        "int[] and double[] values are JSON arrays of numbers; char[] values are strings; "
+        "a single char is a one-character string; scalars are numbers. "
+        'A step may set "bind" to a name. That keeps a pointer returned by the call. '
+        'Later steps pass that pointer as the string "@name". '
+        "scenario_new_<Type> allocates a zeroed struct when the program does not return one; "
+        "bind it and pass @name. "
+        "A parameter named fname, filename, path, or file, in any case, is file contents, not a filesystem path. "
+        "observe may contain only return, stdout, and stderr. "
+        "A void function that takes one array reports that array on the return channel."
     )
     user = {
         "program": program_dir.name,
@@ -137,7 +143,8 @@ def propose_kill_case(
         "prior_failed_scenarios": prior,
         "instructions": (
             "Reach Get on: and make original vs mutant differ on a channel in observe. "
-            "Use several steps when the function needs state built by earlier calls. "
+            "Use several steps when a later call needs a pointer or array built by an earlier call. "
+            "Bind pointer results and pass them as @name. "
             "Do not repeat prior_failed_scenarios."
         ),
     }

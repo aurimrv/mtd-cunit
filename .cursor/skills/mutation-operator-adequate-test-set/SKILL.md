@@ -153,6 +153,11 @@ bash compile_cunit.txt
 ./runner --scenario T001             # exit 0 iff the trace matches
 ```
 
-`scenario_dispatch.c` calls only signatures the generator can parse (`int`,
-`long`, `double`, `float`, `void`, `char *`, `char[]`, `int[]`). Other
-functions are omitted. An unknown `call` fails the test.
+`scenario_dispatch.c` calls signatures the generator can parse: `void`,
+`int`, `long`, `double`, `float`, `char`, `char *`, arrays of `int` or
+`double`, and pointers to a program `struct` or `FILE`. A `typedef` is
+followed to that underlying type. A step may `bind` a returned pointer and a
+later step passes it as `@name`. `scenario_new_<Type>` allocates a struct the
+program does not construct itself. A `char *` parameter named `fname`,
+`filename`, `path`, or `file` receives file contents. An unknown `call` fails
+the test.

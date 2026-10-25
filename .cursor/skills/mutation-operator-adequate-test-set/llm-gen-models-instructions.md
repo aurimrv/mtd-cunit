@@ -129,8 +129,10 @@ Exhausting `LLM_GEN_MODELS` is evidence, not the explanation. Require semantic r
 | 5 | **Stack** | 70.3% | 451 | ADT pressure |
 
 Pass the chosen names with `--programs-file` against `programs-c99-clean`.
-No pilot list is checked in. `twoPred` and `RecursiveSelectionSort` have no
-callable `scenario_dispatch` entry, so a current run cannot exercise them.
+No pilot list is checked in. `twoPred` returns `char`, and
+`RecursiveSelectionSort` takes a `double` array; both are callable. Queue
+programs bind the pointer returned by their constructor, or by
+`scenario_new_<Type>` when the program only receives the struct.
 
 ## Success metrics
 

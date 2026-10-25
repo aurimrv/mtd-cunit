@@ -1,12 +1,14 @@
-#include "scenario_program.h"
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
+
+#include "scenario_program.h"
 
 extern double phi01(double x);
 extern double phi(double x, double mu, double sigma);
 extern double Phi201(double z);
+extern double Phi2(double z, double mu, double sigma);
 extern double PhiInverse02(double y, double delta, double lo, double hi);
 extern double PhiInverse(double y);
 
@@ -34,6 +36,14 @@ int scenario_dispatch(const char *call,
     if (strcmp(call, "Phi201") == 0) {
         double z_val = atof(scenario_find_arg(argc, names, values, "z"));
         double result = Phi201(z_val);
+        snprintf(ret, ret_sz, "%.17g", result);
+        return 0;
+    }
+    if (strcmp(call, "Phi2") == 0) {
+        double z_val = atof(scenario_find_arg(argc, names, values, "z"));
+        double mu_val = atof(scenario_find_arg(argc, names, values, "mu"));
+        double sigma_val = atof(scenario_find_arg(argc, names, values, "sigma"));
+        double result = Phi2(z_val, mu_val, sigma_val);
         snprintf(ret, ret_sz, "%.17g", result);
         return 0;
     }

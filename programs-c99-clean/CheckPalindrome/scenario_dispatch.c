@@ -1,8 +1,9 @@
-#include "scenario_program.h"
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
+
+#include "scenario_program.h"
 
 extern int isPalindrome(char s[]);
 
@@ -16,8 +17,8 @@ int scenario_dispatch(const char *call,
     if (strcmp(call, "isPalindrome") == 0) {
         char s_buf[8192];
         snprintf(s_buf, sizeof s_buf, "%s", scenario_find_arg(argc, names, values, "s"));
-        long result = isPalindrome(s_buf);
-        snprintf(ret, ret_sz, "%ld", result);
+        int result = isPalindrome(s_buf);
+        snprintf(ret, ret_sz, "%ld", (long)result);
         return 0;
     }
     (void)argc;

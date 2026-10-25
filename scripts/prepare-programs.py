@@ -18,15 +18,16 @@ import shutil
 import sys
 from pathlib import Path
 
-SIG_RE = re.compile(
-    r"^(?P<ret>void|int|char\s*\*|double|float|long)\s+"
-    r"(?P<name>[A-Za-z_][A-Za-z0-9_]*)\s*\((?P<params>[^;]*)\)\s*\{",
+HEAD_RE = re.compile(
+    r"^(?P<ret>[A-Za-z_][A-Za-z0-9_]*)\s*(?P<stars>\**)\s*"
+    r"(?P<name>[A-Za-z_][A-Za-z0-9_]*)\s*\(",
     re.M,
 )
 PARAM_RE = re.compile(
-    r"(?P<type>int|double|float|long|char)\s*(?P<ptr>\*+)?\s*"
-    r"(?P<name>[A-Za-z_][A-Za-z0-9_]*)\s*(?P<array>\[\s*\])?"
+    r"(?:struct\s+)?(?P<type>[A-Za-z_][A-Za-z0-9_]*)\s*(?P<ptr>\**)\s*"
+    r"(?P<name>[A-Za-z_][A-Za-z0-9_]*)\s*(?P<array>(?:\[\s*\])*)"
 )
+FILE_PARAM_NAMES = frozenset({"fname", "filename", "path", "file"})
 NAME_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 SKIP_NAMES = {"main"}
 SOURCE_DIRNAME = "programs-c99-with-cunit"
@@ -41,73 +42,385 @@ def program_sources(src: Path) -> list[Path]:
     return files
 
 
-def parse_functions(text: str) -> list[tuple[str, str, list[tuple[str, str]]]]:
-    found: list[tuple[str, str, list[tuple[str, str]]]] = []
-    for match in SIG_RE.finditer(text):
+class Param:
+    def __init__(self, kind: str, name: str, decl: str) -> None:
+        self.kind = kind
+        self.name = name
+        self.decl = decl
+
+
+class Func:
+    def __init__(self, name: str, ret_kind: str, ret_decl: str, params: list[Param]) -> None:
+        self.name = name
+        self.ret_kind = ret_kind
+        self.ret_decl = ret_decl
+        self.params = params
+
+
+def _read_balanced(text: str, start: int, open_ch: str, close_ch: str) -> tuple[str, int] | None:
+    if start >= len(text) or text[start] != open_ch:
+        return None
+    depth = 0
+    i = start
+    while i < len(text):
+        ch = text[i]
+        if ch == open_ch:
+            depth += 1
+        elif ch == close_ch:
+            depth -= 1
+            if depth == 0:
+                return text[start + 1 : i], i + 1
+        i += 1
+    return None
+
+
+def _split_params(params_src: str) -> list[str] | None:
+    parts: list[str] = []
+    buf: list[str] = []
+    depth = 0
+    for ch in params_src:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        if ch == "," and depth == 0:
+            parts.append("".join(buf).strip())
+            buf = []
+            continue
+        buf.append(ch)
+    tail = "".join(buf).strip()
+    if tail:
+        parts.append(tail)
+    return parts
+
+
+def parse_typedefs(text: str) -> dict[str, str]:
+    """Map a typedef name to its underlying spelling (`char *`, `FILE *`, `struct`, `int`)."""
+    aliases: dict[str, str] = {}
+    i = 0
+    while True:
+        j = text.find("typedef", i)
+        if j < 0:
+            break
+        if j > 0 and (text[j - 1].isalnum() or text[j - 1] == "_"):
+            i = j + 7
+            continue
+        k = j + len("typedef")
+        while k < len(text) and text[k].isspace():
+            k += 1
+        if text.startswith(("struct", "union", "enum"), k):
+            brace = text.find("{", k)
+            semi = text.find(";", k)
+            if brace != -1 and (semi == -1 or brace < semi):
+                block = _read_balanced(text, brace, "{", "}")
+                if block is None:
+                    break
+                after = text[block[1] : text.find(";", block[1])]
+                raw_name = after.split()[-1] if after.split() else ""
+                stars = raw_name.count("*")
+                name = raw_name.replace("*", "")
+                if name:
+                    aliases[name] = "struct" if stars == 0 else "struct" + " *" * stars
+                i = text.find(";", block[1]) + 1
+                continue
+        semi = text.find(";", k)
+        if semi < 0:
+            break
+        decl = " ".join(text[k:semi].split())
+        match = re.fullmatch(
+            r"(?P<base>.*?)\s*(?P<name>[A-Za-z_][A-Za-z0-9_]*)",
+            decl,
+        )
+        if match is not None:
+            aliases[match.group("name")] = match.group("base").strip()
+        i = semi + 1
+    return aliases
+
+
+def _resolve(spelling: str, aliases: dict[str, str]) -> str:
+    seen: set[str] = set()
+    current = spelling.strip()
+    while True:
+        base = current.replace("*", "").strip()
+        if base not in aliases or base in seen:
+            stars = current.count("*")
+            return f"{base}{' *' * stars}".strip() if stars else base
+        seen.add(base)
+        extra = current.count("*")
+        current = f"{aliases[base]}{' *' * extra}".strip()
+
+
+def _classify(spelling: str, name: str, aliases: dict[str, str]) -> tuple[str, str] | None:
+    resolved = _resolve(spelling, aliases)
+    base = resolved.replace("*", "").strip()
+    depth = resolved.count("*")
+    if base == "struct":
+        if depth < 1:
+            return None
+        return "handle", spelling
+    if base == "FILE":
+        if depth < 1:
+            return None
+        return "handle", spelling
+    if base in {"int", "long", "short"} and depth == 0:
+        return "int", "long" if base == "long" else "int"
+    if base in {"int", "long", "short"} and depth >= 1:
+        return "ints", f"{base} *"
+    if base in {"double", "float"} and depth == 0:
+        return "double", base
+    if base == "char" and depth == 0:
+        return "char", "char"
+    if base in {"double"} and depth >= 1:
+        return "doubles", "double *"
+    if base in {"float"} and depth >= 1:
+        return "floats", "float *"
+    if base == "char" and depth >= 1:
+        if name.lower() in FILE_PARAM_NAMES:
+            return "file", "char *"
+        return "string", "char *"
+    if base == "void" and depth == 0:
+        return "void", "void"
+    return None
+
+
+def parse_functions(text: str) -> tuple[list[Func], list[str]]:
+    aliases = parse_typedefs(text)
+    found: list[Func] = []
+    seen: set[str] = set()
+    alloc: set[str] = set()
+    for match in HEAD_RE.finditer(text):
         name = match.group("name")
-        if name in SKIP_NAMES:
+        if name in SKIP_NAMES or name in seen:
             continue
-        ret = " ".join(match.group("ret").split())
-        params_src = match.group("params").strip()
-        if params_src in {"", "void"}:
-            found.append((ret, name, []))
+        params_read = _read_balanced(text, match.end() - 1, "(", ")")
+        if params_read is None:
             continue
-        params: list[tuple[str, str]] = []
+        params_src, after = params_read
+        if not text[after:].lstrip().startswith("{"):
+            continue
+        ret_spelling = match.group("ret")
+        stars = match.group("stars")
+        if stars:
+            ret_spelling = f"{ret_spelling} {'*' * len(stars)}".strip()
+        ret = _classify(ret_spelling, name, aliases)
+        if ret is None:
+            continue
+        ret_kind, _ret_norm = ret
+        params: list[Param] = []
         ok = True
-        for raw in params_src.split(","):
-            piece = raw.strip()
-            pm = PARAM_RE.fullmatch(piece)
+        raw_params = [] if params_src.strip() in {"", "void"} else _split_params(params_src)
+        if raw_params is None:
+            continue
+        for piece in raw_params:
+            pm = PARAM_RE.fullmatch(piece.strip())
             if pm is None:
                 ok = False
                 break
-            kind = "array" if pm.group("array") or pm.group("ptr") else "scalar"
-            base = pm.group("type")
-            if base == "char" and kind == "array":
-                kind = "string"
-            elif kind == "array" and base == "int":
-                kind = "ints"
-            elif kind == "scalar" and base in {"int", "long"}:
-                kind = "int"
-            elif kind == "scalar" and base in {"double", "float"}:
-                kind = "double"
-            else:
+            ptr = pm.group("ptr") or ""
+            brackets = pm.group("array") or ""
+            extra = len(ptr) + brackets.count("[")
+            spelling = pm.group("type")
+            if extra:
+                spelling = f"{spelling} {'*' * extra}".strip()
+            classified = _classify(spelling, pm.group("name"), aliases)
+            if classified is None:
                 ok = False
                 break
-            params.append((kind, pm.group("name")))
-        if ok:
-            found.append((ret, name, params))
-    return found
+            kind, _norm = classified
+            if kind == "void":
+                ok = False
+                break
+            decl = spelling if kind != "int" else ("long" if pm.group("type") == "long" else "int")
+            if kind == "ints":
+                decl = f"{pm.group('type')} *"
+            elif kind == "doubles":
+                decl = "double *"
+            elif kind == "floats":
+                decl = "float *"
+            elif kind == "string" or kind == "file":
+                decl = "char *"
+            elif kind == "char":
+                decl = "char"
+            elif kind == "double":
+                decl = pm.group("type")
+            elif kind == "handle":
+                decl = spelling
+                if aliases.get(pm.group("type")) == "struct":
+                    alloc.add(pm.group("type"))
+            params.append(Param(kind, pm.group("name"), decl))
+        if not ok:
+            continue
+        if ret_kind == "handle":
+            ret_decl = ret_spelling
+        elif ret_kind == "string":
+            ret_decl = "char *"
+        elif ret_kind == "char":
+            ret_decl = "char"
+        elif ret_kind == "double":
+            ret_decl = match.group("ret") if match.group("ret") in {"double", "float"} else "double"
+        elif ret_kind == "void":
+            ret_decl = "void"
+        else:
+            ret_decl = "long" if match.group("ret") == "long" else "int"
+        seen.add(name)
+        found.append(Func(name, ret_kind, ret_decl, params))
+    return found, sorted(alloc)
 
 
 def c_string(text: str) -> str:
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def emit_dispatch(functions: list[tuple[str, str, list[tuple[str, str]]]]) -> str:
+def _arg(name: str) -> str:
+    return f"scenario_find_arg(argc, names, values, {c_string(name)})"
+
+
+def _emit_call(fn: Func, lines: list[str], opaque_handles: bool) -> None:
+    lines.append(f"    if (strcmp(call, {c_string(fn.name)}) == 0) {{")
+    call_args: list[str] = []
+    array_dump: tuple[str, str, str] | None = None
+    array_params = [param for param in fn.params if param.kind in {"ints", "doubles", "floats"}]
+    for param in fn.params:
+        raw = _arg(param.name)
+        if param.kind == "string":
+            lines.append(f"        char {param.name}_buf[8192];")
+            lines.append(
+                f'        snprintf({param.name}_buf, sizeof {param.name}_buf, "%s", {raw});'
+            )
+            call_args.append(f"{param.name}_buf")
+        elif param.kind == "file":
+            lines.append(f"        const char *{param.name}_path = scenario_temp_file({raw});")
+            call_args.append(f"(char *){param.name}_path")
+        elif param.kind == "ints":
+            lines.append(f"        int {param.name}_buf[4096];")
+            lines.append(f"        int {param.name}_n = scenario_parse_ints({raw}, {param.name}_buf, 4096);")
+            call_args.append(f"{param.name}_buf")
+            if len(array_params) == 1:
+                array_dump = (param.name, "int", "%d")
+        elif param.kind == "doubles":
+            lines.append(f"        double {param.name}_buf[4096];")
+            lines.append(
+                f"        int {param.name}_n = scenario_parse_doubles({raw}, {param.name}_buf, 4096);"
+            )
+            call_args.append(f"{param.name}_buf")
+            if len(array_params) == 1:
+                array_dump = (param.name, "double", "%.17g")
+        elif param.kind == "floats":
+            lines.append(f"        float {param.name}_buf[4096];")
+            lines.append(
+                f"        int {param.name}_n = scenario_parse_floats({raw}, {param.name}_buf, 4096);"
+            )
+            call_args.append(f"{param.name}_buf")
+            if len(array_params) == 1:
+                array_dump = (param.name, "float", "%.9g")
+        elif param.kind == "double":
+            lines.append(f"        {param.decl} {param.name}_val = atof({raw});")
+            call_args.append(f"{param.name}_val")
+        elif param.kind == "char":
+            lines.append(f"        const char *{param.name}_raw = {raw};")
+            lines.append(
+                f"        char {param.name}_val = ({param.name}_raw[0] >= '0' && {param.name}_raw[0] <= '9')"
+            )
+            lines.append(f"            || {param.name}_raw[0] == '-' ? (char)atoi({param.name}_raw) : {param.name}_raw[0];")
+            call_args.append(f"{param.name}_val")
+        elif param.kind == "handle":
+            handle_decl = "void *" if opaque_handles else param.decl
+            lines.append(f"        {handle_decl} {param.name}_ptr = scenario_handle_get({raw});")
+            lines.append(f"        if ({param.name}_ptr == NULL) return 1;")
+            call_args.append(f"{param.name}_ptr")
+        else:
+            lines.append(f"        {param.decl} {param.name}_val = atoi({raw});")
+            call_args.append(f"{param.name}_val")
+    invocation = f"{fn.name}({', '.join(call_args)})"
+    if fn.ret_kind == "void":
+        lines.append(f"        {invocation};")
+        if array_dump is not None:
+            pname, _ctype, fmt = array_dump
+            lines.append("        if (ret_sz > 0) {")
+            lines.append("            size_t used = 0;")
+            lines.append("            int i;")
+            lines.append("            ret[0] = '\\0';")
+            lines.append(f"            for (i = 0; i < {pname}_n && used + 1 < ret_sz; i++) {{")
+            lines.append(
+                f'                int wrote = snprintf(ret + used, ret_sz - used, "%s{fmt}", '
+                f'i ? "," : "", {pname}_buf[i]);'
+            )
+            lines.append("                if (wrote < 0) break;")
+            lines.append("                used += (size_t)wrote;")
+            lines.append("            }")
+            lines.append("        }")
+        else:
+            lines.append("        if (ret_sz > 0) ret[0] = '\\0';")
+    elif fn.ret_kind == "double":
+        lines.append(f"        {fn.ret_decl} result = {invocation};")
+        lines.append('        snprintf(ret, ret_sz, "%.17g", result);')
+    elif fn.ret_kind == "string":
+        lines.append(f"        {fn.ret_decl} result = {invocation};")
+        lines.append('        snprintf(ret, ret_sz, "%s", result != NULL ? result : "");')
+    elif fn.ret_kind == "char":
+        lines.append(f"        {fn.ret_decl} result = {invocation};")
+        lines.append("        if (result >= 32 && result < 127)")
+        lines.append('            snprintf(ret, ret_sz, "%c", result);')
+        lines.append("        else")
+        lines.append('            snprintf(ret, ret_sz, "%d", (int)(unsigned char)result);')
+    elif fn.ret_kind == "handle":
+        handle_ret = "void *" if opaque_handles else fn.ret_decl
+        lines.append(f"        {handle_ret} result = {invocation};")
+        lines.append(f"        if (result != NULL) {{")
+        lines.append(f"            scenario_handle_put({_arg('__bind')}, result);")
+        lines.append(f"            snprintf(ret, ret_sz, \"%s\", {_arg('__bind')});")
+        lines.append("        } else {")
+        lines.append('            snprintf(ret, ret_sz, "null");')
+        lines.append("        }")
+    else:
+        lines.append(f"        {fn.ret_decl} result = {invocation};")
+        lines.append('        snprintf(ret, ret_sz, "%ld", (long)result);')
+    lines.append("        return 0;")
+    lines.append("    }")
+
+
+def emit_dispatch(functions: list[Func], headers: list[str], alloc_types: list[str]) -> str:
     lines = [
-        '#include "scenario_program.h"',
-        "",
         "#include <stdio.h>",
         "#include <stdlib.h>",
         "#include <string.h>",
+        "#include <unistd.h>",
+        "",
+        '#include "scenario_program.h"',
         "",
     ]
-    for ret, name, params in functions:
-        if params:
-            rendered = []
-            for kind, pname in params:
-                if kind == "string":
-                    rendered.append(f"char {pname}[]")
-                elif kind == "ints":
-                    rendered.append(f"int {pname}[]")
-                elif kind == "double":
-                    rendered.append(f"double {pname}")
-                else:
-                    rendered.append(f"int {pname}")
-            signature = ", ".join(rendered)
-        else:
-            signature = "void"
-        lines.append(f"extern {ret} {name}({signature});")
+    # A header is included only to size a struct this file allocates. Other
+    # program types cross the call as void *, so a header that is not
+    # standalone (print_tokens) is not required to compile the dispatcher.
+    if alloc_types:
+        for header in headers:
+            lines.append(f'#include "{header}"')
+        lines.append("")
+    opaque_handles = not alloc_types
+    for fn in functions:
+        rendered = []
+        for param in fn.params:
+            if param.kind == "string" or param.kind == "file":
+                rendered.append(f"char {param.name}[]")
+            elif param.kind == "ints":
+                rendered.append(f"int {param.name}[]")
+            elif param.kind == "doubles":
+                rendered.append(f"double {param.name}[]")
+            elif param.kind == "floats":
+                rendered.append(f"float {param.name}[]")
+            elif param.kind == "double":
+                rendered.append(f"{param.decl} {param.name}")
+            elif param.kind == "char":
+                rendered.append(f"char {param.name}")
+            elif param.kind == "handle":
+                rendered.append(
+                    f"void *{param.name}" if opaque_handles else f"{param.decl} {param.name}"
+                )
+            else:
+                rendered.append(f"{param.decl} {param.name}")
+        signature = ", ".join(rendered) if rendered else "void"
+        ret_decl = "void *" if opaque_handles and fn.ret_kind == "handle" else fn.ret_decl
+        lines.append(f"extern {ret_decl} {fn.name}({signature});")
     lines.extend(
         [
             "",
@@ -120,49 +433,19 @@ def emit_dispatch(functions: list[tuple[str, str, list[tuple[str, str]]]]) -> st
             "{",
         ]
     )
-    for ret, name, params in functions:
-        lines.append(f"    if (strcmp(call, {c_string(name)}) == 0) {{")
-        call_args: list[str] = []
-        for kind, pname in params:
-            if kind == "string":
-                lines.append(f"        char {pname}_buf[8192];")
-                lines.append(
-                    f"        snprintf({pname}_buf, sizeof {pname}_buf, \"%s\", "
-                    f"scenario_find_arg(argc, names, values, {c_string(pname)}));"
-                )
-                call_args.append(f"{pname}_buf")
-            elif kind == "ints":
-                lines.append(f"        int {pname}_buf[4096];")
-                lines.append(
-                    f"        scenario_parse_ints(scenario_find_arg(argc, names, values, {c_string(pname)}), "
-                    f"{pname}_buf, 4096);"
-                )
-                call_args.append(f"{pname}_buf")
-            elif kind == "double":
-                lines.append(
-                    f"        double {pname}_val = atof(scenario_find_arg(argc, names, values, {c_string(pname)}));"
-                )
-                call_args.append(f"{pname}_val")
-            else:
-                lines.append(
-                    f"        int {pname}_val = atoi(scenario_find_arg(argc, names, values, {c_string(pname)}));"
-                )
-                call_args.append(f"{pname}_val")
-        invocation = f"{name}({', '.join(call_args)})"
-        if ret == "void":
-            lines.append(f"        {invocation};")
-            lines.append("        if (ret_sz > 0) ret[0] = '\\0';")
-        elif ret in {"double", "float"}:
-            lines.append(f"        double result = {invocation};")
-            lines.append('        snprintf(ret, ret_sz, "%.17g", result);')
-        elif ret == "char *":
-            lines.append(f"        char *result = {invocation};")
-            lines.append('        snprintf(ret, ret_sz, "%s", result != NULL ? result : "");')
-        else:
-            lines.append(f"        long result = {invocation};")
-            lines.append('        snprintf(ret, ret_sz, "%ld", result);')
+    for type_name in alloc_types:
+        lines.append(f"    if (strcmp(call, {c_string('scenario_new_' + type_name)}) == 0) {{")
+        lines.append(f"        {type_name} *result = calloc(1, sizeof({type_name}));")
+        lines.append(f"        if (result != NULL) {{")
+        lines.append(f"            scenario_handle_put({_arg('__bind')}, result);")
+        lines.append(f'            snprintf(ret, ret_sz, "%s", {_arg("__bind")});')
+        lines.append("        } else {")
+        lines.append('            snprintf(ret, ret_sz, "null");')
+        lines.append("        }")
         lines.append("        return 0;")
         lines.append("    }")
+    for fn in functions:
+        _emit_call(fn, lines, opaque_handles)
     lines.extend(
         [
             "    (void)argc;",
@@ -230,16 +513,21 @@ def prepare_one(source_root: Path, programs_dir: Path, name: str) -> list[str]:
     dest.mkdir(parents=True)
     copied: list[str] = []
     blobs: list[str] = []
+    headers: list[str] = []
     for path in program_sources(src):
         shutil.copy2(path, dest / path.name)
         copied.append(path.name)
-        if path.suffix == ".c":
-            blobs.append(path.read_text(encoding="utf-8", errors="replace"))
+        blobs.append(path.read_text(encoding="utf-8", errors="replace"))
+        if path.suffix == ".h":
+            headers.append(path.name)
     functions_txt = src / "functions.txt"
     if functions_txt.is_file():
         shutil.copy2(functions_txt, dest / "functions.txt")
-    functions = parse_functions("\n".join(blobs))
-    (dest / "scenario_dispatch.c").write_text(emit_dispatch(functions), encoding="utf-8")
+    functions, alloc_types = parse_functions("\n".join(blobs))
+    (dest / "scenario_dispatch.c").write_text(
+        emit_dispatch(functions, headers, alloc_types),
+        encoding="utf-8",
+    )
     stem = next((Path(item).stem for item in copied if item.endswith(".c")), name)
     write_compile(dest, [item for item in copied if item.endswith(".c")], stem)
     (dest / "scenarios").mkdir()
@@ -247,7 +535,7 @@ def prepare_one(source_root: Path, programs_dir: Path, name: str) -> list[str]:
     (dest / "scenarios" / ".gitkeep").write_text("", encoding="utf-8")
     (dest / "golden" / ".gitkeep").write_text("", encoding="utf-8")
     (dest / "testset.txt").write_text("", encoding="utf-8")
-    return [fn for _, fn, _ in functions]
+    return [fn.name for fn in functions]
 
 
 def main() -> int:

@@ -1,8 +1,9 @@
-#include "scenario_program.h"
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
+
+#include "scenario_program.h"
 
 extern int push(int value);
 extern int pop(void);
@@ -19,23 +20,23 @@ int scenario_dispatch(const char *call,
 {
     if (strcmp(call, "push") == 0) {
         int value_val = atoi(scenario_find_arg(argc, names, values, "value"));
-        long result = push(value_val);
-        snprintf(ret, ret_sz, "%ld", result);
+        int result = push(value_val);
+        snprintf(ret, ret_sz, "%ld", (long)result);
         return 0;
     }
     if (strcmp(call, "pop") == 0) {
-        long result = pop();
-        snprintf(ret, ret_sz, "%ld", result);
+        int result = pop();
+        snprintf(ret, ret_sz, "%ld", (long)result);
         return 0;
     }
     if (strcmp(call, "isEmpty") == 0) {
-        long result = isEmpty();
-        snprintf(ret, ret_sz, "%ld", result);
+        int result = isEmpty();
+        snprintf(ret, ret_sz, "%ld", (long)result);
         return 0;
     }
     if (strcmp(call, "removeBottom") == 0) {
-        long result = removeBottom();
-        snprintf(ret, ret_sz, "%ld", result);
+        int result = removeBottom();
+        snprintf(ret, ret_sz, "%ld", (long)result);
         return 0;
     }
     if (strcmp(call, "print_stack") == 0) {

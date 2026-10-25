@@ -1,10 +1,12 @@
-#include "scenario_program.h"
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
+
+#include "scenario_program.h"
 
 extern long jday(int mon, int day, int year);
+extern int jdate(long j);
 
 int scenario_dispatch(const char *call,
                       int argc,
@@ -18,7 +20,13 @@ int scenario_dispatch(const char *call,
         int day_val = atoi(scenario_find_arg(argc, names, values, "day"));
         int year_val = atoi(scenario_find_arg(argc, names, values, "year"));
         long result = jday(mon_val, day_val, year_val);
-        snprintf(ret, ret_sz, "%ld", result);
+        snprintf(ret, ret_sz, "%ld", (long)result);
+        return 0;
+    }
+    if (strcmp(call, "jdate") == 0) {
+        long j_val = atoi(scenario_find_arg(argc, names, values, "j"));
+        int result = jdate(j_val);
+        snprintf(ret, ret_sz, "%ld", (long)result);
         return 0;
     }
     (void)argc;

@@ -118,6 +118,9 @@ def inspect(program_dir: Path, session: str, mutant_id: int) -> dict:
         "inspect_usable": inspect_usable,
         "instruction": (
             "Invent a scenario whose steps call only the listed signatures. "
+            "A step may bind a returned pointer; a later step passes it as @name. "
+            "scenario_new_<Type> allocates a struct the program does not construct. "
+            "A parameter named fname, filename, path, or file is file contents. "
             "observe is a subset of return, stdout, stderr. "
             "The original runner writes golden/<id>.trace; a mutant dies when its "
             "trace differs. "

@@ -18,6 +18,7 @@ typedef struct scenario_arg {
 
 typedef struct scenario_step {
     char call[128];
+    char bind[64];
     int argc;
     scenario_arg args[SCENARIO_MAX_ARGS];
 } scenario_step;
@@ -122,6 +123,12 @@ static int scenario_load(const char *path, scenario_program *prog)
             cur = &prog->steps[prog->n_steps++];
             memset(cur, 0, sizeof *cur);
             snprintf(cur->call, sizeof cur->call, "%s", line + 5);
+        } else if (strncmp(line, "bind ", 5) == 0) {
+            if (cur == NULL) {
+                fclose(file);
+                return -1;
+            }
+            snprintf(cur->bind, sizeof cur->bind, "%s", line + 5);
         } else if (strncmp(line, "arg ", 4) == 0) {
             char name[128];
             char *value;
@@ -198,6 +205,7 @@ static int scenario_execute(const scenario_program *prog, scenario_event *ev, in
         const scenario_step *step = &prog->steps[s];
         const char *names[SCENARIO_MAX_ARGS];
         const char *values[SCENARIO_MAX_ARGS];
+        int argc;
         char ret[SCENARIO_TEXT];
         char out_path[] = "/tmp/scenario-out-XXXXXX";
         char err_path[] = "/tmp/scenario-err-XXXXXX";
@@ -208,9 +216,18 @@ static int scenario_execute(const scenario_program *prog, scenario_event *ev, in
         int i;
         char captured_out[SCENARIO_TEXT];
         char captured_err[SCENARIO_TEXT];
+        argc = step->argc;
         for (i = 0; i < step->argc; i++) {
             names[i] = step->args[i].name;
             values[i] = step->args[i].value;
+        }
+        if (step->bind[0] != '\0') {
+            if (argc >= SCENARIO_MAX_ARGS) {
+                return -1;
+            }
+            names[argc] = "__bind";
+            values[argc] = step->bind;
+            argc++;
         }
         ret[0] = '\0';
         out_fd = mkstemp(out_path);
@@ -222,7 +239,7 @@ static int scenario_execute(const scenario_program *prog, scenario_event *ev, in
         saved_err = dup(STDERR_FILENO);
         dup2(out_fd, STDOUT_FILENO);
         dup2(err_fd, STDERR_FILENO);
-        i = scenario_dispatch(step->call, step->argc, names, values, ret, sizeof ret);
+        i = scenario_dispatch(step->call, argc, names, values, ret, sizeof ret);
         fflush(stdout);
         fflush(stderr);
         dup2(saved_out, STDOUT_FILENO);

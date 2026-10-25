@@ -1,8 +1,9 @@
-#include "scenario_program.h"
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
+
+#include "scenario_program.h"
 
 extern int dispatch(void);
 extern double LGamma(double x);
@@ -19,8 +20,8 @@ int scenario_dispatch(const char *call,
                       size_t ret_sz)
 {
     if (strcmp(call, "dispatch") == 0) {
-        long result = dispatch();
-        snprintf(ret, ret_sz, "%ld", result);
+        int result = dispatch();
+        snprintf(ret, ret_sz, "%ld", (long)result);
         return 0;
     }
     if (strcmp(call, "LGamma") == 0) {

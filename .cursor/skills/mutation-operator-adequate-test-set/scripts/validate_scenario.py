@@ -87,9 +87,14 @@ def validate_document(doc: Any, *, path: str = "<stdin>") -> list[str]:
                 if not isinstance(step, dict):
                     errors.append(f"{where} must be an object")
                     continue
-                extra_s = set(step) - {"call", "args"}
+                extra_s = set(step) - {"call", "args", "bind"}
                 if extra_s:
                     errors.append(f"{where}: unknown properties {sorted(extra_s)}")
+                bind = step.get("bind")
+                if "bind" in step and (
+                    not isinstance(bind, str) or not IDENT_RE.fullmatch(bind) or len(bind) > 64
+                ):
+                    errors.append(f"{where}: bind must be an identifier")
                 call = step.get("call")
                 if not isinstance(call, str) or not IDENT_RE.fullmatch(call) or len(call) > 128:
                     errors.append(f"{where}: call must be an identifier")
