@@ -102,7 +102,7 @@
 | `status` | Meaning |
 |----------|---------|
 | `KILLED` | Proteum life is Dead (or treated as killed) |
-| `EQUIVALENT` | Possible equivalent after `LLM_GEN_MODELS` is exhausted. Stored in `equivalents_<OP>.txt` and registered with `muta -equiv`. **`rationality_summary` must be semantic** (see SKILL.md), not merely “survived N attempts”. |
+| `EQUIVALENT` | Possible equivalent after `LLM_GEN_MODELS` is exhausted. Stored in `mutants/<OP>_equivalents.txt` and registered with `muta -equiv`. **`rationality_summary` must be semantic** (see SKILL.md), not merely “survived N attempts”. |
 | `ALIVE` | Work in progress |
 | `UNKNOWN` | Could not determine |
 

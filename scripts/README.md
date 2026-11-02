@@ -40,7 +40,7 @@ python3 scripts/prepare-programs.py \
 
 ### `00-create-test-session.sh`
 
-Creates one Proteum/IM session per program: compile `runner`, `test-new -E runner`, instrument, compile `runner_instr`, `muta-gen -u-`, initial report, and `mutants/<OP>.txt` plus `mutants/total-mutants-per-operator.csv`.
+Creates one Proteum/IM session per program: compile `runner`, `test-new -E runner`, instrument, compile `runner_instr`, `muta-gen -u-`, initial report, and `mutants/<OP>.txt` plus `mutants/total-mutants-per-operator.csv`. It then builds mutants of the operators in `scripts/dataflow-operators-list.txt` with `exemuta -build-one`. A mutant whose source reports an uninitialized use is appended to `mutants/<OP>_anomalous.txt`, marked with `muta -anomalous`, and removed from `mutants/<OP>.txt`. Trap operators are not on that list. The mutant `.c` and `.o` are deleted either way.
 
 ```bash
 scripts/00-create-test-session.sh \
@@ -49,6 +49,16 @@ scripts/00-create-test-session.sh \
 ```
 
 `--operators-list` chooses which operator files are written. It does not switch the session to integration mutants. `scripts/integration-operators-list.txt` is reserved and is not read by `00` or `02`.
+
+### `03-mark-dataflow-anomalous.sh`
+
+Post-processes sessions that already exist. It checks only mutants whose operator is in `scripts/dataflow-operators-list.txt`, using the same uninitialized check as `00`. A hit is appended to `mutants/<OP>_anomalous.txt` and passed to `muta -anomalous`. `mutants/<OP>.txt` is not rewritten. An id already in the anomalous file is skipped, so the script can be started again. `muta -anomalous` changes only mutants that are still Alive; Dead and Equivalent hits are still saved in the file.
+
+```bash
+scripts/03-mark-dataflow-anomalous.sh \
+  --programs-dir programs-v2 \
+  --programs-file programs-v2/files-to-anomaly.txt
+```
 
 ### `01-ordering-alive-mutants.sh`
 
@@ -83,7 +93,7 @@ An unknown token count or cost is stored as `null` with `"source": "unavailable"
 
 ### `clean-programs.sh`
 
-Deletes the Proteum session, generated scenarios, `mutants/`, both runner binaries, and `equivalents_<OP>.txt`. Sources, `scenario_dispatch.c`, compile lines, and the `T001` example are kept. `testset.txt` is emptied.
+Deletes the Proteum session, generated scenarios, `mutants/` (including `<OP>_anomalous.txt` and `<OP>_equivalents.txt`), and both runner binaries. Sources, `scenario_dispatch.c`, compile lines, and the `T001` example are kept. `testset.txt` is emptied.
 
 ```bash
 scripts/clean-programs.sh \

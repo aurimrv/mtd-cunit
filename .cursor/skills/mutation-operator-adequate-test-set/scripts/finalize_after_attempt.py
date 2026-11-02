@@ -6,7 +6,7 @@ Reads the latest attempt outcome from the status JSON for --mutant-id.
 If target_killed: status KILLED for target + collaterals.
 If --mark-equivalent: status EQUIVALENT for target (no kill), then:
   muta -equiv -x <id> <session>
-  append id to equivalents_<OP>.txt
+  append id to mutants/<OP>_equivalents.txt
 """
 
 from __future__ import annotations
@@ -20,6 +20,40 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _common import find_mutant, load_status, status_path
 from mark_equivalent import mark_equivalent
+
+
+# "mutat" matches mutation/mutated. It does not match "mutant".
+_BUDGET_PHRASES = ("alive after", "still alive", "survived")
+_SEMANTIC_PHRASES = (
+    "get on",
+    "mutat",
+    "behaviour",
+    "behavior",
+    "observable",
+    "stdout",
+    "stderr",
+    "return",
+    "replac",
+    "equivalent because",
+    "identity",
+    "unreachable",
+    "dead code",
+)
+
+
+def summary_too_weak(summary: str) -> bool:
+    """True when an equivalence note is only an attempt-budget claim.
+
+    A note that also describes the change or the observable behaviour is kept,
+    even if it mentions that the mutant survived some attempts.
+    """
+    text = summary.lower()
+    if len(text) < 80:
+        return True
+    mentions_budget = any(phrase in text for phrase in _BUDGET_PHRASES)
+    if not mentions_budget:
+        return False
+    return not any(phrase in text for phrase in _SEMANTIC_PHRASES)
 
 
 def collateral_rationality(scenario_id: str | None, target_id: int) -> str:
@@ -111,17 +145,7 @@ def main() -> int:
                 file=sys.stderr,
             )
             return 1
-        er_l = er.lower()
-        if len(er) < 80 or (
-            ("alive after" in er_l or "still alive" in er_l or "survived" in er_l)
-            and "get on" not in er_l
-            and "mutat" not in er_l
-            and "semantic" not in er_l
-            and "equivalent because" not in er_l
-            and "identity" not in er_l
-            and "unreachable" not in er_l
-            and "dead code" not in er_l
-        ):
+        if summary_too_weak(er):
             print(
                 "error: equivalence rationality_summary is too weak or missing semantic "
                 "content. Discuss the mutation (Get on: / behaviour), not only the "

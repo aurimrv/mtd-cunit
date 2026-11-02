@@ -58,7 +58,7 @@ if [ ! -f "${ROOT}/.env" ] && [ -z "${DOTENV_PATH:-}" ]; then
   exit 1
 fi
 
-export PATH="${PROTEUMIMHOME:-/home/auri/Documentos/testingtools/ProteumIM64/bin}:${PATH}"
+export PATH="${PROTEUMIMHOME:-/home/auri/Documents/testingtools/ProteumIM64/bin}:${PATH}"
 export DOTENV_PATH="${DOTENV_PATH:-${ROOT}/.env}"
 PROGRAMS_DIR="$(cd "$PROGRAMS_DIR" && pwd)"
 

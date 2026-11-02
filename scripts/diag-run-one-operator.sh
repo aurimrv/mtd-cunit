@@ -35,7 +35,7 @@ if [ ! -f "${ROOT}/.env" ] && [ -z "${DOTENV_PATH:-}" ]; then
   exit 1
 fi
 
-export PATH="${PROTEUMIMHOME:-/home/auri/Documentos/testingtools/ProteumIM64/bin}:${PATH}"
+export PATH="${PROTEUMIMHOME:-/home/auri/Documents/testingtools/ProteumIM64/bin}:${PATH}"
 export DOTENV_PATH="${DOTENV_PATH:-${ROOT}/.env}"
 PROG_DIR="$PROGRAMS_DIR/$PROG"
 LOG_DIR="$PROG_DIR/mutants/adequate-run-logs"

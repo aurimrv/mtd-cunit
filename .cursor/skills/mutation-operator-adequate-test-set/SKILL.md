@@ -127,7 +127,7 @@ doubt). Forbidden: “Alive after N attempts” alone.
 | `mutants/<OP>.txt` | Remaining alive IDs |
 | `mutants/<OP>_execution_status.json` | Metrics. `generation_ms` is the LLM call, `execution_ms` is `exemuta -exec`, `duration_ms` is their sum |
 | `mutants/adequate-suite-summary.json` | Per operator and program: `sum_generation_ms`, `sum_execution_ms`, `sum_duration_ms` |
-| `equivalents_<OP>.txt` | Possible equivalents |
+| `mutants/<OP>_equivalents.txt` | Possible equivalents |
 
 ## Scenario runner (`programs-c99-clean`)
 

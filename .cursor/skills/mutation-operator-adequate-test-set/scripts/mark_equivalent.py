@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Mark a mutant as equivalent in Proteum and record it in equivalents_<OP>.txt.
+Mark a mutant as equivalent in Proteum and record it in mutants/<OP>_equivalents.txt.
 
   muta -equiv -x <mutant_id> <session>
-  append mutant_id to equivalents_<operator>.txt (deduped, sorted)
+  append mutant_id to mutants/<operator>_equivalents.txt (deduped, sorted)
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ def run(cmd: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
 
 
 def equivalents_path(program_dir: Path, operator: str) -> Path:
-    return program_dir / f"equivalents_{operator}.txt"
+    return program_dir / "mutants" / f"{operator}_equivalents.txt"
 
 
 def read_ids(path: Path) -> list[int]:
@@ -36,6 +36,7 @@ def read_ids(path: Path) -> list[int]:
 
 def write_ids(path: Path, ids: list[int]) -> None:
     uniq = sorted(set(ids))
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("".join(f"{i}\n" for i in uniq), encoding="utf-8")
 
 
@@ -86,7 +87,7 @@ def main() -> int:
     p.add_argument(
         "--skip-muta",
         action="store_true",
-        help="Only update equivalents_<OP>.txt (no Proteum call)",
+        help="Only update mutants/<OP>_equivalents.txt (no Proteum call)",
     )
     args = p.parse_args()
     result = mark_equivalent(

@@ -22,8 +22,8 @@ Usage: clean-programs.sh \\
 
 For each selected name PROG, this removes the same artifacts as a from-scratch
 reset: mutants/, runner, runner_instr, S_PROG.*, __PROG*, muta*_S_PROG,
-mutants.txt, script-*, report-*, testset_*.txt, equivalents_*.txt, and
-generated scenarios.
+mutants.txt, script-*, report-*, testset_*.txt, leftover
+equivalents_*.txt in the program root, and generated scenarios.
 scenarios/T001.* and golden/T001.trace are kept. testset.txt is emptied.
 EOF
 }
