@@ -1,8 +1,9 @@
-#include "scenario_program.h"
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
+
+#include "scenario_program.h"
 
 extern void trash(int x);
 extern int takeOut(int a, int b);
@@ -23,8 +24,8 @@ int scenario_dispatch(const char *call,
     if (strcmp(call, "takeOut") == 0) {
         int a_val = atoi(scenario_find_arg(argc, names, values, "a"));
         int b_val = atoi(scenario_find_arg(argc, names, values, "b"));
-        long result = takeOut(a_val, b_val);
-        snprintf(ret, ret_sz, "%ld", result);
+        int result = takeOut(a_val, b_val);
+        snprintf(ret, ret_sz, "%ld", (long)result);
         return 0;
     }
     (void)argc;

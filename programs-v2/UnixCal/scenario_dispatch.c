@@ -1,8 +1,9 @@
-#include "scenario_program.h"
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
+
+#include "scenario_program.h"
 
 extern void dispatch(int argc, char argv[]);
 extern void pstr(char str[], int n);
@@ -44,8 +45,8 @@ int scenario_dispatch(const char *call,
     }
     if (strcmp(call, "jan1") == 0) {
         int yr_val = atoi(scenario_find_arg(argc, names, values, "yr"));
-        long result = jan1(yr_val);
-        snprintf(ret, ret_sz, "%ld", result);
+        int result = jan1(yr_val);
+        snprintf(ret, ret_sz, "%ld", (long)result);
         return 0;
     }
     (void)argc;

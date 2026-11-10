@@ -1,8 +1,9 @@
-#include "scenario_program.h"
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
+
+#include "scenario_program.h"
 
 extern int less01(char pq[], int i, int j);
 extern void exch(char pq[], int i, int j);
@@ -24,8 +25,8 @@ int scenario_dispatch(const char *call,
         snprintf(pq_buf, sizeof pq_buf, "%s", scenario_find_arg(argc, names, values, "pq"));
         int i_val = atoi(scenario_find_arg(argc, names, values, "i"));
         int j_val = atoi(scenario_find_arg(argc, names, values, "j"));
-        long result = less01(pq_buf, i_val, j_val);
-        snprintf(ret, ret_sz, "%ld", result);
+        int result = less01(pq_buf, i_val, j_val);
+        snprintf(ret, ret_sz, "%ld", (long)result);
         return 0;
     }
     if (strcmp(call, "exch") == 0) {
@@ -42,8 +43,8 @@ int scenario_dispatch(const char *call,
         snprintf(v_buf, sizeof v_buf, "%s", scenario_find_arg(argc, names, values, "v"));
         char w_buf[8192];
         snprintf(w_buf, sizeof w_buf, "%s", scenario_find_arg(argc, names, values, "w"));
-        long result = less02(v_buf, w_buf);
-        snprintf(ret, ret_sz, "%ld", result);
+        int result = less02(v_buf, w_buf);
+        snprintf(ret, ret_sz, "%ld", (long)result);
         return 0;
     }
     if (strcmp(call, "sink") == 0) {
@@ -67,8 +68,8 @@ int scenario_dispatch(const char *call,
         char a_buf[8192];
         snprintf(a_buf, sizeof a_buf, "%s", scenario_find_arg(argc, names, values, "a"));
         int length_val = atoi(scenario_find_arg(argc, names, values, "length"));
-        long result = isSorted(a_buf, length_val);
-        snprintf(ret, ret_sz, "%ld", result);
+        int result = isSorted(a_buf, length_val);
+        snprintf(ret, ret_sz, "%ld", (long)result);
         return 0;
     }
     if (strcmp(call, "show") == 0) {

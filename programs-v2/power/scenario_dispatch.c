@@ -1,8 +1,9 @@
-#include "scenario_program.h"
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
+
+#include "scenario_program.h"
 
 extern int power(int left, int right);
 
@@ -16,8 +17,8 @@ int scenario_dispatch(const char *call,
     if (strcmp(call, "power") == 0) {
         int left_val = atoi(scenario_find_arg(argc, names, values, "left"));
         int right_val = atoi(scenario_find_arg(argc, names, values, "right"));
-        long result = power(left_val, right_val);
-        snprintf(ret, ret_sz, "%ld", result);
+        int result = power(left_val, right_val);
+        snprintf(ret, ret_sz, "%ld", (long)result);
         return 0;
     }
     (void)argc;

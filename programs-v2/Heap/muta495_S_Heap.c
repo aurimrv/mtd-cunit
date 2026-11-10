@@ -1,0 +1,15 @@
+void sink(char *pq[], int k, int N)
+{
+ int j;
+ while (2 * k <= N) {
+  j = 2 * k;
+  if @
+( (j < N) )@
+
+   j++;
+  if (!less01(pq, k, j))
+   break;
+  exch(pq, k, j);
+  k = j;
+ }
+}

@@ -11,6 +11,7 @@ extern double gser(double a, double x);
 extern double gcf(double a, double x);
 extern double QGamma(double a, double x);
 extern double QChiSq(double chisq, int df);
+extern double InfoTbl(int r, int c, long f[], int pdf[]);
 
 int scenario_dispatch(const char *call,
                       int argc,
@@ -55,6 +56,21 @@ int scenario_dispatch(const char *call,
         double chisq_val = atof(scenario_find_arg(argc, names, values, "chisq"));
         int df_val = atoi(scenario_find_arg(argc, names, values, "df"));
         double result = QChiSq(chisq_val, df_val);
+        snprintf(ret, ret_sz, "%.17g", result);
+        return 0;
+    }
+    if (strcmp(call, "InfoTbl") == 0) {
+        int r_val = atoi(scenario_find_arg(argc, names, values, "r"));
+        int c_val = atoi(scenario_find_arg(argc, names, values, "c"));
+        int f_src[4096];
+        long f_buf[4096];
+        int f_n = scenario_parse_ints(scenario_find_arg(argc, names, values, "f"), f_src, 4096);
+        int f_i;
+        for (f_i = 0; f_i < f_n; f_i++)
+            f_buf[f_i] = f_src[f_i];
+        int pdf_buf[4096];
+        int pdf_n = scenario_parse_ints(scenario_find_arg(argc, names, values, "pdf"), pdf_buf, 4096);
+        double result = InfoTbl(r_val, c_val, f_buf, pdf_buf);
         snprintf(ret, ret_sz, "%.17g", result);
         return 0;
     }

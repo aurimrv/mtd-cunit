@@ -335,7 +335,7 @@ bool omatch(char *lin, int *i, char *pat, int j)
 
 int patsize(char *pat, int n)
 {
-    int size;
+    int size = 0;
     if (!in_pat_set(pat[n])) {
 	(void)fprintf(stdout, "in patsize: can't happen\n");
 	abort();
@@ -361,7 +361,7 @@ int patsize(char *pat, int n)
 
 int amatch(char *lin, int offset, char *pat, int j)
 {
-    int	i, k;
+    int	i, k = -1;
     bool	result, done;
 
     done = false;

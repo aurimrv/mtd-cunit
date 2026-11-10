@@ -1,5 +1,0 @@
-void Caseerror(int n)
-{@
-@
-
-}

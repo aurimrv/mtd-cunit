@@ -1,0 +1,88 @@
+schema: spec-driven
+
+context: |
+  Project: mtd-cunit. Mutation-operator-adequate scenario tests for C programs,
+  executed through Proteum/IM. Documentation, specs, and commit messages are
+  American English.
+
+  Layout:
+  - programs-c99-with-cunit: original C sources and the legacy CUnit harnesses.
+  - programs-c99-clean, programs-v1, programs-v2: experiment trees. programs-v2
+    is the active collection. programs-v1 is an earlier inventory.
+  - tool/scenario: scenario_runner.c and scenario_program.h. The runner binary
+    in each program directory is named runner. The instrumented binary is
+    runner_instr.
+  - scripts: prepare a tree, create a Proteum session, order alive mutants,
+    generate adequate suites, clean a session, and analyze results.
+  - .cursor/skills/mutation-operator-adequate-test-set: the per-operator
+    generation loop. scripts/02-run-adequate-suites.sh calls it.
+  - openspec: current behavior under specs/, proposed work under changes/.
+
+  Test model:
+  - A test is data, not C. scenarios/<id>.scenario.json is lowered to
+    scenarios/<id>.steps. The oracle is golden/<id>.trace, captured by running
+    the original program. It is not an expected column written in advance.
+  - scenario_dispatch.c is the only program-specific call table. It maps a call
+    name and named arguments to one C function. Pointers kept with bind are
+    passed back as @name on a later step of the same process.
+  - Observed channels are return, stdout, and stderr. Program printf is
+    captured into the trace. The terminal line Proteum reads is
+    "Results: N passed, M failed out of T total tests".
+  - Proteum stores the parameter "--scenario <id>" and executes runner, with
+    runner_instr for the mutant. A scenario stays in testset.txt only when
+    "./runner --scenario <id> --capture" exits 0 and the target mutant is Dead.
+    Otherwise the scenario files are deleted, the id is removed, tcase -d -x
+    runs, then exemuta -exec.
+  - Unit mutants only (muta-gen -u-). scripts/integration-operators-list.txt is
+    reserved and is not read by the session or generation scripts.
+  - functions.txt must name the real C function. Calculation's absolute-value
+    function is abss.
+
+  Generation:
+  - LLM_GEN_MODELS length is the attempt budget. Credentials are API_KEYS and
+    API_URLS. The loader uses a process environment variable when it is already
+    set; .env fills only names that are missing. OPENROUTER_API_KEY is not read.
+  - generation_ms is the LLM call. execution_ms is exemuta -exec. duration_ms
+    is their sum. Unknown token or cost is null with source "unavailable",
+    never 0.
+  - PROTEUMIMHOME is the Proteum bin directory that contains instrument.h.
+    compile_cunit_instrum.txt passes it as -I$PROTEUMIMHOME.
+
+  Resource-comparison work uses the dispatch corpus. A framework runner
+  calls scenario_dispatch and asserts against golden/<id>.trace for any
+  directory that holds those files and a testset of scenario ids. The
+  producer may be this study, the KLEE exporter, or C-MAGUT. The builder
+  does not replace runner inside an existing Proteum session.
+
+rules:
+  proposal:
+    - Write American English.
+    - Keep the proposal to the motivation, the capability list, and the impact.
+    - Put implementation steps in design.md and tasks.md.
+    - Leave the Proteum runner, the golden format, and the keep rule unchanged
+      unless the proposal lists that capability as modified.
+  specs:
+    - Write American English.
+    - Use SHALL or MUST. One behavior per requirement.
+    - Every scenario heading is exactly four hashes, with WHEN and THEN.
+    - Keep each requirement description under 500 characters.
+  design:
+    - Write American English.
+    - Framework runners share scenario_dispatch and the golden trace.
+    - Name the C frameworks CUnit, Unity, Check, and theft. Unity is the
+      framework meant by the name Unit.
+    - theft replays the existing scenarios as fixed trials and does not invent
+      inputs.
+    - Framework engines execute dispatch scenarios only. Do not keep a legacy
+      harness, a case CSV reader, or a function-and-number selector.
+  tasks:
+    - Write American English.
+    - Each checkbox states the artifact or command that shows the task is done.
+    - Do not replace the Proteum executable named runner.
+
+operations:
+  apply:
+    - Implement only the checked change. Do not regenerate adequate suites.
+    - Keep runner and runner_instr as the Proteum executables.
+  archive:
+    - Archive only after openspec validate --all --strict passes.

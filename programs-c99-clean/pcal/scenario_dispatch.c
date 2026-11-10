@@ -5,6 +5,7 @@
 
 #include "scenario_program.h"
 
+extern void byebye(char fmt[], ...);
 extern void getmmddyy(int month[], int day[], int year[]);
 extern int isleapyear(int year);
 extern int jan1(int year);
@@ -20,6 +21,21 @@ int scenario_dispatch(const char *call,
                       char *ret,
                       size_t ret_sz)
 {
+    if (strcmp(call, "byebye") == 0) {
+        char fmt_buf[8192];
+        const char *fmt_raw = scenario_find_arg(argc, names, values, "fmt");
+        if (fmt_raw[0] == '\0') {
+            byebye(NULL);
+        } else {
+            snprintf(fmt_buf, sizeof fmt_buf, "%s", fmt_raw);
+            if (strchr(fmt_buf, '%') != NULL)
+                byebye("%s", fmt_buf);
+            else
+                byebye(fmt_buf);
+        }
+        if (ret_sz > 0) ret[0] = '\0';
+        return 0;
+    }
     if (strcmp(call, "getmmddyy") == 0) {
         int month_buf[4096];
         int month_n = scenario_parse_ints(scenario_find_arg(argc, names, values, "month"), month_buf, 4096);

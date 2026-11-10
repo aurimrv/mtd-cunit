@@ -1,8 +1,9 @@
-#include "scenario_program.h"
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
+
+#include "scenario_program.h"
 
 extern int isDivisible(int i, int j);
 extern void printPrimes(int n);
@@ -17,8 +18,8 @@ int scenario_dispatch(const char *call,
     if (strcmp(call, "isDivisible") == 0) {
         int i_val = atoi(scenario_find_arg(argc, names, values, "i"));
         int j_val = atoi(scenario_find_arg(argc, names, values, "j"));
-        long result = isDivisible(i_val, j_val);
-        snprintf(ret, ret_sz, "%ld", result);
+        int result = isDivisible(i_val, j_val);
+        snprintf(ret, ret_sz, "%ld", (long)result);
         return 0;
     }
     if (strcmp(call, "printPrimes") == 0) {

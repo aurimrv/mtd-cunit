@@ -5,6 +5,7 @@
 
 #include "scenario_program.h"
 
+extern void join(void *above, void *below);
 extern int push(int value);
 extern int pop(void);
 extern int isEmpty(void);
@@ -18,6 +19,15 @@ int scenario_dispatch(const char *call,
                       char *ret,
                       size_t ret_sz)
 {
+    if (strcmp(call, "join") == 0) {
+        void * above_ptr = scenario_handle_get(scenario_find_arg(argc, names, values, "above"));
+        if (above_ptr == NULL) return 1;
+        void * below_ptr = scenario_handle_get(scenario_find_arg(argc, names, values, "below"));
+        if (below_ptr == NULL) return 1;
+        join(above_ptr, below_ptr);
+        if (ret_sz > 0) ret[0] = '\0';
+        return 0;
+    }
     if (strcmp(call, "push") == 0) {
         int value_val = atoi(scenario_find_arg(argc, names, values, "value"));
         int result = push(value_val);

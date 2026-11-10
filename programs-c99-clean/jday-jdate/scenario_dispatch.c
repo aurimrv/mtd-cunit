@@ -6,7 +6,7 @@
 #include "scenario_program.h"
 
 extern long jday(int mon, int day, int year);
-extern int jdate(long j);
+extern int * jdate(long j);
 
 int scenario_dispatch(const char *call,
                       int argc,
@@ -25,8 +25,19 @@ int scenario_dispatch(const char *call,
     }
     if (strcmp(call, "jdate") == 0) {
         long j_val = atoi(scenario_find_arg(argc, names, values, "j"));
-        int result = jdate(j_val);
-        snprintf(ret, ret_sz, "%ld", (long)result);
+        int * result = jdate(j_val);
+        if (result == NULL) {
+            snprintf(ret, ret_sz, "null");
+        } else if (ret_sz > 0) {
+            size_t used = 0;
+            int i;
+            ret[0] = '\0';
+            for (i = 0; i < 4 && used + 1 < ret_sz; i++) {
+                int wrote = snprintf(ret + used, ret_sz - used, "%s%d", i ? "," : "", result[i]);
+                if (wrote < 0) break;
+                used += (size_t)wrote;
+            }
+        }
         return 0;
     }
     (void)argc;

@@ -1,8 +1,9 @@
-#include "scenario_program.h"
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
+
+#include "scenario_program.h"
 
 extern int FnNegate(int a);
 extern int FnMinus(int a, int b);
@@ -21,49 +22,49 @@ int scenario_dispatch(const char *call,
 {
     if (strcmp(call, "FnNegate") == 0) {
         int a_val = atoi(scenario_find_arg(argc, names, values, "a"));
-        long result = FnNegate(a_val);
-        snprintf(ret, ret_sz, "%ld", result);
+        int result = FnNegate(a_val);
+        snprintf(ret, ret_sz, "%ld", (long)result);
         return 0;
     }
     if (strcmp(call, "FnMinus") == 0) {
         int a_val = atoi(scenario_find_arg(argc, names, values, "a"));
         int b_val = atoi(scenario_find_arg(argc, names, values, "b"));
-        long result = FnMinus(a_val, b_val);
-        snprintf(ret, ret_sz, "%ld", result);
+        int result = FnMinus(a_val, b_val);
+        snprintf(ret, ret_sz, "%ld", (long)result);
         return 0;
     }
     if (strcmp(call, "DifferentSigns") == 0) {
         int a_val = atoi(scenario_find_arg(argc, names, values, "a"));
         int b_val = atoi(scenario_find_arg(argc, names, values, "b"));
-        long result = DifferentSigns(a_val, b_val);
-        snprintf(ret, ret_sz, "%ld", result);
+        int result = DifferentSigns(a_val, b_val);
+        snprintf(ret, ret_sz, "%ld", (long)result);
         return 0;
     }
     if (strcmp(call, "abss") == 0) {
         int a_val = atoi(scenario_find_arg(argc, names, values, "a"));
-        long result = abss(a_val);
-        snprintf(ret, ret_sz, "%ld", result);
+        int result = abss(a_val);
+        snprintf(ret, ret_sz, "%ld", (long)result);
         return 0;
     }
     if (strcmp(call, "FnTimes") == 0) {
         int a_val = atoi(scenario_find_arg(argc, names, values, "a"));
         int b_val = atoi(scenario_find_arg(argc, names, values, "b"));
-        long result = FnTimes(a_val, b_val);
-        snprintf(ret, ret_sz, "%ld", result);
+        int result = FnTimes(a_val, b_val);
+        snprintf(ret, ret_sz, "%ld", (long)result);
         return 0;
     }
     if (strcmp(call, "DefineAndRoundFraction") == 0) {
         int a_val = atoi(scenario_find_arg(argc, names, values, "a"));
         int b_val = atoi(scenario_find_arg(argc, names, values, "b"));
-        long result = DefineAndRoundFraction(a_val, b_val);
-        snprintf(ret, ret_sz, "%ld", result);
+        int result = DefineAndRoundFraction(a_val, b_val);
+        snprintf(ret, ret_sz, "%ld", (long)result);
         return 0;
     }
     if (strcmp(call, "FnDivide") == 0) {
         int a_val = atoi(scenario_find_arg(argc, names, values, "a"));
         int b_val = atoi(scenario_find_arg(argc, names, values, "b"));
-        long result = FnDivide(a_val, b_val);
-        snprintf(ret, ret_sz, "%ld", result);
+        int result = FnDivide(a_val, b_val);
+        snprintf(ret, ret_sz, "%ld", (long)result);
         return 0;
     }
     (void)argc;
