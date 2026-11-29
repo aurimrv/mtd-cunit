@@ -3,35 +3,75 @@
   "program": "print_tokens2",
   "operator": "u-SMVB",
   "session": "S_print_tokens2",
-  "max_iterations": 5,
-  "llm_name": "composer-mutation-directed-v1",
-  "created_at": "2026-10-19T03:38:13.662207786+01:00",
-  "updated_at": "2026-10-19T03:40:05.160354391+01:00",
+  "llm_gen_models": [
+    "z-ai/glm-5.3-flash",
+    "openai/gpt-6-luna"
+  ],
+  "max_attempts": 2,
+  "llm_equiv_model": "openai/gpt-6-luna",
+  "created_at": "2026-11-16T01:42:06.234749081+00:00",
+  "updated_at": "2026-11-16T01:58:48.068392560+00:00",
   "mutants": [
     {
       "mutant_number": 1306,
-      "status": "EQUIVALENT",
+      "status": "KILLED",
       "killed_by_mutant_target": null,
-      "function_under_testing": "get_char",
-      "test_case_number": 5,
-      "rationality_summary": "Get on: `(unavailable)`. Operator `u-SMVB` in function `get_char`. Semantic hypothesis: the rewritten expression may preserve return value and stdout for inputs expressible through this function's CSV harness. Build-view fragment (truncated): 'token get_token(token_stream tp)\\n{\\n  int i=0,j;\\n  int id=0;\\n  char ch,ch1[2];\\n  for (j=0;j<=80;j++)\\n      { @\\n@\\nbuffer[j]=\\'\\\\0\\';@\\n}@\\n\\n   ch1[0]=\\'\\\\0\\';\\n   ch1[1]=\\'\\\\0\\';\\n   ch=get_char(tp);\\n   while(ch==\\' \\'||ch==\\'\\\\n\\')\\n      {\\n       ch=get_char(tp);\\n      }\\n   buffer[i]=ch;\\n   if(is_eof_token(buffer)==1)return(buffer);\\n   if(is_spec_symbol(buffer)==1)return(buffer);\\n   if(ch ==\\'\"\\')id=1;\\n   if(ch ==59)i'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T03:38:13.807309102+01:00",
-      "end_time": "2026-10-19T03:38:33.012210606+01:00",
-      "duration_ms": 19204.900999999998,
-      "number_of_iterations": 5,
+      "function_under_testing": "get_token",
+      "scenario_id": "u-SMVB-m1306-a1",
+      "rationality_summary": "The mutant moves buffer[j]='\\0' out of the initialization loop, so the global buffer is never cleared between get_token calls (only an out-of-bounds buffer[81] is written once). The stream 'abcdef xy z' first yields 'abcdef' identically in both versions. On the second call the original zeroes the buffer and returns 'xy', while the mutant leaves stale characters from the first token, returning 'xycdef'. The second get_token's return value therefore differs ('xy' vs 'xycdef'), and print_token emits identifier,\"xy\". versus identifier,\"xycdef\". on stdout, killing the mutant.",
+      "initial_time": "2026-11-16T01:42:06.365793701+00:00",
+      "end_time": "2026-11-16T01:43:33.588417682+00:00",
+      "generation_ms": 85327.029,
+      "execution_ms": 1291.094,
+      "duration_ms": 86618.123,
+      "number_of_iterations": 1,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-19T03:38:13.925083191+01:00",
-          "end_time": "2026-10-19T03:38:17.434090838+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 1,
+          "start_time": "2026-11-16T01:43:31.826040773+00:00",
+          "end_time": "2026-11-16T01:43:33.312247906+00:00",
+          "generation_ms": 85327.029,
+          "execution_ms": 1291.094,
+          "function_under_testing": "get_token",
+          "scenario_id": "u-SMVB-m1306-a1",
+          "scenario": {
+            "id": "u-SMVB-m1306-a1",
+            "steps": [
+              {
+                "call": "open_token_stream",
+                "args": {
+                  "fname": "abcdef xy z"
+                },
+                "bind": "tp"
+              },
+              {
+                "call": "get_token",
+                "args": {
+                  "tp": "@tp"
+                },
+                "bind": "t1"
+              },
+              {
+                "call": "get_token",
+                "args": {
+                  "tp": "@tp"
+                },
+                "bind": "t2"
+              },
+              {
+                "call": "print_token",
+                "args": {
+                  "tok": "@t2"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout"
+            ]
+          },
           "proteum_tcase_index": 1,
-          "csv_values": {
-            "fp": "A_m4",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: ``. Chose function `get_char` from build-view. Iteration 1: synthesized NEW inputs {'fp': 'A_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "rationality": "The mutant moves buffer[j]='\\0' out of the initialization loop, so the global buffer is never cleared between get_token calls (only an out-of-bounds buffer[81] is written once). The stream 'abcdef xy z' first yields 'abcdef' identically in both versions. On the second call the original zeroes the buffer and returns 'xy', while the mutant leaves stale characters from the first token, returning 'xycdef'. The second get_token's return value therefore differs ('xy' vs 'xycdef'), and print_token emits identifier,\"xy\". versus identifier,\"xycdef\". on stdout, killing the mutant.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -39,176 +79,125 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": [
+              1308,
+              1309,
+              1310
+            ]
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 4201,
+            "output": 6152,
+            "total": 10353,
+            "cached": 0,
+            "reasoning": 5577,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0001676199,
+            "output": 0.0004823168,
+            "total": 0.0006499367,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3509.007
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-19T03:38:17.692921026+01:00",
-          "end_time": "2026-10-19T03:38:21.417508996+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 2,
-          "proteum_tcase_index": 2,
-          "csv_values": {
-            "fp": "A_m1",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: ``. Chose function `get_char` from build-view. Iteration 2: synthesized NEW inputs {'fp': 'A_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3724.587
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T03:38:21.689739726+01:00",
-          "end_time": "2026-10-19T03:38:25.175562813+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 3,
-          "proteum_tcase_index": 3,
-          "csv_values": {
-            "fp": "A_m2",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: ``. Chose function `get_char` from build-view. Iteration 3: synthesized NEW inputs {'fp': 'A_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3485.823
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T03:38:25.429301541+01:00",
-          "end_time": "2026-10-19T03:38:28.996587277+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 4,
-          "proteum_tcase_index": 4,
-          "csv_values": {
-            "fp": "A_m3",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: ``. Chose function `get_char` from build-view. Iteration 4: synthesized NEW inputs {'fp': 'A_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3567.286
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T03:38:29.288187263+01:00",
-          "end_time": "2026-10-19T03:38:32.674509037+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 5,
-          "proteum_tcase_index": 5,
-          "csv_values": {
-            "fp": "A_m15",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: ``. Chose function `get_char` from build-view. Iteration 5: synthesized NEW inputs {'fp': 'A_m15'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3386.3219999999997
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 86618.123
         }
       ],
       "tokens_total": {
+        "input": 4201.0,
+        "output": 6152.0,
+        "total": 10353.0,
+        "cached": 0.0,
+        "reasoning": 5577.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.0001676199,
+        "output": 0.0004823168,
+        "total": 0.0006499367,
+        "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 1308,
+      "status": "KILLED",
+      "killed_by_mutant_target": 1306,
+      "function_under_testing": "get_token",
+      "scenario_id": "u-SMVB-m1306-a1",
+      "rationality_summary": "Killed by scenario u-SMVB-m1306-a1 generated for mutant 1306.",
+      "initial_time": "2026-11-16T01:43:33.683014552+00:00",
+      "end_time": "2026-11-16T01:43:33.773669419+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 1309,
+      "status": "KILLED",
+      "killed_by_mutant_target": 1306,
+      "function_under_testing": "get_token",
+      "scenario_id": "u-SMVB-m1306-a1",
+      "rationality_summary": "Killed by scenario u-SMVB-m1306-a1 generated for mutant 1306.",
+      "initial_time": "2026-11-16T01:43:33.858276264+00:00",
+      "end_time": "2026-11-16T01:43:33.944286471+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 1310,
+      "status": "KILLED",
+      "killed_by_mutant_target": 1306,
+      "function_under_testing": "get_token",
+      "scenario_id": "u-SMVB-m1306-a1",
+      "rationality_summary": "Killed by scenario u-SMVB-m1306-a1 generated for mutant 1306.",
+      "initial_time": "2026-11-16T01:43:34.030800463+00:00",
+      "end_time": "2026-11-16T01:43:34.117518610+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -222,63 +211,47 @@
       "mutant_number": 1307,
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
-      "function_under_testing": "get_char",
-      "test_case_number": 10,
-      "rationality_summary": "Get on: `}`. Operator `u-SMVB` in function `get_char`. Semantic hypothesis: the rewritten expression may preserve return value and stdout for inputs expressible through this function's CSV harness. Build-view fragment (truncated): 'token get_token(token_stream tp)\\n{\\n  int i=0,j;\\n  int id=0;\\n  char ch,ch1[2];\\n  for (j=0;j<=80;j++)\\n      { buffer[j]=\\'\\\\0\\';@\\n}@\\n\\n   ch1[0]=\\'\\\\0\\';@\\n@\\n\\n   ch1[1]=\\'\\\\0\\';\\n   ch=get_char(tp);\\n   while(ch==\\' \\'||ch==\\'\\\\n\\')\\n      {\\n       ch=get_char(tp);\\n      }\\n   buffer[i]=ch;\\n   if(is_eof_token(buffer)==1)return(buffer);\\n   if(is_spec_symbol(buffer)==1)return(buffer);\\n   if(ch ==\\'\"\\')id=1;\\n   if(ch ==59)i'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T03:38:33.218079185+01:00",
-      "end_time": "2026-10-19T03:38:52.312534808+01:00",
-      "duration_ms": 19094.455,
-      "number_of_iterations": 5,
+      "function_under_testing": "get_token",
+      "scenario_id": "u-SMVB-m1307-a2",
+      "rationality_summary": "The mutant changes the `}`-delimited structure near the start of `get_token`, shifting the placement of the `ch1` initialization relative to the buffer-initialization loop. The attempted scenario opened a token stream using `}` as the filename, but that file was unavailable, so `open_character_stream` exited before `get_token` ran. Consequently, the mutant’s changed logic was never exercised, and the observed return, stdout, and stderr could match the original. Only this scenario was tried; the mutant may behave differently when `get_token` processes input from an existing file or stdin.",
+      "initial_time": "2026-11-16T01:43:34.301873695+00:00",
+      "end_time": "2026-11-16T01:52:24.766738772+00:00",
+      "generation_ms": 522083.262,
+      "execution_ms": 321.631,
+      "duration_ms": 522404.893,
+      "number_of_iterations": 1,
       "attempts": [
         {
-          "iteration": 1,
-          "start_time": "2026-10-19T03:38:33.342300303+01:00",
-          "end_time": "2026-10-19T03:38:36.909876650+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 6,
-          "proteum_tcase_index": 6,
-          "csv_values": {
-            "fp": "A_m4",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_char` from build-view. Iteration 1: synthesized NEW inputs {'fp': 'A_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3567.576
-        },
-        {
           "iteration": 2,
-          "start_time": "2026-10-19T03:38:37.172764586+01:00",
-          "end_time": "2026-10-19T03:38:40.781488068+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 7,
-          "proteum_tcase_index": 7,
-          "csv_values": {
-            "fp": "A_m1",
-            "expected_output": "65"
+          "start_time": "2026-11-16T01:52:16.531576867+00:00",
+          "end_time": "2026-11-16T01:52:17.041936260+00:00",
+          "generation_ms": 26461.103,
+          "execution_ms": 321.631,
+          "function_under_testing": "get_token",
+          "scenario_id": "u-SMVB-m1307-a2",
+          "scenario": {
+            "id": "u-SMVB-m1307-a2",
+            "steps": [
+              {
+                "call": "open_token_stream",
+                "args": {
+                  "fname": "}"
+                },
+                "bind": "tokens"
+              },
+              {
+                "call": "get_token",
+                "args": {
+                  "tp": "@tokens"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_char` from build-view. Iteration 2: synthesized NEW inputs {'fp': 'A_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 2,
+          "rationality": "A closing brace is the specified get_on character and exercises get_token's immediate special-symbol return path.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -291,834 +264,105 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 4279,
+            "output": 2341,
+            "total": 6620,
+            "cached": 0,
+            "reasoning": 2271,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0005348,
+            "output": 0.0011705,
+            "total": 0.0017053,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3608.724
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T03:38:41.082239649+01:00",
-          "end_time": "2026-10-19T03:38:44.579091085+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 8,
-          "proteum_tcase_index": 8,
-          "csv_values": {
-            "fp": "A_m2",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_char` from build-view. Iteration 3: synthesized NEW inputs {'fp': 'A_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3496.852
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T03:38:44.844090511+01:00",
-          "end_time": "2026-10-19T03:38:48.278512571+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 9,
-          "proteum_tcase_index": 9,
-          "csv_values": {
-            "fp": "A_m3",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_char` from build-view. Iteration 4: synthesized NEW inputs {'fp': 'A_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3434.422
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T03:38:48.548914979+01:00",
-          "end_time": "2026-10-19T03:38:51.949704917+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 10,
-          "proteum_tcase_index": 10,
-          "csv_values": {
-            "fp": "A_m15",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_char` from build-view. Iteration 5: synthesized NEW inputs {'fp': 'A_m15'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3400.7900000000004
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 26782.734
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 6459.0,
+        "output": 2905.0,
+        "total": 9364.0,
+        "cached": 0.0,
+        "reasoning": 2708.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 1308,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "get_char",
-      "test_case_number": 15,
-      "rationality_summary": "Get on: `(unavailable)`. Operator `u-SMVB` in function `get_char`. Semantic hypothesis: the rewritten expression may preserve return value and stdout for inputs expressible through this function's CSV harness. Build-view fragment (truncated): 'token get_token(token_stream tp)\\n{\\n  int i=0,j;\\n  int id=0;\\n  char ch,ch1[2];\\n  for (j=0;j<=80;j++)\\n      { buffer[j]=\\'\\\\0\\';}\\n   ch1[0]=\\'\\\\0\\';\\n   ch1[1]=\\'\\\\0\\';\\n   ch=get_char(tp);\\n   while(ch==\\' \\'||ch==\\'\\\\n\\')\\n      {\\n       @\\n@\\nch=get_char(tp);\\n      @\\n}@\\n\\n   buffer[i]=ch;\\n   if(is_eof_token(buffer)==1)return(buffer);\\n   if(is_spec_symbol(buffer)==1)return(buffer);\\n   if(ch ==\\'\"\\')id=1;\\n   if(ch ==59)i'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T03:38:52.516260243+01:00",
-      "end_time": "2026-10-19T03:39:10.556609071+01:00",
-      "duration_ms": 18040.349,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-19T03:38:52.639001889+01:00",
-          "end_time": "2026-10-19T03:38:56.005053779+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 11,
-          "proteum_tcase_index": 11,
-          "csv_values": {
-            "fp": "A_m4",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: ``. Chose function `get_char` from build-view. Iteration 1: synthesized NEW inputs {'fp': 'A_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3366.0519999999997
+        "input": 0.000807225,
+        "output": 0.0014525000000000002,
+        "total": 0.002259725,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2180,
+          "output": 564,
+          "total": 2744,
+          "cached": 0,
+          "reasoning": 437,
+          "source": "provider"
         },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-19T03:38:56.272581431+01:00",
-          "end_time": "2026-10-19T03:38:59.578693639+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 12,
-          "proteum_tcase_index": 12,
-          "csv_values": {
-            "fp": "A_m1",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: ``. Chose function `get_char` from build-view. Iteration 2: synthesized NEW inputs {'fp': 'A_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3306.112
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T03:38:59.842778156+01:00",
-          "end_time": "2026-10-19T03:39:03.148440698+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 13,
-          "proteum_tcase_index": 13,
-          "csv_values": {
-            "fp": "A_m2",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: ``. Chose function `get_char` from build-view. Iteration 3: synthesized NEW inputs {'fp': 'A_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3305.662
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T03:39:03.428542666+01:00",
-          "end_time": "2026-10-19T03:39:06.663883334+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 14,
-          "proteum_tcase_index": 14,
-          "csv_values": {
-            "fp": "A_m3",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: ``. Chose function `get_char` from build-view. Iteration 4: synthesized NEW inputs {'fp': 'A_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3235.341
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T03:39:06.937631130+01:00",
-          "end_time": "2026-10-19T03:39:10.217864279+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 15,
-          "proteum_tcase_index": 15,
-          "csv_values": {
-            "fp": "A_m15",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: ``. Chose function `get_char` from build-view. Iteration 5: synthesized NEW inputs {'fp': 'A_m15'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3280.233
+        "cost_usd": {
+          "input": 0.000272425,
+          "output": 0.000282,
+          "total": 0.000554425,
+          "source": "provider"
         }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 1309,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "get_char",
-      "test_case_number": 20,
-      "rationality_summary": "Get on: `}`. Operator `u-SMVB` in function `get_char`. Semantic hypothesis: the rewritten expression may preserve return value and stdout for inputs expressible through this function's CSV harness. Build-view fragment (truncated): 'token get_token(token_stream tp)\\n{\\n  int i=0,j;\\n  int id=0;\\n  char ch,ch1[2];\\n  for (j=0;j<=80;j++)\\n      { buffer[j]=\\'\\\\0\\';}\\n   ch1[0]=\\'\\\\0\\';\\n   ch1[1]=\\'\\\\0\\';\\n   ch=get_char(tp);\\n   while(ch==\\' \\'||ch==\\'\\\\n\\')\\n      {\\n       ch=get_char(tp);\\n      @\\n}@\\n\\n   buffer[i]=ch;@\\n@\\n\\n   if(is_eof_token(buffer)==1)return(buffer);\\n   if(is_spec_symbol(buffer)==1)return(buffer);\\n   if(ch ==\\'\"\\')id=1;\\n   if(ch ==59)i'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T03:39:10.761917945+01:00",
-      "end_time": "2026-10-19T03:39:28.917336218+01:00",
-      "duration_ms": 18155.418999999998,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-19T03:39:10.878833227+01:00",
-          "end_time": "2026-10-19T03:39:14.150295825+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 16,
-          "proteum_tcase_index": 16,
-          "csv_values": {
-            "fp": "A_m4",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_char` from build-view. Iteration 1: synthesized NEW inputs {'fp': 'A_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3271.462
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-19T03:39:14.421285138+01:00",
-          "end_time": "2026-10-19T03:39:17.737579815+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 17,
-          "proteum_tcase_index": 17,
-          "csv_values": {
-            "fp": "A_m1",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_char` from build-view. Iteration 2: synthesized NEW inputs {'fp': 'A_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3316.294
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T03:39:18.017261348+01:00",
-          "end_time": "2026-10-19T03:39:21.601483742+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 18,
-          "proteum_tcase_index": 18,
-          "csv_values": {
-            "fp": "A_m2",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_char` from build-view. Iteration 3: synthesized NEW inputs {'fp': 'A_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3584.222
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T03:39:21.866262882+01:00",
-          "end_time": "2026-10-19T03:39:25.136239134+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 19,
-          "proteum_tcase_index": 19,
-          "csv_values": {
-            "fp": "A_m3",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_char` from build-view. Iteration 4: synthesized NEW inputs {'fp': 'A_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3269.977
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T03:39:25.399676009+01:00",
-          "end_time": "2026-10-19T03:39:28.559184292+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 20,
-          "proteum_tcase_index": 20,
-          "csv_values": {
-            "fp": "A_m15",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_char` from build-view. Iteration 5: synthesized NEW inputs {'fp': 'A_m15'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3159.5080000000003
-        }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 1310,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "get_char",
-      "test_case_number": 25,
-      "rationality_summary": "Get on: `(unavailable)`. Operator `u-SMVB` in function `get_char`. Semantic hypothesis: the rewritten expression may preserve return value and stdout for inputs expressible through this function's CSV harness. Build-view fragment (truncated): 'token get_token(token_stream tp)\\n{\\n  int i=0,j;\\n  int id=0;\\n  char ch,ch1[2];\\n  for (j=0;j<=80;j++)\\n      { buffer[j]=\\'\\\\0\\';}\\n   ch1[0]=\\'\\\\0\\';\\n   ch1[1]=\\'\\\\0\\';\\n   ch=get_char(tp);\\n   while(ch==\\' \\'||ch==\\'\\\\n\\')\\n      {\\n       ch=get_char(tp);\\n      }\\n   buffer[i]=ch;\\n   if(is_eof_token(buffer)==1)return(buffer);\\n   if(is_spec_symbol(buffer)==1)return(buffer);\\n   if(ch ==\\'\"\\')id=1;\\n   if(ch ==59)id=2;\\n   '. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T03:39:29.118080799+01:00",
-      "end_time": "2026-10-19T03:39:46.924410883+01:00",
-      "duration_ms": 17806.329999999998,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-19T03:39:29.242627894+01:00",
-          "end_time": "2026-10-19T03:39:32.558506798+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 21,
-          "proteum_tcase_index": 21,
-          "csv_values": {
-            "fp": "A_m4",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: ``. Chose function `get_char` from build-view. Iteration 1: synthesized NEW inputs {'fp': 'A_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3315.879
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-19T03:39:32.826844300+01:00",
-          "end_time": "2026-10-19T03:39:36.057324438+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 22,
-          "proteum_tcase_index": 22,
-          "csv_values": {
-            "fp": "A_m1",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: ``. Chose function `get_char` from build-view. Iteration 2: synthesized NEW inputs {'fp': 'A_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3230.48
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T03:39:36.329219126+01:00",
-          "end_time": "2026-10-19T03:39:39.651460949+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 23,
-          "proteum_tcase_index": 23,
-          "csv_values": {
-            "fp": "A_m2",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: ``. Chose function `get_char` from build-view. Iteration 3: synthesized NEW inputs {'fp': 'A_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3322.241
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T03:39:39.934436717+01:00",
-          "end_time": "2026-10-19T03:39:43.166007779+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 24,
-          "proteum_tcase_index": 24,
-          "csv_values": {
-            "fp": "A_m3",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: ``. Chose function `get_char` from build-view. Iteration 4: synthesized NEW inputs {'fp': 'A_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3231.5710000000004
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T03:39:43.437481703+01:00",
-          "end_time": "2026-10-19T03:39:46.585201841+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 25,
-          "proteum_tcase_index": 25,
-          "csv_values": {
-            "fp": "A_m15",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: ``. Chose function `get_char` from build-view. Iteration 5: synthesized NEW inputs {'fp': 'A_m15'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3147.7200000000003
-        }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
       }
     },
     {
       "mutant_number": 1311,
-      "status": "EQUIVALENT",
+      "status": "KILLED",
       "killed_by_mutant_target": null,
-      "function_under_testing": "get_char",
-      "test_case_number": 30,
-      "rationality_summary": "Get on: `}`. Operator `u-SMVB` in function `get_char`. Semantic hypothesis: the rewritten expression may preserve return value and stdout for inputs expressible through this function's CSV harness. Build-view fragment (truncated): 'token get_token(token_stream tp)\\n{\\n  int i=0,j;\\n  int id=0;\\n  char ch,ch1[2];\\n  for (j=0;j<=80;j++)\\n      { buffer[j]=\\'\\\\0\\';}\\n   ch1[0]=\\'\\\\0\\';\\n   ch1[1]=\\'\\\\0\\';\\n   ch=get_char(tp);\\n   while(ch==\\' \\'||ch==\\'\\\\n\\')\\n      {\\n       ch=get_char(tp);\\n      }\\n   buffer[i]=ch;\\n   if(is_eof_token(buffer)==1)return(buffer);\\n   if(is_spec_symbol(buffer)==1)return(buffer);\\n   if(ch ==\\'\"\\')id=1;\\n   if(ch ==59)id=2;\\n   '. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T03:39:47.124812883+01:00",
-      "end_time": "2026-10-19T03:40:05.158443493+01:00",
-      "duration_ms": 18033.631,
-      "number_of_iterations": 5,
+      "function_under_testing": "get_token",
+      "scenario_id": "u-SMVB-m1311-a2",
+      "rationality_summary": "The first token is a one-character identifier immediately followed by the special symbol `(`, so the token-scanning loop does not execute. The original records and ungets `(`; the mutant misses it, making the second get_token return differ.",
+      "initial_time": "2026-11-16T01:52:24.966700598+00:00",
+      "end_time": "2026-11-16T01:58:48.066795078+00:00",
+      "generation_ms": 382146.919,
+      "execution_ms": 296.658,
+      "duration_ms": 382443.577,
+      "number_of_iterations": 1,
       "attempts": [
         {
-          "iteration": 1,
-          "start_time": "2026-10-19T03:39:47.250155390+01:00",
-          "end_time": "2026-10-19T03:39:50.636629242+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 26,
-          "proteum_tcase_index": 26,
-          "csv_values": {
-            "fp": "A_m4",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_char` from build-view. Iteration 1: synthesized NEW inputs {'fp': 'A_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3386.474
-        },
-        {
           "iteration": 2,
-          "start_time": "2026-10-19T03:39:50.919392165+01:00",
-          "end_time": "2026-10-19T03:39:54.174758593+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 27,
-          "proteum_tcase_index": 27,
-          "csv_values": {
-            "fp": "A_m1",
-            "expected_output": "65"
+          "start_time": "2026-11-16T01:58:47.265648534+00:00",
+          "end_time": "2026-11-16T01:58:47.790208111+00:00",
+          "generation_ms": 20090.515,
+          "execution_ms": 296.658,
+          "function_under_testing": "get_token",
+          "scenario_id": "u-SMVB-m1311-a2",
+          "scenario": {
+            "id": "u-SMVB-m1311-a2",
+            "steps": [
+              {
+                "call": "open_token_stream",
+                "args": {
+                  "fname": "a("
+                },
+                "bind": "ts"
+              },
+              {
+                "call": "get_token",
+                "args": {
+                  "tp": "@ts"
+                }
+              },
+              {
+                "call": "get_token",
+                "args": {
+                  "tp": "@ts"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_char` from build-view. Iteration 2: synthesized NEW inputs {'fp': 'A_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 2,
+          "rationality": "The first token is a one-character identifier immediately followed by the special symbol `(`, so the token-scanning loop does not execute. The original records and ungets `(`; the mutant misses it, making the second get_token return differ.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -1126,146 +370,41 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
+            "target_life": "Dead",
+            "target_killed": true,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 4281,
+            "output": 1713,
+            "total": 5994,
+            "cached": 0,
+            "reasoning": 1601,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00053505,
+            "output": 0.0008565,
+            "total": 0.00139155,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3255.366
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T03:39:54.442155330+01:00",
-          "end_time": "2026-10-19T03:39:57.743348117+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 28,
-          "proteum_tcase_index": 28,
-          "csv_values": {
-            "fp": "A_m2",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_char` from build-view. Iteration 3: synthesized NEW inputs {'fp': 'A_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3301.193
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T03:39:58.008840287+01:00",
-          "end_time": "2026-10-19T03:40:01.245293883+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 29,
-          "proteum_tcase_index": 29,
-          "csv_values": {
-            "fp": "A_m3",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_char` from build-view. Iteration 4: synthesized NEW inputs {'fp': 'A_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3236.453
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T03:40:01.517981392+01:00",
-          "end_time": "2026-10-19T03:40:04.815480265+01:00",
-          "function_under_testing": "get_char",
-          "test_case_number": 30,
-          "proteum_tcase_index": 30,
-          "csv_values": {
-            "fp": "A_m15",
-            "expected_output": "65"
-          },
-          "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_char` from build-view. Iteration 5: synthesized NEW inputs {'fp': 'A_m15'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3297.4990000000003
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 20387.173
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 4281.0,
+        "output": 1713.0,
+        "total": 5994.0,
+        "cached": 0.0,
+        "reasoning": 1601.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00053505,
+        "output": 0.0008565,
+        "total": 0.00139155,
+        "source": "reported"
       }
     }
   ]

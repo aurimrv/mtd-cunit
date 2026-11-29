@@ -3,37 +3,60 @@
   "program": "quicksort",
   "operator": "u-CCDL",
   "session": "S_quicksort",
-  "max_iterations": 5,
-  "llm_name": "composer-mutation-directed-v1",
-  "created_at": "2026-10-19T05:07:31.396939228+01:00",
-  "updated_at": "2026-10-19T05:07:40.683220960+01:00",
+  "llm_gen_models": [
+    "z-ai/glm-5.3-flash",
+    "openai/gpt-6-luna"
+  ],
+  "max_attempts": 2,
+  "llm_equiv_model": "openai/gpt-6-luna",
+  "created_at": "2026-11-15T13:53:24.599259960+00:00",
+  "updated_at": "2026-11-15T13:58:23.358043934+00:00",
   "mutants": [
     {
       "mutant_number": 0,
-      "status": "EQUIVALENT",
+      "status": "KILLED",
       "killed_by_mutant_target": null,
       "function_under_testing": "quicksort",
-      "test_case_number": 5,
-      "rationality_summary": "Get on: `(quicksort(x , first , j)) ;`. Operator `u-CCDL` in function `quicksort`. Semantic hypothesis: the rewritten expression may preserve return value and stdout for inputs expressible through this function's CSV harness. Build-view fragment (truncated): 'void quicksort(int x[], int first, int last)\\n{\\n int pivot, j, temp, i;\\n if (first < last) {\\n  pivot = first;\\n  i = first;\\n  j = last;\\n  while (i < j) {\\n   while (x[i] <= x[pivot] && i < last)\\n    i++;\\n   while (x[j] > x[pivot])\\n    j--;\\n   if (i < j) {\\n    temp = x[i];\\n    x[i] = x[j];\\n    x[j] = temp;\\n   }\\n  }\\n  temp = x[pivot];\\n  x[pivot] = x[j];\\n  x[j] = temp;\\n  @\\nquicksort(x, first, j - 1);@\\n\\n'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T05:07:31.499782357+01:00",
-      "end_time": "2026-10-19T05:07:36.030350103+01:00",
-      "duration_ms": 4530.567999999999,
-      "number_of_iterations": 5,
+      "scenario_id": "u-CCDL-m0-a1",
+      "rationality_summary": "With x=[2,1,2] on range [0,2], both versions run the partition with pivot=2: the inner scan drives i to 2, x[2]=2 is not > pivot so j stays 2, no in-loop swap occurs, and the final swap exchanges two equal 2s, leaving x=[2,1,2] with pivot position j=2 and x[first]==x[j]. The Get-on call quicksort(x, first, j) is reached at the top level. The original then recurses on (first, j-1)=(0,1), which swaps x[0] and x[1] to reach [1,2,2] and terminates, reporting [1,2,2] on the return channel. The mutant recurses on (first, j)=(0,2) over a bit-for-bit unchanged subarray, so the exact same partition repeats with the same j forever: unbounded mutual recursion that exhausts the stack, so the mutant never returns the sorted array. Since x[j] is always the maximum of the left subrange, any terminating mutant run would still sort correctly, so this duplicate-pivot input (pivot value reappearing at the partition boundary with all middle elements <= pivot) is the way to make the mutant diverge while the original finishes, yielding a difference on the observed channels.",
+      "initial_time": "2026-11-15T13:53:24.702091387+00:00",
+      "end_time": "2026-11-15T13:55:18.417099476+00:00",
+      "generation_ms": 111763.489,
+      "execution_ms": 1246.185,
+      "duration_ms": 113009.674,
+      "number_of_iterations": 1,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-19T05:07:31.616851323+01:00",
-          "end_time": "2026-10-19T05:07:32.197647465+01:00",
+          "start_time": "2026-11-15T13:55:16.601652631+00:00",
+          "end_time": "2026-11-15T13:55:18.096184584+00:00",
+          "generation_ms": 111763.489,
+          "execution_ms": 1246.185,
           "function_under_testing": "quicksort",
-          "test_case_number": 1,
+          "scenario_id": "u-CCDL-m0-a1",
+          "scenario": {
+            "id": "u-CCDL-m0-a1",
+            "steps": [
+              {
+                "call": "quicksort",
+                "args": {
+                  "x": [
+                    2,
+                    1,
+                    2
+                  ],
+                  "first": 0,
+                  "last": 2
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stderr"
+            ]
+          },
           "proteum_tcase_index": 1,
-          "csv_values": {
-            "x": "-2,-1,0",
-            "first": "0",
-            "last": "-1",
-            "expected_output": "-2,-1,0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(quicksort(x , first , j)) ;`. Chose function `quicksort` from build-view. Iteration 1: synthesized NEW inputs {'x': '-2,-1,0', 'first': '0', 'last': '-1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "rationality": "With x=[2,1,2] on range [0,2], both versions run the partition with pivot=2: the inner scan drives i to 2, x[2]=2 is not > pivot so j stays 2, no in-loop swap occurs, and the final swap exchanges two equal 2s, leaving x=[2,1,2] with pivot position j=2 and x[first]==x[j]. The Get-on call quicksort(x, first, j) is reached at the top level. The original then recurses on (first, j-1)=(0,1), which swaps x[0] and x[1] to reach [1,2,2] and terminates, reporting [1,2,2] on the return channel. The mutant recurses on (first, j)=(0,2) over a bit-for-bit unchanged subarray, so the exact same partition repeats with the same j forever: unbounded mutual recursion that exhausts the stack, so the mutant never returns the sorted array. Since x[j] is always the maximum of the left subrange, any terminating mutant run would still sort correctly, so this duplicate-pivot input (pivot value reappearing at the partition boundary with all middle elements <= pivot) is the way to make the mutant diverge while the original finishes, yielding a difference on the observed channels.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -41,219 +64,106 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
+            "target_life": "Dead",
+            "target_killed": true,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 868,
+            "output": 13271,
+            "total": 14139,
+            "cached": 0,
+            "reasoning": 12933,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 9.3744e-05,
+            "output": 0.00464485,
+            "total": 0.004738594,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 580.7959999999999
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-19T05:07:32.459538181+01:00",
-          "end_time": "2026-10-19T05:07:33.058439970+01:00",
-          "function_under_testing": "quicksort",
-          "test_case_number": 2,
-          "proteum_tcase_index": 2,
-          "csv_values": {
-            "x": "-1,0,1",
-            "first": "1",
-            "last": "0",
-            "expected_output": "-1,0,1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(quicksort(x , first , j)) ;`. Chose function `quicksort` from build-view. Iteration 2: synthesized NEW inputs {'x': '-1,0,1', 'first': '1', 'last': '0'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 598.9010000000001
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T05:07:33.322546092+01:00",
-          "end_time": "2026-10-19T05:07:33.949609692+01:00",
-          "function_under_testing": "quicksort",
-          "test_case_number": 3,
-          "proteum_tcase_index": 3,
-          "csv_values": {
-            "x": "0,1,2",
-            "first": "5",
-            "last": "1",
-            "expected_output": "0,1,2"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(quicksort(x , first , j)) ;`. Chose function `quicksort` from build-view. Iteration 3: synthesized NEW inputs {'x': '0,1,2', 'first': '5', 'last': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 627.063
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T05:07:34.221558011+01:00",
-          "end_time": "2026-10-19T05:07:34.823297791+01:00",
-          "function_under_testing": "quicksort",
-          "test_case_number": 4,
-          "proteum_tcase_index": 4,
-          "csv_values": {
-            "x": "-2,-1,0",
-            "first": "3",
-            "last": "2",
-            "expected_output": "-2,-1,0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(quicksort(x , first , j)) ;`. Chose function `quicksort` from build-view. Iteration 4: synthesized NEW inputs {'x': '-2,-1,0', 'first': '3', 'last': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 601.739
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T05:07:35.093945321+01:00",
-          "end_time": "2026-10-19T05:07:35.694153502+01:00",
-          "function_under_testing": "quicksort",
-          "test_case_number": 5,
-          "proteum_tcase_index": 5,
-          "csv_values": {
-            "x": "2,3,4",
-            "first": "4",
-            "last": "3",
-            "expected_output": "2,3,4"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(quicksort(x , first , j)) ;`. Chose function `quicksort` from build-view. Iteration 5: synthesized NEW inputs {'x': '2,3,4', 'first': '4', 'last': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 600.208
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 113009.674
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 868.0,
+        "output": 13271.0,
+        "total": 14139.0,
+        "cached": 0.0,
+        "reasoning": 12933.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 9.3744e-05,
+        "output": 0.00464485,
+        "total": 0.004738594,
+        "source": "reported"
       }
     },
     {
       "mutant_number": 1,
-      "status": "EQUIVALENT",
+      "status": "KILLED",
       "killed_by_mutant_target": null,
       "function_under_testing": "quicksort",
-      "test_case_number": 10,
-      "rationality_summary": "Get on: `(quicksort(x , j , last)) ;`. Operator `u-CCDL` in function `quicksort`. Semantic hypothesis: the rewritten expression may preserve return value and stdout for inputs expressible through this function's CSV harness. Build-view fragment (truncated): 'void quicksort(int x[], int first, int last)\\n{\\n int pivot, j, temp, i;\\n if (first < last) {\\n  pivot = first;\\n  i = first;\\n  j = last;\\n  while (i < j) {\\n   while (x[i] <= x[pivot] && i < last)\\n    i++;\\n   while (x[j] > x[pivot])\\n    j--;\\n   if (i < j) {\\n    temp = x[i];\\n    x[i] = x[j];\\n    x[j] = temp;\\n   }\\n  }\\n  temp = x[pivot];\\n  x[pivot] = x[j];\\n  x[j] = temp;\\n  quicksort(x, first, j - 1);\\n  @\\n'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T05:07:36.230207435+01:00",
-      "end_time": "2026-10-19T05:07:40.681388867+01:00",
-      "duration_ms": 4451.1810000000005,
-      "number_of_iterations": 5,
+      "scenario_id": "u-CCDL-m1-a1",
+      "rationality_summary": "Call quicksort on the already ascending array 1..20 over the full range, so first < last holds and execution reaches the get-on statement. In this array every element after x[0] is greater than the pivot x[0], so inner loop 1 stops immediately at i=first+1, while inner loop 2 walks j all the way down to first; the pivot swap is a no-op and j ends equal to first. The original then recurses on (j+1, last) = (1, 19) and terminates normally, reporting the sorted array [1..20] on the return channel. The mutant instead executes the get-on statement quicksort(x, j, last) = quicksort(x, 0, 19), i.e. exactly the same range it is already in. Because x[0] is the strict minimum of that range, that nested call likewise collapses its own j back to 0 and re-invokes quicksort(x, 0, 19) with identical arguments forever. The mutant therefore never terminates: it either exhausts the stack and crashes (abnormal termination surfaced on stderr, with no array on the return channel) or hangs until the run is killed, while the original cleanly returns the sorted array - a difference on the observed channels that kills the mutant.",
+      "initial_time": "2026-11-15T13:55:18.644850897+00:00",
+      "end_time": "2026-11-15T13:58:23.355643690+00:00",
+      "generation_ms": 183165.626,
+      "execution_ms": 893.445,
+      "duration_ms": 184059.071,
+      "number_of_iterations": 1,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-19T05:07:36.342489035+01:00",
-          "end_time": "2026-10-19T05:07:36.925873421+01:00",
+          "start_time": "2026-11-15T13:58:21.940683929+00:00",
+          "end_time": "2026-11-15T13:58:23.050343455+00:00",
+          "generation_ms": 183165.626,
+          "execution_ms": 893.445,
           "function_under_testing": "quicksort",
-          "test_case_number": 6,
-          "proteum_tcase_index": 6,
-          "csv_values": {
-            "x": "-2,-1,0",
-            "first": "0",
-            "last": "-1",
-            "expected_output": "-2,-1,0"
+          "scenario_id": "u-CCDL-m1-a1",
+          "scenario": {
+            "id": "u-CCDL-m1-a1",
+            "steps": [
+              {
+                "call": "quicksort",
+                "args": {
+                  "x": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9,
+                    10,
+                    11,
+                    12,
+                    13,
+                    14,
+                    15,
+                    16,
+                    17,
+                    18,
+                    19,
+                    20
+                  ],
+                  "first": 0,
+                  "last": 19
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(quicksort(x , j , last)) ;`. Chose function `quicksort` from build-view. Iteration 1: synthesized NEW inputs {'x': '-2,-1,0', 'first': '0', 'last': '-1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 2,
+          "rationality": "Call quicksort on the already ascending array 1..20 over the full range, so first < last holds and execution reaches the get-on statement. In this array every element after x[0] is greater than the pivot x[0], so inner loop 1 stops immediately at i=first+1, while inner loop 2 walks j all the way down to first; the pivot swap is a no-op and j ends equal to first. The original then recurses on (j+1, last) = (1, 19) and terminates normally, reporting the sorted array [1..20] on the return channel. The mutant instead executes the get-on statement quicksort(x, j, last) = quicksort(x, 0, 19), i.e. exactly the same range it is already in. Because x[0] is the strict minimum of that range, that nested call likewise collapses its own j back to 0 and re-invokes quicksort(x, 0, 19) with identical arguments forever. The mutant therefore never terminates: it either exhausts the stack and crashes (abnormal termination surfaced on stderr, with no array on the return channel) or hangs until the run is killed, while the original cleanly returns the sorted array - a difference on the observed channels that kills the mutant.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -261,191 +171,41 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
+            "target_life": "Dead",
+            "target_killed": true,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 868,
+            "output": 24563,
+            "total": 25431,
+            "cached": 0,
+            "reasoning": 24165,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 9.3744e-05,
+            "output": 0.00859705,
+            "total": 0.008690794,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 583.384
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-19T05:07:37.194915801+01:00",
-          "end_time": "2026-10-19T05:07:37.770828124+01:00",
-          "function_under_testing": "quicksort",
-          "test_case_number": 7,
-          "proteum_tcase_index": 7,
-          "csv_values": {
-            "x": "-1,0,1",
-            "first": "1",
-            "last": "0",
-            "expected_output": "-1,0,1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(quicksort(x , j , last)) ;`. Chose function `quicksort` from build-view. Iteration 2: synthesized NEW inputs {'x': '-1,0,1', 'first': '1', 'last': '0'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 575.913
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T05:07:38.038012184+01:00",
-          "end_time": "2026-10-19T05:07:38.620242243+01:00",
-          "function_under_testing": "quicksort",
-          "test_case_number": 8,
-          "proteum_tcase_index": 8,
-          "csv_values": {
-            "x": "0,1,2",
-            "first": "5",
-            "last": "1",
-            "expected_output": "0,1,2"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(quicksort(x , j , last)) ;`. Chose function `quicksort` from build-view. Iteration 3: synthesized NEW inputs {'x': '0,1,2', 'first': '5', 'last': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 582.23
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T05:07:38.902938874+01:00",
-          "end_time": "2026-10-19T05:07:39.482663283+01:00",
-          "function_under_testing": "quicksort",
-          "test_case_number": 9,
-          "proteum_tcase_index": 9,
-          "csv_values": {
-            "x": "-2,-1,0",
-            "first": "3",
-            "last": "2",
-            "expected_output": "-2,-1,0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(quicksort(x , j , last)) ;`. Chose function `quicksort` from build-view. Iteration 4: synthesized NEW inputs {'x': '-2,-1,0', 'first': '3', 'last': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 579.725
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T05:07:39.769630423+01:00",
-          "end_time": "2026-10-19T05:07:40.350079710+01:00",
-          "function_under_testing": "quicksort",
-          "test_case_number": 10,
-          "proteum_tcase_index": 10,
-          "csv_values": {
-            "x": "2,3,4",
-            "first": "4",
-            "last": "3",
-            "expected_output": "2,3,4"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(quicksort(x , j , last)) ;`. Chose function `quicksort` from build-view. Iteration 5: synthesized NEW inputs {'x': '2,3,4', 'first': '4', 'last': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 580.449
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 184059.071
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 868.0,
+        "output": 24563.0,
+        "total": 25431.0,
+        "cached": 0.0,
+        "reasoning": 24165.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 9.3744e-05,
+        "output": 0.00859705,
+        "total": 0.008690794,
+        "source": "reported"
       }
     }
   ]

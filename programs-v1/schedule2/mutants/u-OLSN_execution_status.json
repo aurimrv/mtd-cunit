@@ -3,37 +3,54 @@
   "program": "schedule2",
   "operator": "u-OLSN",
   "session": "S_schedule2",
-  "max_iterations": 5,
-  "llm_name": "composer-mutation-directed-v1",
-  "created_at": "2026-10-21T15:29:33.598046266+01:00",
-  "updated_at": "2026-10-21T15:31:41.307567889+01:00",
+  "llm_gen_models": [
+    "z-ai/glm-5.3-flash",
+    "openai/gpt-6-luna"
+  ],
+  "max_attempts": 2,
+  "llm_equiv_model": "openai/gpt-6-luna",
+  "created_at": "2026-11-19T06:14:52.062084579+00:00",
+  "updated_at": "2026-11-19T06:18:10.676391301+00:00",
   "mutants": [
     {
       "mutant_number": 868,
-      "status": "EQUIVALENT",
+      "status": "KILLED",
       "killed_by_mutant_target": null,
       "function_under_testing": "upgrade_prio",
-      "test_case_number": 5,
-      "rationality_summary": "Get on: `( ((prio < 1) << (prio > 2)) )`. Operator `u-OLSN` in function `upgrade_prio`. Semantic hypothesis: relational/logical change may agree on the CSV-expressible input subset. Build-view fragment (truncated): 'int upgrade_prio(int prio, float ratio)\\n{\\n int status;\\n struct process *job;\\n if @\\n(prio < 1 || prio > 2)@\\n\\n  return (-4);\\n if ((status = get_process(prio, ratio, &job)) <= 0)\\n  return (status);\\n job->priority = prio + 1;\\n return (enqueue(prio + 1, job));\\n}'. After 5 mutation-directed probes (SSDL-aware when applicable) with oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: stronger multi-call scenarios or encodings outside this CSV schema might still kill it; mark as possible equivalent only under the current interface and generation budget.",
-      "initial_time": "2026-10-21T15:29:33.717525401+01:00",
-      "end_time": "2026-10-21T15:29:53.860820535+01:00",
-      "duration_ms": 20143.295,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OLSN-m868-a1",
+      "rationality_summary": "The mutant replaces the logical OR in the guard ((prio < 1) || (prio > 2)) with a left shift. prio=3 is the only distinguishing input: prio<=0 gives 1<<0=1 (truthy like the OR) and prio in {1,2} gives 0<<0=0 (falsy like the OR), so both versions agree there. With prio=3 the original evaluates 0||1=1 and immediately returns -4, while the mutant computes (0<<1)=0, falls through, and calls get_process(3, 0.5, &job). The scheduler starts with all priority queues empty, so get_process on the empty priority-3 queue returns a non-positive status (-1), which upgrade_prio returns directly. The return channel therefore shows -4 for the original versus -1 for the mutant, killing it in a single call; no bound pointers or setup steps are required.",
+      "initial_time": "2026-11-19T06:14:52.188980827+00:00",
+      "end_time": "2026-11-19T06:15:50.666657003+00:00",
+      "generation_ms": 57064.045,
+      "execution_ms": 747.531,
+      "duration_ms": 57811.576,
+      "number_of_iterations": 1,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-21T15:29:33.847460510+01:00",
-          "end_time": "2026-10-21T15:29:37.230558923+01:00",
+          "start_time": "2026-11-19T06:15:49.393901210+00:00",
+          "end_time": "2026-11-19T06:15:50.361785214+00:00",
+          "generation_ms": 57064.045,
+          "execution_ms": 747.531,
           "function_under_testing": "upgrade_prio",
-          "test_case_number": 1,
+          "scenario_id": "u-OLSN-m868-a1",
+          "scenario": {
+            "id": "u-OLSN-m868-a1",
+            "steps": [
+              {
+                "call": "upgrade_prio",
+                "args": {
+                  "prio": 3,
+                  "ratio": 0.5
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
           "proteum_tcase_index": 1,
-          "csv_values": {
-            "prio": "-2",
-            "ratio": "-1.5",
-            "n_jobs": "0",
-            "expected_output": "-4# 0 1"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio < 1) << (prio > 2)) )` (operator `u-OLSN`). Chose function `upgrade_prio` from build-view. Iteration 1: synthesized NEW inputs {'prio': '-2', 'ratio': '-1.5', 'n_jobs': '0'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "rationality": "The mutant replaces the logical OR in the guard ((prio < 1) || (prio > 2)) with a left shift. prio=3 is the only distinguishing input: prio<=0 gives 1<<0=1 (truthy like the OR) and prio in {1,2} gives 0<<0=0 (falsy like the OR), so both versions agree there. With prio=3 the original evaluates 0||1=1 and immediately returns -4, while the mutant computes (0<<1)=0, falls through, and calls get_process(3, 0.5, &job). The scheduler starts with all priority queues empty, so get_process on the empty priority-3 queue returns a non-positive status (-1), which upgrade_prio returns directly. The return channel therefore shows -4 for the original versus -1 for the mutant, killing it in a single call; no bound pointers or setup steps are required.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -41,404 +58,65 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": [
+              869
+            ]
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2432,
+            "output": 17185,
+            "total": 19617,
+            "cached": 0,
+            "reasoning": 16925,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0003648,
+            "output": 0.0085925,
+            "total": 0.0089573,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3383.098
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-21T15:29:37.567997268+01:00",
-          "end_time": "2026-10-21T15:29:41.703931025+01:00",
-          "function_under_testing": "upgrade_prio",
-          "test_case_number": 2,
-          "proteum_tcase_index": 2,
-          "csv_values": {
-            "prio": "-1",
-            "ratio": "-0.5",
-            "n_jobs": "1",
-            "expected_output": "-4# 0"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio < 1) << (prio > 2)) )` (operator `u-OLSN`). Chose function `upgrade_prio` from build-view. Iteration 2: synthesized NEW inputs {'prio': '-1', 'ratio': '-0.5', 'n_jobs': '1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4135.934
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-21T15:29:41.979240327+01:00",
-          "end_time": "2026-10-21T15:29:45.351579769+01:00",
-          "function_under_testing": "upgrade_prio",
-          "test_case_number": 3,
-          "proteum_tcase_index": 3,
-          "csv_values": {
-            "prio": "10",
-            "ratio": "0.5",
-            "n_jobs": "2",
-            "expected_output": "-4# 0 1"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio < 1) << (prio > 2)) )` (operator `u-OLSN`). Chose function `upgrade_prio` from build-view. Iteration 3: synthesized NEW inputs {'prio': '10', 'ratio': '0.5', 'n_jobs': '2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3372.3390000000004
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-21T15:29:45.642710687+01:00",
-          "end_time": "2026-10-21T15:29:49.506590219+01:00",
-          "function_under_testing": "upgrade_prio",
-          "test_case_number": 4,
-          "proteum_tcase_index": 4,
-          "csv_values": {
-            "prio": "1",
-            "ratio": "1.5",
-            "n_jobs": "3",
-            "expected_output": "-5# 0 1 2"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio < 1) << (prio > 2)) )` (operator `u-OLSN`). Chose function `upgrade_prio` from build-view. Iteration 4: synthesized NEW inputs {'prio': '1', 'ratio': '1.5', 'n_jobs': '3'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3863.88
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-21T15:29:49.783520990+01:00",
-          "end_time": "2026-10-21T15:29:53.501735240+01:00",
-          "function_under_testing": "upgrade_prio",
-          "test_case_number": 5,
-          "proteum_tcase_index": 5,
-          "csv_values": {
-            "prio": "2",
-            "ratio": "2.5",
-            "n_jobs": "4",
-            "expected_output": "-5# 0 1 2 3"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio < 1) << (prio > 2)) )` (operator `u-OLSN`). Chose function `upgrade_prio` from build-view. Iteration 5: synthesized NEW inputs {'prio': '2', 'ratio': '2.5', 'n_jobs': '4'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3718.2149999999997
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 57811.576
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 2432.0,
+        "output": 17185.0,
+        "total": 19617.0,
+        "cached": 0.0,
+        "reasoning": 16925.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0003648,
+        "output": 0.0085925,
+        "total": 0.0089573,
+        "source": "reported"
       }
     },
     {
       "mutant_number": 869,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
+      "status": "KILLED",
+      "killed_by_mutant_target": 868,
       "function_under_testing": "upgrade_prio",
-      "test_case_number": 10,
-      "rationality_summary": "Get on: `( ((prio < 1) >> (prio > 2)) )`. Operator `u-OLSN` in function `upgrade_prio`. Semantic hypothesis: relational/logical change may agree on the CSV-expressible input subset. Build-view fragment (truncated): 'int upgrade_prio(int prio, float ratio)\\n{\\n int status;\\n struct process *job;\\n if @\\n(prio < 1 || prio > 2)@\\n\\n  return (-4);\\n if ((status = get_process(prio, ratio, &job)) <= 0)\\n  return (status);\\n job->priority = prio + 1;\\n return (enqueue(prio + 1, job));\\n}'. After 5 mutation-directed probes (SSDL-aware when applicable) with oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: stronger multi-call scenarios or encodings outside this CSV schema might still kill it; mark as possible equivalent only under the current interface and generation budget.",
-      "initial_time": "2026-10-21T15:29:54.073033392+01:00",
-      "end_time": "2026-10-21T15:30:13.972670946+01:00",
-      "duration_ms": 19899.637,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-21T15:29:54.203184877+01:00",
-          "end_time": "2026-10-21T15:29:57.879117647+01:00",
-          "function_under_testing": "upgrade_prio",
-          "test_case_number": 6,
-          "proteum_tcase_index": 6,
-          "csv_values": {
-            "prio": "-2",
-            "ratio": "-1.5",
-            "n_jobs": "0",
-            "expected_output": "-4# 0 1"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio < 1) >> (prio > 2)) )` (operator `u-OLSN`). Chose function `upgrade_prio` from build-view. Iteration 1: synthesized NEW inputs {'prio': '-2', 'ratio': '-1.5', 'n_jobs': '0'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3675.933
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-21T15:29:58.153643538+01:00",
-          "end_time": "2026-10-21T15:30:01.944238774+01:00",
-          "function_under_testing": "upgrade_prio",
-          "test_case_number": 7,
-          "proteum_tcase_index": 7,
-          "csv_values": {
-            "prio": "-1",
-            "ratio": "-0.5",
-            "n_jobs": "1",
-            "expected_output": "-4# 0"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio < 1) >> (prio > 2)) )` (operator `u-OLSN`). Chose function `upgrade_prio` from build-view. Iteration 2: synthesized NEW inputs {'prio': '-1', 'ratio': '-0.5', 'n_jobs': '1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3790.5950000000003
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-21T15:30:02.225857115+01:00",
-          "end_time": "2026-10-21T15:30:05.970820478+01:00",
-          "function_under_testing": "upgrade_prio",
-          "test_case_number": 8,
-          "proteum_tcase_index": 8,
-          "csv_values": {
-            "prio": "10",
-            "ratio": "0.5",
-            "n_jobs": "2",
-            "expected_output": "-4# 0 1"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio < 1) >> (prio > 2)) )` (operator `u-OLSN`). Chose function `upgrade_prio` from build-view. Iteration 3: synthesized NEW inputs {'prio': '10', 'ratio': '0.5', 'n_jobs': '2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3744.9629999999997
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-21T15:30:06.244547572+01:00",
-          "end_time": "2026-10-21T15:30:09.587021441+01:00",
-          "function_under_testing": "upgrade_prio",
-          "test_case_number": 9,
-          "proteum_tcase_index": 9,
-          "csv_values": {
-            "prio": "1",
-            "ratio": "1.5",
-            "n_jobs": "3",
-            "expected_output": "-5# 0 1 2"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio < 1) >> (prio > 2)) )` (operator `u-OLSN`). Chose function `upgrade_prio` from build-view. Iteration 4: synthesized NEW inputs {'prio': '1', 'ratio': '1.5', 'n_jobs': '3'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3342.474
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-21T15:30:09.864440558+01:00",
-          "end_time": "2026-10-21T15:30:13.604535928+01:00",
-          "function_under_testing": "upgrade_prio",
-          "test_case_number": 10,
-          "proteum_tcase_index": 10,
-          "csv_values": {
-            "prio": "2",
-            "ratio": "2.5",
-            "n_jobs": "4",
-            "expected_output": "-5# 0 1 2 3"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio < 1) >> (prio > 2)) )` (operator `u-OLSN`). Chose function `upgrade_prio` from build-view. Iteration 5: synthesized NEW inputs {'prio': '2', 'ratio': '2.5', 'n_jobs': '4'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3740.0950000000003
-        }
-      ],
+      "scenario_id": "u-OLSN-m868-a1",
+      "rationality_summary": "Killed by scenario u-OLSN-m868-a1 generated for mutant 868.",
+      "initial_time": "2026-11-19T06:15:50.773233451+00:00",
+      "end_time": "2026-11-19T06:15:50.871243232+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -450,69 +128,125 @@
     },
     {
       "mutant_number": 1822,
-      "status": "EQUIVALENT",
+      "status": "KILLED",
       "killed_by_mutant_target": null,
       "function_under_testing": "put_end",
-      "test_case_number": 5,
-      "rationality_summary": "Get on: `( ((prio > 3) << (prio < 0)) )`. Operator `u-OLSN` in function `put_end`. Semantic hypothesis: relational/logical change may agree on the CSV-expressible input subset. Build-view fragment (truncated): 'int put_end(int prio, struct process *process)\\n{\\n struct process **next;\\n if @\\n(prio > 3 || prio < 0)@\\n\\n  return (-4);\\n for (next = &prio_queue[prio].head; *next; next = &(*next)->next) ;\\n *next = process;\\n prio_queue[prio].length++;\\n return (0);\\n}'. After 5 mutation-directed probes (SSDL-aware when applicable) with oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: stronger multi-call scenarios or encodings outside this CSV schema might still kill it; mark as possible equivalent only under the current interface and generation budget.",
-      "initial_time": "2026-10-21T15:30:14.201599381+01:00",
-      "end_time": "2026-10-21T15:30:33.774034500+01:00",
-      "duration_ms": 19572.434999999998,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OLSN-m1822-a2",
+      "rationality_summary": "A queued process is obtained first so put_end receives a valid pointer. For prio -1, the original bounds check should reject the priority, while the mutant's shifted expression evaluates false and proceeds to access the out-of-range queue.",
+      "initial_time": "2026-11-19T06:15:51.072157792+00:00",
+      "end_time": "2026-11-19T06:17:23.085287668+00:00",
+      "generation_ms": 88800.224,
+      "execution_ms": 2172.995,
+      "duration_ms": 90973.219,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-21T15:30:14.325125820+01:00",
-          "end_time": "2026-10-21T15:30:17.956135519+01:00",
+          "start_time": "2026-11-19T06:16:58.829686438+00:00",
+          "end_time": "2026-11-19T06:16:58.963755845+00:00",
+          "generation_ms": 67623.593,
+          "execution_ms": 0.0,
           "function_under_testing": "put_end",
-          "test_case_number": 1,
-          "proteum_tcase_index": 11,
-          "csv_values": {
-            "prio": "2",
-            "process": "-1",
-            "n_jobs": "-2",
-            "expected_output": "0# -1"
+          "scenario_id": "u-OLSN-m1822-a1",
+          "scenario": {
+            "id": "u-OLSN-m1822-a1",
+            "steps": [
+              {
+                "call": "new_job",
+                "args": {
+                  "prio": 0
+                }
+              },
+              {
+                "call": "get_current",
+                "args": {},
+                "bind": "p"
+              },
+              {
+                "call": "put_end",
+                "args": {
+                  "prio": -1,
+                  "process": "@p"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) << (prio < 0)) )` (operator `u-OLSN`). Chose function `put_end` from build-view. Iteration 1: synthesized NEW inputs {'prio': '2', 'process': '-1', 'n_jobs': '-2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "The mutation replaces the range guard '(prio > 3) || (prio < 0)' with '(prio > 3) << (prio < 0)'. The two agree for prio in [0,3] (0<<0=0) and for prio > 3 (1<<0=1), but for a negative prio the original computes 0||1=1 and returns -4, while the mutant computes 0<<1=0, skips the guard, and walks/writes prio_queue[-1].head out of bounds, returning 0 or crashing. new_job(0) creates a process and makes it current (valid prio, returns 0), get_current binds that live pointer as @p so the harness passes a non-NULL process, and put_end(-1, @p) then diverges: original returns -4 on the return channel, the mutant returns 0 or faults (visible on return/stderr).",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": 1,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": null,
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2427,
+            "output": 17425,
+            "total": 19852,
+            "cached": 0,
+            "reasoning": 17135,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00036405,
+            "output": 0.0087125,
+            "total": 0.00907655,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3631.0099999999998
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 67623.593
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-21T15:30:18.231734150+01:00",
-          "end_time": "2026-10-21T15:30:22.064846165+01:00",
+          "start_time": "2026-11-19T06:17:20.403998753+00:00",
+          "end_time": "2026-11-19T06:17:22.790608401+00:00",
+          "generation_ms": 21176.631,
+          "execution_ms": 2172.995,
           "function_under_testing": "put_end",
-          "test_case_number": 2,
-          "proteum_tcase_index": 12,
-          "csv_values": {
-            "prio": "3",
-            "process": "0",
-            "n_jobs": "-1",
-            "expected_output": "0# 0"
+          "scenario_id": "u-OLSN-m1822-a2",
+          "scenario": {
+            "id": "u-OLSN-m1822-a2",
+            "steps": [
+              {
+                "call": "new_job",
+                "args": {
+                  "prio": 0
+                }
+              },
+              {
+                "call": "get_process",
+                "args": {
+                  "prio": 0,
+                  "ratio": 1
+                },
+                "bind": "p"
+              },
+              {
+                "call": "put_end",
+                "args": {
+                  "prio": -1,
+                  "process": "@p"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) << (prio < 0)) )` (operator `u-OLSN`). Chose function `put_end` from build-view. Iteration 2: synthesized NEW inputs {'prio': '3', 'process': '0', 'n_jobs': '-1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": 2,
+          "rationality": "A queued process is obtained first so put_end receives a valid pointer. For prio -1, the original bounds check should reject the priority, while the mutant's shifted expression evaluates false and proceeds to access the out-of-range queue.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -520,365 +254,65 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": [
+              1823
+            ]
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2549,
+            "output": 1729,
+            "total": 4278,
+            "cached": 0,
+            "reasoning": 1609,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00031855,
+            "output": 0.0008645,
+            "total": 0.00118305,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3833.112
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-21T15:30:22.341762514+01:00",
-          "end_time": "2026-10-21T15:30:25.596493020+01:00",
-          "function_under_testing": "put_end",
-          "test_case_number": 3,
-          "proteum_tcase_index": 13,
-          "csv_values": {
-            "prio": "1",
-            "process": "1",
-            "n_jobs": "0",
-            "expected_output": "0# 1"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) << (prio < 0)) )` (operator `u-OLSN`). Chose function `put_end` from build-view. Iteration 3: synthesized NEW inputs {'prio': '1', 'process': '1', 'n_jobs': '0'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3254.731
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-21T15:30:25.873485414+01:00",
-          "end_time": "2026-10-21T15:30:29.657644542+01:00",
-          "function_under_testing": "put_end",
-          "test_case_number": 4,
-          "proteum_tcase_index": 14,
-          "csv_values": {
-            "prio": "5",
-            "process": "2",
-            "n_jobs": "1",
-            "expected_output": "-4# 0"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) << (prio < 0)) )` (operator `u-OLSN`). Chose function `put_end` from build-view. Iteration 4: synthesized NEW inputs {'prio': '5', 'process': '2', 'n_jobs': '1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3784.1589999999997
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-21T15:30:29.937772549+01:00",
-          "end_time": "2026-10-21T15:30:33.401657979+01:00",
-          "function_under_testing": "put_end",
-          "test_case_number": 5,
-          "proteum_tcase_index": 15,
-          "csv_values": {
-            "prio": "6",
-            "process": "3",
-            "n_jobs": "2",
-            "expected_output": "-4# 0 1"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) << (prio < 0)) )` (operator `u-OLSN`). Chose function `put_end` from build-view. Iteration 5: synthesized NEW inputs {'prio': '6', 'process': '3', 'n_jobs': '2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3463.8849999999998
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 23349.626
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 4976.0,
+        "output": 19154.0,
+        "total": 24130.0,
+        "cached": 0.0,
+        "reasoning": 18744.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0006826,
+        "output": 0.009577,
+        "total": 0.010259599999999999,
+        "source": "reported"
       }
     },
     {
       "mutant_number": 1823,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
+      "status": "KILLED",
+      "killed_by_mutant_target": 1822,
       "function_under_testing": "put_end",
-      "test_case_number": 10,
-      "rationality_summary": "Get on: `( ((prio > 3) >> (prio < 0)) )`. Operator `u-OLSN` in function `put_end`. Semantic hypothesis: relational/logical change may agree on the CSV-expressible input subset. Build-view fragment (truncated): 'int put_end(int prio, struct process *process)\\n{\\n struct process **next;\\n if @\\n(prio > 3 || prio < 0)@\\n\\n  return (-4);\\n for (next = &prio_queue[prio].head; *next; next = &(*next)->next) ;\\n *next = process;\\n prio_queue[prio].length++;\\n return (0);\\n}'. After 5 mutation-directed probes (SSDL-aware when applicable) with oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: stronger multi-call scenarios or encodings outside this CSV schema might still kill it; mark as possible equivalent only under the current interface and generation budget.",
-      "initial_time": "2026-10-21T15:30:33.994853764+01:00",
-      "end_time": "2026-10-21T15:30:53.187394472+01:00",
-      "duration_ms": 19192.540999999997,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-21T15:30:34.129557729+01:00",
-          "end_time": "2026-10-21T15:30:37.697770154+01:00",
-          "function_under_testing": "put_end",
-          "test_case_number": 6,
-          "proteum_tcase_index": 16,
-          "csv_values": {
-            "prio": "2",
-            "process": "-1",
-            "n_jobs": "-2",
-            "expected_output": "0# -1"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) >> (prio < 0)) )` (operator `u-OLSN`). Chose function `put_end` from build-view. Iteration 1: synthesized NEW inputs {'prio': '2', 'process': '-1', 'n_jobs': '-2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3568.213
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-21T15:30:37.976882531+01:00",
-          "end_time": "2026-10-21T15:30:41.594974100+01:00",
-          "function_under_testing": "put_end",
-          "test_case_number": 7,
-          "proteum_tcase_index": 17,
-          "csv_values": {
-            "prio": "3",
-            "process": "0",
-            "n_jobs": "-1",
-            "expected_output": "0# 0"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) >> (prio < 0)) )` (operator `u-OLSN`). Chose function `put_end` from build-view. Iteration 2: synthesized NEW inputs {'prio': '3', 'process': '0', 'n_jobs': '-1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3618.0919999999996
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-21T15:30:41.880202592+01:00",
-          "end_time": "2026-10-21T15:30:45.330067382+01:00",
-          "function_under_testing": "put_end",
-          "test_case_number": 8,
-          "proteum_tcase_index": 18,
-          "csv_values": {
-            "prio": "1",
-            "process": "1",
-            "n_jobs": "0",
-            "expected_output": "0# 1"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) >> (prio < 0)) )` (operator `u-OLSN`). Chose function `put_end` from build-view. Iteration 3: synthesized NEW inputs {'prio': '1', 'process': '1', 'n_jobs': '0'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3449.865
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-21T15:30:45.614977707+01:00",
-          "end_time": "2026-10-21T15:30:48.955572102+01:00",
-          "function_under_testing": "put_end",
-          "test_case_number": 9,
-          "proteum_tcase_index": 19,
-          "csv_values": {
-            "prio": "5",
-            "process": "2",
-            "n_jobs": "1",
-            "expected_output": "-4# 0"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) >> (prio < 0)) )` (operator `u-OLSN`). Chose function `put_end` from build-view. Iteration 4: synthesized NEW inputs {'prio': '5', 'process': '2', 'n_jobs': '1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3340.595
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-21T15:30:49.231817582+01:00",
-          "end_time": "2026-10-21T15:30:52.838427545+01:00",
-          "function_under_testing": "put_end",
-          "test_case_number": 10,
-          "proteum_tcase_index": 20,
-          "csv_values": {
-            "prio": "6",
-            "process": "3",
-            "n_jobs": "2",
-            "expected_output": "-4# 0 1"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) >> (prio < 0)) )` (operator `u-OLSN`). Chose function `put_end` from build-view. Iteration 5: synthesized NEW inputs {'prio': '6', 'process': '3', 'n_jobs': '2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3606.6099999999997
-        }
-      ],
+      "scenario_id": "u-OLSN-m1822-a2",
+      "rationality_summary": "Killed by scenario u-OLSN-m1822-a2 generated for mutant 1822.",
+      "initial_time": "2026-11-19T06:17:23.188527665+00:00",
+      "end_time": "2026-11-19T06:17:23.284741726+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -890,31 +324,43 @@
     },
     {
       "mutant_number": 2229,
-      "status": "EQUIVALENT",
+      "status": "KILLED",
       "killed_by_mutant_target": null,
       "function_under_testing": "get_process",
-      "test_case_number": 5,
-      "rationality_summary": "Get on: `( ((prio > 3) << (prio < 0)) )`. Operator `u-OLSN` in function `get_process`. Semantic hypothesis: relational/logical change may agree on the CSV-expressible input subset. Build-view fragment (truncated): 'int get_process(int prio, float ratio, struct process **job)\\n{\\n int length, index;\\n struct process **next;\\n if @\\n(prio > 3 || prio < 0)@\\n\\n  return (-4);\\n if (ratio < 0.0 || ratio > 1.0)\\n  return (-5);\\n length = prio_queue[prio].length;\\n index = ratio * length;\\n index = index >= length ? length - 1 : index;\\n for (next = &prio_queue[prio].head; index && *next; index--)\\n  next = &(*next)->next;\\n *job'. After 5 mutation-directed probes (SSDL-aware when applicable) with oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: stronger multi-call scenarios or encodings outside this CSV schema might still kill it; mark as possible equivalent only under the current interface and generation budget.",
-      "initial_time": "2026-10-21T15:30:53.384454585+01:00",
-      "end_time": "2026-10-21T15:31:12.660000623+01:00",
-      "duration_ms": 19275.546,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OLSN-m2229-a1",
+      "rationality_summary": "The mutant replaces the OR in (prio > 3) || (prio < 0) with a left shift: ((prio > 3) << (prio < 0)). When prio > 3 the shift yields 1<<0 = 1, identical to the original. But when prio < 0 the shift yields 0<<1 = 0, so the mutant skips the early 'return -4' while the original returns -4. Calling get_process with prio = -1 and a valid ratio (0.5) makes the original return -4 on the return channel, while the mutant proceeds into the queue logic (empty/garbage queue at that priority) and returns 0 (or faults), producing a different observable result.",
+      "initial_time": "2026-11-19T06:17:23.481302079+00:00",
+      "end_time": "2026-11-19T06:17:28.866064172+00:00",
+      "generation_ms": 4054.119,
+      "execution_ms": 684.068,
+      "duration_ms": 4738.187,
+      "number_of_iterations": 1,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-21T15:30:53.503693847+01:00",
-          "end_time": "2026-10-21T15:30:56.952902150+01:00",
+          "start_time": "2026-11-19T06:17:27.672164599+00:00",
+          "end_time": "2026-11-19T06:17:28.568146115+00:00",
+          "generation_ms": 4054.119,
+          "execution_ms": 684.068,
           "function_under_testing": "get_process",
-          "test_case_number": 1,
-          "proteum_tcase_index": 21,
-          "csv_values": {
-            "prio": "2",
-            "ratio": "-1.5",
-            "job": "-2",
-            "n_jobs": "-2",
-            "expected_output": "-5#0"
+          "scenario_id": "u-OLSN-m2229-a1",
+          "scenario": {
+            "id": "u-OLSN-m2229-a1",
+            "steps": [
+              {
+                "call": "get_process",
+                "args": {
+                  "prio": -1,
+                  "ratio": 0.5
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) << (prio < 0)) )` (operator `u-OLSN`). Chose function `get_process` from build-view. Iteration 1: synthesized NEW inputs {'prio': '2', 'ratio': '-1.5', 'job': '-2', 'n_jobs': '-2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": 3,
+          "rationality": "The mutant replaces the OR in (prio > 3) || (prio < 0) with a left shift: ((prio > 3) << (prio < 0)). When prio > 3 the shift yields 1<<0 = 1, identical to the original. But when prio < 0 the shift yields 0<<1 = 0, so the mutant skips the early 'return -4' while the original returns -4. Calling get_process with prio = -1 and a valid ratio (0.5) makes the original return -4 on the return channel, while the mutant proceeds into the queue logic (empty/garbage queue at that priority) and returns 0 (or faults), producing a different observable result.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -922,413 +368,65 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": [
+              2230
+            ]
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2536,
+            "output": 1063,
+            "total": 3599,
+            "cached": 192,
+            "reasoning": 863,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0003124,
+            "output": 0.0005315,
+            "total": 0.0008439,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3449.2090000000003
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-21T15:30:57.234457556+01:00",
-          "end_time": "2026-10-21T15:31:00.485931580+01:00",
-          "function_under_testing": "get_process",
-          "test_case_number": 2,
-          "proteum_tcase_index": 22,
-          "csv_values": {
-            "prio": "3",
-            "ratio": "-0.5",
-            "job": "-1",
-            "n_jobs": "-1",
-            "expected_output": "-5#0"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) << (prio < 0)) )` (operator `u-OLSN`). Chose function `get_process` from build-view. Iteration 2: synthesized NEW inputs {'prio': '3', 'ratio': '-0.5', 'job': '-1', 'n_jobs': '-1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3251.474
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-21T15:31:00.761706956+01:00",
-          "end_time": "2026-10-21T15:31:04.512154875+01:00",
-          "function_under_testing": "get_process",
-          "test_case_number": 3,
-          "proteum_tcase_index": 23,
-          "csv_values": {
-            "prio": "1",
-            "ratio": "0.5",
-            "job": "0",
-            "n_jobs": "0",
-            "expected_output": "0#0"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) << (prio < 0)) )` (operator `u-OLSN`). Chose function `get_process` from build-view. Iteration 3: synthesized NEW inputs {'prio': '1', 'ratio': '0.5', 'job': '0', 'n_jobs': '0'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3750.448
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-21T15:31:04.789477175+01:00",
-          "end_time": "2026-10-21T15:31:08.625052138+01:00",
-          "function_under_testing": "get_process",
-          "test_case_number": 4,
-          "proteum_tcase_index": 24,
-          "csv_values": {
-            "prio": "5",
-            "ratio": "1.5",
-            "job": "1",
-            "n_jobs": "1",
-            "expected_output": "-4#0"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) << (prio < 0)) )` (operator `u-OLSN`). Chose function `get_process` from build-view. Iteration 4: synthesized NEW inputs {'prio': '5', 'ratio': '1.5', 'job': '1', 'n_jobs': '1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3835.575
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-21T15:31:08.902524335+01:00",
-          "end_time": "2026-10-21T15:31:12.300361878+01:00",
-          "function_under_testing": "get_process",
-          "test_case_number": 5,
-          "proteum_tcase_index": 25,
-          "csv_values": {
-            "prio": "6",
-            "ratio": "2.5",
-            "job": "2",
-            "n_jobs": "2",
-            "expected_output": "-4#0"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) << (prio < 0)) )` (operator `u-OLSN`). Chose function `get_process` from build-view. Iteration 5: synthesized NEW inputs {'prio': '6', 'ratio': '2.5', 'job': '2', 'n_jobs': '2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3397.837
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 4738.187
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 2536.0,
+        "output": 1063.0,
+        "total": 3599.0,
+        "cached": 192.0,
+        "reasoning": 863.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0003124,
+        "output": 0.0005315,
+        "total": 0.0008439,
+        "source": "reported"
       }
     },
     {
       "mutant_number": 2230,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
+      "status": "KILLED",
+      "killed_by_mutant_target": 2229,
       "function_under_testing": "get_process",
-      "test_case_number": 10,
-      "rationality_summary": "Get on: `( ((prio > 3) >> (prio < 0)) )`. Operator `u-OLSN` in function `get_process`. Semantic hypothesis: relational/logical change may agree on the CSV-expressible input subset. Build-view fragment (truncated): 'int get_process(int prio, float ratio, struct process **job)\\n{\\n int length, index;\\n struct process **next;\\n if @\\n(prio > 3 || prio < 0)@\\n\\n  return (-4);\\n if (ratio < 0.0 || ratio > 1.0)\\n  return (-5);\\n length = prio_queue[prio].length;\\n index = ratio * length;\\n index = index >= length ? length - 1 : index;\\n for (next = &prio_queue[prio].head; index && *next; index--)\\n  next = &(*next)->next;\\n *job'. After 5 mutation-directed probes (SSDL-aware when applicable) with oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: stronger multi-call scenarios or encodings outside this CSV schema might still kill it; mark as possible equivalent only under the current interface and generation budget.",
-      "initial_time": "2026-10-21T15:31:12.858309846+01:00",
-      "end_time": "2026-10-21T15:31:32.816991122+01:00",
-      "duration_ms": 19958.682,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-21T15:31:12.981981798+01:00",
-          "end_time": "2026-10-21T15:31:16.850402749+01:00",
-          "function_under_testing": "get_process",
-          "test_case_number": 6,
-          "proteum_tcase_index": 26,
-          "csv_values": {
-            "prio": "2",
-            "ratio": "-1.5",
-            "job": "-2",
-            "n_jobs": "-2",
-            "expected_output": "-5#0"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) >> (prio < 0)) )` (operator `u-OLSN`). Chose function `get_process` from build-view. Iteration 1: synthesized NEW inputs {'prio': '2', 'ratio': '-1.5', 'job': '-2', 'n_jobs': '-2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3868.4210000000003
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-21T15:31:17.134586344+01:00",
-          "end_time": "2026-10-21T15:31:20.791889582+01:00",
-          "function_under_testing": "get_process",
-          "test_case_number": 7,
-          "proteum_tcase_index": 27,
-          "csv_values": {
-            "prio": "3",
-            "ratio": "-0.5",
-            "job": "-1",
-            "n_jobs": "-1",
-            "expected_output": "-5#0"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) >> (prio < 0)) )` (operator `u-OLSN`). Chose function `get_process` from build-view. Iteration 2: synthesized NEW inputs {'prio': '3', 'ratio': '-0.5', 'job': '-1', 'n_jobs': '-1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3657.3030000000003
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-21T15:31:21.091116560+01:00",
-          "end_time": "2026-10-21T15:31:24.643723618+01:00",
-          "function_under_testing": "get_process",
-          "test_case_number": 8,
-          "proteum_tcase_index": 28,
-          "csv_values": {
-            "prio": "1",
-            "ratio": "0.5",
-            "job": "0",
-            "n_jobs": "0",
-            "expected_output": "0#0"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) >> (prio < 0)) )` (operator `u-OLSN`). Chose function `get_process` from build-view. Iteration 3: synthesized NEW inputs {'prio': '1', 'ratio': '0.5', 'job': '0', 'n_jobs': '0'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3552.607
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-21T15:31:24.927971993+01:00",
-          "end_time": "2026-10-21T15:31:28.766369546+01:00",
-          "function_under_testing": "get_process",
-          "test_case_number": 9,
-          "proteum_tcase_index": 29,
-          "csv_values": {
-            "prio": "5",
-            "ratio": "1.5",
-            "job": "1",
-            "n_jobs": "1",
-            "expected_output": "-4#0"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) >> (prio < 0)) )` (operator `u-OLSN`). Chose function `get_process` from build-view. Iteration 4: synthesized NEW inputs {'prio': '5', 'ratio': '1.5', 'job': '1', 'n_jobs': '1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3838.398
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-21T15:31:29.047934236+01:00",
-          "end_time": "2026-10-21T15:31:32.460706178+01:00",
-          "function_under_testing": "get_process",
-          "test_case_number": 10,
-          "proteum_tcase_index": 30,
-          "csv_values": {
-            "prio": "6",
-            "ratio": "2.5",
-            "job": "2",
-            "n_jobs": "2",
-            "expected_output": "-4#0"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) >> (prio < 0)) )` (operator `u-OLSN`). Chose function `get_process` from build-view. Iteration 5: synthesized NEW inputs {'prio': '6', 'ratio': '2.5', 'job': '2', 'n_jobs': '2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3412.772
-        }
-      ],
+      "scenario_id": "u-OLSN-m2229-a1",
+      "rationality_summary": "Killed by scenario u-OLSN-m2229-a1 generated for mutant 2229.",
+      "initial_time": "2026-11-19T06:17:28.973390384+00:00",
+      "end_time": "2026-11-19T06:17:29.068223950+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -1343,28 +441,45 @@
       "status": "KILLED",
       "killed_by_mutant_target": null,
       "function_under_testing": "get_process",
-      "test_case_number": 11,
-      "rationality_summary": "Mutation-oriented input generation for Get on: `( ((ratio < 0.0) << (ratio > 1.0)) )` (operator `u-OLSN`). Chose function `get_process` from build-view. Iteration 1: synthesized NEW inputs {'prio': '2', 'ratio': '-1.5', 'job': '-2', 'n_jobs': '-2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-      "initial_time": "2026-10-21T15:31:33.021602097+01:00",
-      "end_time": "2026-10-21T15:31:37.098850413+01:00",
-      "duration_ms": 4077.248,
+      "scenario_id": "u-OLSN-m2231-a1",
+      "rationality_summary": "flush first guarantees prio_queue[0] is empty (length 0, head NULL) in both runs. Then get_process(prio=0, ratio=2.0) passes the unchanged prio range check (0 is within 0..3), so the mutated ratio guard is reached with ratio > 1.0. Original: (ratio < 0.0 || ratio > 1.0) evaluates true, so it returns -5 immediately. Mutant: ((ratio < 0.0) << (ratio > 1.0)) evaluates (0 << 1) = 0, so the guard is skipped; execution continues with length = 0, index = (int)(2.0*0) = 0, which is clamped to length-1 = -1, the walk loop exits immediately because *next is NULL, *job is set to NULL, and the function returns 0. The return channel therefore records -5 for the original versus 0 for the mutant, killing it. The ratio < 0.0 side cannot distinguish the versions (1 << 0 = 1 behaves like ||), so a ratio greater than 1.0 with a valid prio is the required killing region.",
+      "initial_time": "2026-11-19T06:17:29.268785538+00:00",
+      "end_time": "2026-11-19T06:18:10.465145646+00:00",
+      "generation_ms": 39862.798,
+      "execution_ms": 687.533,
+      "duration_ms": 40550.331,
       "number_of_iterations": 1,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-21T15:31:33.148682032+01:00",
-          "end_time": "2026-10-21T15:31:36.827361106+01:00",
+          "start_time": "2026-11-19T06:18:09.270253948+00:00",
+          "end_time": "2026-11-19T06:18:10.167162078+00:00",
+          "generation_ms": 39862.798,
+          "execution_ms": 687.533,
           "function_under_testing": "get_process",
-          "test_case_number": 11,
-          "proteum_tcase_index": 31,
-          "csv_values": {
-            "prio": "2",
-            "ratio": "-1.5",
-            "job": "-2",
-            "n_jobs": "-2",
-            "expected_output": "-5#0"
+          "scenario_id": "u-OLSN-m2231-a1",
+          "scenario": {
+            "id": "u-OLSN-m2231-a1",
+            "steps": [
+              {
+                "call": "flush",
+                "args": {}
+              },
+              {
+                "call": "get_process",
+                "args": {
+                  "prio": 0,
+                  "ratio": 2.0
+                },
+                "bind": "job"
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((ratio < 0.0) << (ratio > 1.0)) )` (operator `u-OLSN`). Chose function `get_process` from build-view. Iteration 1: synthesized NEW inputs {'prio': '2', 'ratio': '-1.5', 'job': '-2', 'n_jobs': '-2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": 4,
+          "rationality": "flush first guarantees prio_queue[0] is empty (length 0, head NULL) in both runs. Then get_process(prio=0, ratio=2.0) passes the unchanged prio range check (0 is within 0..3), so the mutated ratio guard is reached with ratio > 1.0. Original: (ratio < 0.0 || ratio > 1.0) evaluates true, so it returns -5 immediately. Mutant: ((ratio < 0.0) << (ratio > 1.0)) evaluates (0 << 1) = 0, so the guard is skipped; execution continues with length = 0, index = (int)(2.0*0) = 0, which is clamped to length-1 = -1, the walk loop exits immediately because *next is NULL, *job is set to NULL, and the function returns 0. The return channel therefore records -5 for the original versus 0 for the mutant, killing it. The ratio < 0.0 side cannot distinguish the versions (1 << 0 = 1 behaves like ||), so a ratio greater than 1.0 with a valid prio is the required killing region.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -1374,91 +489,63 @@
           "outcome": {
             "target_life": "Dead",
             "target_killed": true,
-            "collateral_kills": []
+            "collateral_kills": [
+              2232
+            ]
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2538,
+            "output": 9933,
+            "total": 12471,
+            "cached": 0,
+            "reasoning": 9620,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00030456,
+            "output": 0.00377454,
+            "total": 0.0040791,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3678.6789999999996
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 40550.331
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 2538.0,
+        "output": 9933.0,
+        "total": 12471.0,
+        "cached": 0.0,
+        "reasoning": 9620.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00030456,
+        "output": 0.00377454,
+        "total": 0.0040791,
+        "source": "reported"
       }
     },
     {
       "mutant_number": 2232,
       "status": "KILLED",
-      "killed_by_mutant_target": null,
+      "killed_by_mutant_target": 2231,
       "function_under_testing": "get_process",
-      "test_case_number": 12,
-      "rationality_summary": "Mutation-oriented input generation for Get on: `( ((ratio < 0.0) >> (ratio > 1.0)) )` (operator `u-OLSN`). Chose function `get_process` from build-view. Iteration 1: synthesized NEW inputs {'prio': '2', 'ratio': '-1.5', 'job': '-2', 'n_jobs': '-2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-      "initial_time": "2026-10-21T15:31:37.300409804+01:00",
-      "end_time": "2026-10-21T15:31:41.305752761+01:00",
-      "duration_ms": 4005.343,
-      "number_of_iterations": 1,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-21T15:31:37.434979668+01:00",
-          "end_time": "2026-10-21T15:31:41.036998930+01:00",
-          "function_under_testing": "get_process",
-          "test_case_number": 12,
-          "proteum_tcase_index": 32,
-          "csv_values": {
-            "prio": "2",
-            "ratio": "-1.5",
-            "job": "-2",
-            "n_jobs": "-2",
-            "expected_output": "-5#0"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((ratio < 0.0) >> (ratio > 1.0)) )` (operator `u-OLSN`). Chose function `get_process` from build-view. Iteration 1: synthesized NEW inputs {'prio': '2', 'ratio': '-1.5', 'job': '-2', 'n_jobs': '-2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Dead",
-            "target_killed": true,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3602.019
-        }
-      ],
+      "scenario_id": "u-OLSN-m2231-a1",
+      "rationality_summary": "Killed by scenario u-OLSN-m2231-a1 generated for mutant 2231.",
+      "initial_time": "2026-11-19T06:18:10.574609677+00:00",
+      "end_time": "2026-11-19T06:18:10.674371701+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {

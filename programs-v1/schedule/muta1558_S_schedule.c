@@ -1,0 +1,4 @@
+void initialize(void)
+{@
+return;@
+}

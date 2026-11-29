@@ -7,6 +7,8 @@
 #define NOZCROSS   100
 
 typedef int bool;
+bool Own_Below_Threat(void);
+bool Own_Above_Threat(void);
 
 int Cur_Vertical_Sep;
 bool High_Confidence;

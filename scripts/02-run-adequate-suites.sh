@@ -14,6 +14,7 @@ log() {
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PROGRAMS_DIR=""
 PROGRAMS_FILE=""
+PROJECT=""
 OPS_LIST="${ROOT}/scripts/unit-operators-list.txt"
 SKILL="${ROOT}/.cursor/skills/mutation-operator-adequate-test-set/scripts"
 
@@ -22,7 +23,10 @@ usage() {
 Usage: 02-run-adequate-suites.sh \\
          --programs-dir <path> \\
          --programs-file <path> \\
+         [--project <name>] \\
          [--operators-list <path>]
+
+--project selects one name from --programs-file. The other names are not run.
 
 Requires .env (or DOTENV_PATH) with:
   LLM_GEN_MODELS, API_KEYS, API_URLS [, LLM_EQUIV_MODEL]
@@ -35,6 +39,8 @@ while [ "$#" -gt 0 ]; do
       PROGRAMS_DIR=$2; shift 2 ;;
     --programs-file)
       PROGRAMS_FILE=$2; shift 2 ;;
+    --project)
+      PROJECT=$2; shift 2 ;;
     --operators-list)
       OPS_LIST=$2; shift 2 ;;
     -h|--help)
@@ -63,10 +69,15 @@ export DOTENV_PATH="${DOTENV_PATH:-${ROOT}/.env}"
 PROGRAMS_DIR="$(cd "$PROGRAMS_DIR" && pwd)"
 
 mapfile -t PROG_LINES <"$PROGRAMS_FILE"
+matched=0
 for raw in "${PROG_LINES[@]}"; do
   PROG="${raw%%#*}"
   PROG="$(echo "$PROG" | tr -d '[:space:]')"
   [ -z "$PROG" ] && continue
+  if [ -n "$PROJECT" ] && [ "$PROG" != "$PROJECT" ]; then
+    continue
+  fi
+  matched=1
 
   PROG_DIR="${PROGRAMS_DIR}/${PROG}"
   SESSION="S_${PROG}"
@@ -128,3 +139,8 @@ for raw in "${PROG_LINES[@]}"; do
   python3 "${SKILL}/summarize_status.py" --program-dir "$PROG_DIR"
   log "Done ${PROG}. Summary: ${PROG_DIR}/mutants/adequate-suite-summary.json"
 done
+
+if [ -n "$PROJECT" ] && [ "$matched" -eq 0 ]; then
+  echo "error: ${PROJECT} is not listed in ${PROGRAMS_FILE}" >&2
+  exit 1
+fi

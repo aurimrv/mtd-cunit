@@ -3,72 +3,221 @@
   "program": "schedule",
   "operator": "u-SMVB",
   "session": "S_schedule",
-  "max_iterations": 5,
-  "llm_name": "composer-mutation-directed-v1",
-  "created_at": "2026-10-21T15:43:37.709365059+01:00",
-  "updated_at": "2026-10-21T15:44:02.336452058+01:00",
+  "llm_gen_models": [
+    "z-ai/glm-5.3-flash",
+    "openai/gpt-6-luna"
+  ],
+  "max_attempts": 2,
+  "llm_equiv_model": "openai/gpt-6-luna",
+  "created_at": "2026-11-18T22:07:02.935526659+00:00",
+  "updated_at": "2026-11-18T22:13:30.916713535+00:00",
   "mutants": [
     {
       "mutant_number": 1467,
-      "status": "KILLED",
+      "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "init_prio_queue",
-      "test_case_number": 1,
-      "rationality_summary": "Mutation-oriented input generation for Get on: `` (operator `u-SMVB`). Chose function `init_prio_queue` from build-view. Iteration 1: synthesized NEW inputs {'prio': '-2', 'num_proc': '-2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-      "initial_time": "2026-10-21T15:43:37.820820885+01:00",
-      "end_time": "2026-10-21T15:43:41.961790058+01:00",
-      "duration_ms": 4140.97,
-      "number_of_iterations": 1,
+      "scenario_id": "u-SMVB-m1467-a2",
+      "rationality_summary": "Get on: no location is specified. The mutant appears to move `append_ele(queue, proc)` out of the loop, so a queue with multiple requested processes would retain only the last one; with zero processes, `proc` may be uninitialized. It could appear equivalent if the runner never reaches a valid observation that distinguishes queue contents, or only initializes queues with at most one process. Two scenarios were tried, including initialization with multiple processes followed by dispatch and process-management calls, but the original runner failed on both, so neither provided a valid comparison. The first requested return, stdout, and stderr; the second requested stdout and stderr. Equivalence therefore remains doubtful, especially for valid multi-process cases.",
+      "initial_time": "2026-11-18T22:07:03.058239211+00:00",
+      "end_time": "2026-11-18T22:12:42.703880958+00:00",
+      "generation_ms": 327408.014,
+      "execution_ms": 0.0,
+      "duration_ms": 327408.014,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-21T15:43:37.949822011+01:00",
-          "end_time": "2026-10-21T15:43:41.708069656+01:00",
+          "start_time": "2026-11-18T22:12:09.815399081+00:00",
+          "end_time": "2026-11-18T22:12:10.597504767+00:00",
+          "generation_ms": 306614.961,
+          "execution_ms": 0.0,
           "function_under_testing": "init_prio_queue",
-          "test_case_number": 1,
-          "proteum_tcase_index": 1,
-          "csv_values": {
-            "prio": "-2",
-            "num_proc": "-2",
-            "expected_output": ""
+          "scenario_id": "u-SMVB-m1467-a1",
+          "scenario": {
+            "id": "u-SMVB-m1467-a1",
+            "steps": [
+              {
+                "call": "initialize",
+                "args": {}
+              },
+              {
+                "call": "init_prio_queue",
+                "args": {
+                  "prio": 0,
+                  "num_proc": 0
+                }
+              },
+              {
+                "call": "init_prio_queue",
+                "args": {
+                  "prio": 2,
+                  "num_proc": 3
+                }
+              },
+              {
+                "call": "dispatch",
+                "args": {}
+              },
+              {
+                "call": "dispatch",
+                "args": {}
+              },
+              {
+                "call": "finish_process",
+                "args": {}
+              },
+              {
+                "call": "block_process",
+                "args": {}
+              },
+              {
+                "call": "unblock_process",
+                "args": {
+                  "ratio": 1.0
+                }
+              },
+              {
+                "call": "finish_all_processes",
+                "args": {}
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `` (operator `u-SMVB`). Chose function `init_prio_queue` from build-view. Iteration 1: synthesized NEW inputs {'prio': '-2', 'num_proc': '-2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "The mutation moves 'queue = append_ele(queue, proc);' out of the for-loop, so init_prio_queue leaves only the last created process in prio_queue[prio] instead of all num_proc processes, and when num_proc=0 it appends an uninitialized Ele pointer. initialize() first gives every priority a valid queue so the original never dereferences NULL (and if initialize itself routes through init_prio_queue(i,0), the mutant already crashes there). init_prio_queue(0,0) is a direct trap: only the mutant dereferences the garbage proc inside append_ele, or inserts it into prio_queue[0] where later full-queue scans touch it. init_prio_queue(2,3) then builds three processes in the original but only one in the mutant, so the two dispatches hand out different pids on stdout, and the mutant's queue runs dry after one dispatch, leaving a NULL/stale current_process for finish_process and block_process to trip over. unblock_process and finish_all_processes sweep every priority queue, including the mutant's corrupted prio-0 list, so the run ends with differing stdout or a mutant-only segfault/abort on stderr.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Dead",
-            "target_killed": true,
+            "target_life": null,
+            "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3054,
+            "output": 25946,
+            "total": 29000,
+            "cached": 0,
+            "reasoning": 25525,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00042756,
+            "output": 0.00622704,
+            "total": 0.0066546,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3758.247
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 306614.961
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-18T22:12:31.671044592+00:00",
+          "end_time": "2026-11-18T22:12:32.466727505+00:00",
+          "generation_ms": 20793.053,
+          "execution_ms": 0.0,
+          "function_under_testing": "init_prio_queue",
+          "scenario_id": "u-SMVB-m1467-a2",
+          "scenario": {
+            "id": "u-SMVB-m1467-a2",
+            "steps": [
+              {
+                "call": "initialize",
+                "args": {}
+              },
+              {
+                "call": "init_prio_queue",
+                "args": {
+                  "prio": 0,
+                  "num_proc": 2
+                }
+              },
+              {
+                "call": "dispatch",
+                "args": {}
+              },
+              {
+                "call": "quantum_expire",
+                "args": {}
+              },
+              {
+                "call": "dispatch",
+                "args": {}
+              }
+            ],
+            "observe": [
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The original appends each newly created process to the priority queue inside the loop. The mutant appends only once after the loop, so with two processes the queues differ; dispatching across a quantum expiration should expose the missing process.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3269,
+            "output": 1675,
+            "total": 4944,
+            "cached": 0,
+            "reasoning": 1552,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00040855,
+            "output": 0.0008375,
+            "total": 0.00124605,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 20793.053
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 8648.0,
+        "output": 28219.0,
+        "total": 36867.0,
+        "cached": 0.0,
+        "reasoning": 27528.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00112666,
+        "output": 0.00736354,
+        "total": 0.0084902,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2325,
+          "output": 598,
+          "total": 2923,
+          "cached": 0,
+          "reasoning": 451,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.00029055,
+          "output": 0.000299,
+          "total": 0.00058955,
+          "source": "provider"
+        }
       }
     },
     {
@@ -76,214 +225,189 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "init_prio_queue",
-      "test_case_number": 6,
-      "rationality_summary": "Get on: `}`. Operator `u-SMVB` in function `init_prio_queue`. Semantic hypothesis: the rewritten expression may preserve return value and stdout for inputs expressible through this function's CSV harness. Build-view fragment (truncated): 'void init_prio_queue(int prio, int num_proc)\\n{\\n List *queue;\\n Ele *proc;\\n int i;\\n queue = new_list();\\n for (i = 0; i < num_proc; i++) {\\n  proc = new_process(prio);\\n  queue = append_ele(queue, proc);\\n @\\n}@\\n\\n prio_queue[prio] = queue;@\\n@\\n\\n}'. After 5 mutation-directed probes (SSDL-aware when applicable) with oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: stronger multi-call scenarios or encodings outside this CSV schema might still kill it; mark as possible equivalent only under the current interface and generation budget.",
-      "initial_time": "2026-10-21T15:43:42.161058741+01:00",
-      "end_time": "2026-10-21T15:44:02.334569813+01:00",
-      "duration_ms": 20173.511000000002,
-      "number_of_iterations": 5,
+      "scenario_id": "u-SMVB-m1468-a2",
+      "rationality_summary": "The mutant changes a `}` in `init_prio_queue`, disturbing the brace structure around the process-creation loop and the final queue assignment. If the change does not alter how many processes are appended or whether `prio_queue[prio]` receives the completed queue, later return values, stdout, and stderr could remain unchanged. Two scenarios were tried: one initialized five processes and exercised scheduling and cleanup; the other initialized one process and dispatched it. However, the original runner failed in both cases, so neither attempt provides a valid comparison of observable behaviour. The mutant may be equivalent under the runner, but that remains uncertain until a scenario runs successfully on the original.",
+      "initial_time": "2026-11-18T22:12:42.920052217+00:00",
+      "end_time": "2026-11-18T22:13:30.914731429+00:00",
+      "generation_ms": 35247.261,
+      "execution_ms": 0.0,
+      "duration_ms": 35247.261,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-21T15:43:42.283348462+01:00",
-          "end_time": "2026-10-21T15:43:46.285931423+01:00",
+          "start_time": "2026-11-18T22:13:02.861404197+00:00",
+          "end_time": "2026-11-18T22:13:03.657315182+00:00",
+          "generation_ms": 19796.139,
+          "execution_ms": 0.0,
           "function_under_testing": "init_prio_queue",
-          "test_case_number": 2,
-          "proteum_tcase_index": 2,
-          "csv_values": {
-            "prio": "-2",
-            "num_proc": "-2",
-            "expected_output": ""
+          "scenario_id": "u-SMVB-m1468-a1",
+          "scenario": {
+            "id": "u-SMVB-m1468-a1",
+            "steps": [
+              {
+                "call": "initialize",
+                "args": {}
+              },
+              {
+                "call": "init_prio_queue",
+                "args": {
+                  "prio": 2,
+                  "num_proc": 5
+                }
+              },
+              {
+                "call": "add_process",
+                "args": {
+                  "prio": 2
+                }
+              },
+              {
+                "call": "schedule",
+                "args": {}
+              },
+              {
+                "call": "dispatch",
+                "args": {}
+              },
+              {
+                "call": "finish_all_processes",
+                "args": {}
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `}` (operator `u-SMVB`). Chose function `init_prio_queue` from build-view. Iteration 1: synthesized NEW inputs {'prio': '-2', 'num_proc': '-2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "The mutant lost a statement inside init_prio_queue (the deletion markers sit between append_ele and the prio_queue store). initialize() first establishes a known scheduler state, then a direct init_prio_queue(2, 5) exercises the loop: new_list, the new_process/append_ele iterations, and the final prio_queue[prio] = queue assignment. If the deleted statement is the list creation, the mutant uses an uninitialized queue and crashes (differing stderr/return); if it is the append or process creation inside the loop, prio_queue[2] holds a different number of processes than the original; if it is the prio_queue store, the mutant leaves the queue set by initialize() in place. In every case the subsequent add_process/schedule/dispatch/finish_all_processes sequence prints a different completion trace on stdout (or crashes), so original and mutant diverge on an observed channel.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": null,
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3053,
+            "output": 3418,
+            "total": 6471,
+            "cached": 0,
+            "reasoning": 3109,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000128226,
+            "output": 0.000628912,
+            "total": 0.000757138,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4002.5829999999996
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 19796.139
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-21T15:43:46.564200803+01:00",
-          "end_time": "2026-10-21T15:43:49.929439843+01:00",
+          "start_time": "2026-11-18T22:13:19.393650298+00:00",
+          "end_time": "2026-11-18T22:13:20.177214564+00:00",
+          "generation_ms": 15451.122,
+          "execution_ms": 0.0,
           "function_under_testing": "init_prio_queue",
-          "test_case_number": 3,
-          "proteum_tcase_index": 3,
-          "csv_values": {
-            "prio": "-1",
-            "num_proc": "-1",
-            "expected_output": ""
+          "scenario_id": "u-SMVB-m1468-a2",
+          "scenario": {
+            "id": "u-SMVB-m1468-a2",
+            "steps": [
+              {
+                "call": "initialize",
+                "args": {}
+              },
+              {
+                "call": "init_prio_queue",
+                "args": {
+                  "prio": 1,
+                  "num_proc": 1
+                }
+              },
+              {
+                "call": "schedule",
+                "args": {}
+              },
+              {
+                "call": "dispatch",
+                "args": {}
+              }
+            ],
+            "observe": [
+              "stdout",
+              "stderr",
+              "return"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `}` (operator `u-SMVB`). Chose function `init_prio_queue` from build-view. Iteration 2: synthesized NEW inputs {'prio': '-1', 'num_proc': '-1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "Initialize the scheduler, create one process in a priority queue, then schedule and dispatch it. This exposes a mutant that fails to initialize or populate the requested priority queue.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": null,
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3216,
+            "output": 1366,
+            "total": 4582,
+            "cached": 0,
+            "reasoning": 1265,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000401925,
+            "output": 0.000683,
+            "total": 0.001084925,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3365.239
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-21T15:43:50.209911804+01:00",
-          "end_time": "2026-10-21T15:43:54.370826510+01:00",
-          "function_under_testing": "init_prio_queue",
-          "test_case_number": 4,
-          "proteum_tcase_index": 4,
-          "csv_values": {
-            "prio": "10",
-            "num_proc": "0",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `}` (operator `u-SMVB`). Chose function `init_prio_queue` from build-view. Iteration 3: synthesized NEW inputs {'prio': '10', 'num_proc': '0'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4160.915
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-21T15:43:54.642522913+01:00",
-          "end_time": "2026-10-21T15:43:58.055104788+01:00",
-          "function_under_testing": "init_prio_queue",
-          "test_case_number": 5,
-          "proteum_tcase_index": 5,
-          "csv_values": {
-            "prio": "1",
-            "num_proc": "1",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `}` (operator `u-SMVB`). Chose function `init_prio_queue` from build-view. Iteration 4: synthesized NEW inputs {'prio': '1', 'num_proc': '1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3412.582
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-21T15:43:58.390379072+01:00",
-          "end_time": "2026-10-21T15:44:01.991311028+01:00",
-          "function_under_testing": "init_prio_queue",
-          "test_case_number": 6,
-          "proteum_tcase_index": 6,
-          "csv_values": {
-            "prio": "2",
-            "num_proc": "2",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `}` (operator `u-SMVB`). Chose function `init_prio_queue` from build-view. Iteration 5: synthesized NEW inputs {'prio': '2', 'num_proc': '2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3600.932
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 15451.122
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 8530.0,
+        "output": 5468.0,
+        "total": 13998.0,
+        "cached": 0.0,
+        "reasoning": 4919.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0008127010000000001,
+        "output": 0.001653912,
+        "total": 0.002466613,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2261,
+          "output": 684,
+          "total": 2945,
+          "cached": 0,
+          "reasoning": 545,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.00028255,
+          "output": 0.000342,
+          "total": 0.00062455,
+          "source": "provider"
+        }
       }
     }
   ]

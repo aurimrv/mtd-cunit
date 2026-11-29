@@ -1,25 +1,82 @@
-[u-SMTC] target=1135 remaining=6
+2026-11-16T02:30:37.110827200+00:00 [u-SMTC] target=1135 remaining=6
+2026-11-16T02:30:37.210091050+00:00 [u-SMTC] inspect begin mutant=1135
+2026-11-16T02:30:37.216075403+00:00
 {
   "inspection": {
     "mutant_id": 1135,
-    "detected_function": "get_char",
+    "detected_function": "get_token",
     "get_on": "}",
     "operator": "u-SMTC"
   }
 }
-{"invented": true, "mutant_id": 1135, "n_candidates": 5}
+2026-11-16T02:30:37.217397154+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-16T02:37:27.631748840+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 410399.6868300019}
+2026-11-16T02:37:27.821908782+00:00 capture begin u-SMTC-m1135-a1
+2026-11-16T02:37:27.841155714+00:00 capture end u-SMTC-m1135-a1 exit=0 18ms
+2026-11-16T02:37:27.844695947+00:00 tcase-add begin u-SMTC-m1135-a1
+2026-11-16T02:37:27.903139275+00:00 tcase-add end u-SMTC-m1135-a1 exit=0 56ms
+2026-11-16T02:37:27.906592536+00:00 exemuta begin mutant=1135
+2026-11-16T02:37:28.838127600+00:00 exemuta end mutant=1135 exit=0 930ms
+2026-11-16T02:37:28.841761287+00:00 collateral begin 2011-2011
+2026-11-16T02:37:29.170925915+00:00 collateral end 2011-2011 exit=0 327ms
+2026-11-16T02:37:29.174629917+00:00 collateral begin 2931-2931
+2026-11-16T02:37:29.521870827+00:00 collateral end 2931-2931 exit=0 345ms
+2026-11-16T02:37:29.525450491+00:00 collateral begin 4228-4230
+2026-11-16T02:37:29.911429623+00:00 collateral end 4228-4230 exit=0 384ms
+2026-11-16T02:37:30.041303711+00:00
 {
   "iteration": 1,
-  "start_time": "2026-10-20T04:35:13.151286476+01:00",
-  "end_time": "2026-10-20T04:35:24.559472224+01:00",
-  "function_under_testing": "get_char",
-  "test_case_number": 1,
+  "start_time": "2026-11-16T02:37:27.714947395+00:00",
+  "end_time": "2026-11-16T02:37:29.914961697+00:00",
+  "generation_ms": 410399.6868300019,
+  "execution_ms": 1986.2505389610305,
+  "function_under_testing": "get_token",
+  "scenario_id": "u-SMTC-m1135-a1",
+  "scenario": {
+    "id": "u-SMTC-m1135-a1",
+    "steps": [
+      {
+        "call": "open_token_stream",
+        "args": {
+          "FILENAME": "xjqz\n"
+        },
+        "bind": "ts"
+      },
+      {
+        "call": "get_token",
+        "args": {
+          "tstream_ptr": "@ts"
+        }
+      },
+      {
+        "call": "get_token",
+        "args": {
+          "tstream_ptr": "@ts"
+        },
+        "bind": "t2"
+      },
+      {
+        "call": "is_eof_token",
+        "args": {
+          "t": "@t2"
+        },
+        "bind": "e1"
+      },
+      {
+        "call": "print_token",
+        "args": {
+          "token_ptr": "@t2"
+        },
+        "bind": "p1"
+      }
+    ],
+    "observe": [
+      "return",
+      "stdout"
+    ]
+  },
   "proteum_tcase_index": 1,
-  "csv_values": {
-    "stream_ptr": "P1_m4",
-    "expected_output": "65"
-  },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_char` from build-view. Iteration 1: synthesized NEW inputs {'stream_ptr': 'P1_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+  "rationality": "The u-SMTC mutant wraps get_token's DFA while-loop with FALSE_AFTER_N_INTER(2), so the mutant's loop runs at most 2 iterations and then falls out of the loop, returning NULL, whereas the original loops until a token is produced. Feeding file contents 'xjqz\n': in the original, 'x','j','q','z' keep the identifier DFA looping (no -1/-2/-3 and no switch final is reached for these non-keyword letters), and only the 5th iteration, when '\n' arrives, makes next_state return -3, yielding an IDENTIFIER token for 'xjqz' after net-consuming the 4 letters. The mutant executes only 2 iterations ('x','j'), swallows 'q' as lookahead, exits the loop and returns NULL. Therefore the second get_token call diverges observably: the original reads '\n' (whitespace returns to state 0) and then EOF, so error_or_eof_case sees is_end_of_character_stream TRUE and returns an EOTSTREAM token, making is_eof_token return 1 and print_token emit the end-of-stream output; the mutant still has 'z' pending in the stream and completes IDENTIFIER 'z' within its 2 allowed iterations, so is_eof_token returns 0 and print_token prints the identifier. The mutant is killed on the return channel (is_eof_token 1 vs 0) and on stdout (print_token output differs), and no step ever dereferences the NULL the mutant produces, keeping the scenario crash-free and deterministic.",
   "validation": {
     "original_runner_exit_code": 0,
     "original_runner_ok": true,
@@ -27,210 +84,145 @@
     "exemuta_exec_ok": true
   },
   "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
+    "target_life": "Dead",
+    "target_killed": true,
     "collateral_kills": []
   },
   "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
+    "input": 4039,
+    "output": 47089,
+    "total": 51128,
+    "cached": 0,
+    "reasoning": 46616,
+    "source": "provider"
   },
   "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
+    "input": 0.000436212,
+    "output": 0.01648115,
+    "total": 0.016917362,
+    "source": "provider"
   },
-  "llm_name": "composer-mutation-directed-v1",
+  "llm_name": "z-ai/glm-5.3-flash",
   "runner_ok": true
 }
-
-{"mutant_id": 1135, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-{
-  "iteration": 2,
-  "start_time": "2026-10-20T04:35:24.857323868+01:00",
-  "end_time": "2026-10-20T04:35:36.957144638+01:00",
-  "function_under_testing": "get_char",
-  "test_case_number": 2,
-  "proteum_tcase_index": 2,
-  "csv_values": {
-    "stream_ptr": "P1_m1",
-    "expected_output": "65"
-  },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_char` from build-view. Iteration 2: synthesized NEW inputs {'stream_ptr': 'P1_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-  "validation": {
-    "original_runner_exit_code": 0,
-    "original_runner_ok": true,
-    "tcase_add_ok": true,
-    "exemuta_exec_ok": true
-  },
-  "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
-  },
-  "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
-  },
-  "llm_name": "composer-mutation-directed-v1",
-  "runner_ok": true
-}
-
-{"mutant_id": 1135, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-{
-  "iteration": 3,
-  "start_time": "2026-10-20T04:35:37.279913467+01:00",
-  "end_time": "2026-10-20T04:35:49.018355482+01:00",
-  "function_under_testing": "get_char",
-  "test_case_number": 3,
-  "proteum_tcase_index": 3,
-  "csv_values": {
-    "stream_ptr": "P1_m2",
-    "expected_output": "65"
-  },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_char` from build-view. Iteration 3: synthesized NEW inputs {'stream_ptr': 'P1_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-  "validation": {
-    "original_runner_exit_code": 0,
-    "original_runner_ok": true,
-    "tcase_add_ok": true,
-    "exemuta_exec_ok": true
-  },
-  "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
-  },
-  "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
-  },
-  "llm_name": "composer-mutation-directed-v1",
-  "runner_ok": true
-}
-
-{"mutant_id": 1135, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-{
-  "iteration": 4,
-  "start_time": "2026-10-20T04:35:49.296032700+01:00",
-  "end_time": "2026-10-20T04:36:01.008218729+01:00",
-  "function_under_testing": "get_char",
-  "test_case_number": 4,
-  "proteum_tcase_index": 4,
-  "csv_values": {
-    "stream_ptr": "P1_m3",
-    "expected_output": "65"
-  },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_char` from build-view. Iteration 4: synthesized NEW inputs {'stream_ptr': 'P1_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-  "validation": {
-    "original_runner_exit_code": 0,
-    "original_runner_ok": true,
-    "tcase_add_ok": true,
-    "exemuta_exec_ok": true
-  },
-  "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
-  },
-  "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
-  },
-  "llm_name": "composer-mutation-directed-v1",
-  "runner_ok": true
-}
-
-{"mutant_id": 1135, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-{
-  "iteration": 5,
-  "start_time": "2026-10-20T04:36:01.315706230+01:00",
-  "end_time": "2026-10-20T04:36:13.109775469+01:00",
-  "function_under_testing": "get_char",
-  "test_case_number": 5,
-  "proteum_tcase_index": 5,
-  "csv_values": {
-    "stream_ptr": "P1_m15",
-    "expected_output": "65"
-  },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_char` from build-view. Iteration 5: synthesized NEW inputs {'stream_ptr': 'P1_m15'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-  "validation": {
-    "original_runner_exit_code": 0,
-    "original_runner_ok": true,
-    "tcase_add_ok": true,
-    "exemuta_exec_ok": true
-  },
-  "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
-  },
-  "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
-  },
-  "llm_name": "composer-mutation-directed-v1",
-  "runner_ok": true
-}
-
-{"mutant_id": 1135, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-[u-SMTC] marked EQUIVALENT mutant 1135
-[u-SMTC] target=2011 remaining=5
+2026-11-16T02:37:30.321054215+00:00
+{"mutant_number": 1135, "status": "KILLED", "generation_ms": 410399.687, "execution_ms": 1986.251, "duration_ms": 412385.938, "number_of_iterations": 1}
+{"path": "/home/auri/insync/Documents/LaTeX/unpublished/mtd-cunit/programs-v1/print_tokens/mutants/u-SMTC.txt", "removed": [1135], "missing": [], "remaining": 5}
+{"mutant_id": 1135, "finalized": true, "removed": [1135], "equivalent": false, "equivalent_mark": null}
+2026-11-16T02:37:30.322466668+00:00 [u-SMTC] KILLED mutant 1135 with model z-ai/glm-5.3-flash collateral=0
+2026-11-16T02:37:30.324302764+00:00 [u-SMTC] target=2011 remaining=5
+2026-11-16T02:37:30.429797625+00:00 [u-SMTC] inspect begin mutant=2011
+2026-11-16T02:37:30.435498947+00:00
 {
   "inspection": {
     "mutant_id": 2011,
-    "detected_function": "get_char",
+    "detected_function": "numeric_case",
     "get_on": "}",
     "operator": "u-SMTC"
   }
 }
-{"invented": true, "mutant_id": 2011, "n_candidates": 5}
+2026-11-16T02:37:30.437199896+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-16T02:48:00.989842394+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 630539.8097889265}
+2026-11-16T02:48:01.176315577+00:00 capture begin u-SMTC-m2011-a1
+2026-11-16T02:48:01.196545945+00:00 capture end u-SMTC-m2011-a1 exit=0 18ms
+2026-11-16T02:48:01.200027741+00:00 tcase-add begin u-SMTC-m2011-a1
+2026-11-16T02:48:01.259735153+00:00 tcase-add end u-SMTC-m2011-a1 exit=0 58ms
+2026-11-16T02:48:01.262874748+00:00 exemuta begin mutant=2011
+2026-11-16T02:48:02.188302813+00:00 exemuta end mutant=2011 exit=0 923ms
+2026-11-16T02:48:02.192152918+00:00 collateral begin 2931-2931
+2026-11-16T02:48:02.529215937+00:00 collateral end 2931-2931 exit=0 335ms
+2026-11-16T02:48:02.533140457+00:00 collateral begin 4228-4230
+2026-11-16T02:48:02.920460276+00:00 collateral end 4228-4230 exit=0 385ms
+2026-11-16T02:48:03.053977748+00:00
 {
   "iteration": 1,
-  "start_time": "2026-10-20T04:36:13.909850081+01:00",
-  "end_time": "2026-10-20T04:36:22.751538087+01:00",
-  "function_under_testing": "get_char",
-  "test_case_number": 6,
-  "proteum_tcase_index": 6,
-  "csv_values": {
-    "stream_ptr": "P1_m4",
-    "expected_output": "65"
+  "start_time": "2026-11-16T02:48:01.072632132+00:00",
+  "end_time": "2026-11-16T02:48:02.924280217+00:00",
+  "generation_ms": 630539.8097889265,
+  "execution_ms": 1643.7346320599318,
+  "function_under_testing": "numeric_case",
+  "scenario_id": "u-SMTC-m2011-a1",
+  "scenario": {
+    "id": "u-SMTC-m2011-a1",
+    "steps": [
+      {
+        "call": "open_token_stream",
+        "args": {
+          "FILENAME": "12abc}\n"
+        },
+        "bind": "ts1"
+      },
+      {
+        "call": "get_token",
+        "args": {
+          "tstream_ptr": "@ts1"
+        },
+        "bind": "tok"
+      },
+      {
+        "call": "print_token",
+        "args": {
+          "token_ptr": "@tok"
+        }
+      },
+      {
+        "call": "open_token_stream",
+        "args": {
+          "FILENAME": "xy}\n"
+        },
+        "bind": "ts2"
+      },
+      {
+        "call": "numeric_case",
+        "args": {
+          "tstream_ptr": "@ts2",
+          "token_ptr": "@tok",
+          "ch": "z",
+          "token_str": "zabcdefgh",
+          "token_ind": 1
+        },
+        "bind": "tok2"
+      },
+      {
+        "call": "print_token",
+        "args": {
+          "token_ptr": "@tok2"
+        }
+      },
+      {
+        "call": "get_token",
+        "args": {
+          "tstream_ptr": "@ts2"
+        },
+        "bind": "tok3"
+      },
+      {
+        "call": "print_token",
+        "args": {
+          "token_ptr": "@tok3"
+        }
+      },
+      {
+        "call": "get_token",
+        "args": {
+          "tstream_ptr": "@ts2"
+        },
+        "bind": "tok4"
+      },
+      {
+        "call": "print_token",
+        "args": {
+          "token_ptr": "@tok4"
+        }
+      }
+    ],
+    "observe": [
+      "stdout",
+      "stderr"
+    ]
   },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_char` from build-view. Iteration 1: synthesized NEW inputs {'stream_ptr': 'P1_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+  "proteum_tcase_index": 2,
+  "rationality": "The mutation inserts FALSE_AFTER_N_INTER(2) inside the error-path while loop of numeric_case, forcing the loop condition false after 2 iterations, so the mutant reads at most 2 characters from the stream where the original reads until check_delimiter returns true. Trigger 1 (real DFA path): get_token over contents 12abc} plus newline. The digits 12 accumulate in the constant state, then the letter a makes next_state return -2, so numeric_case runs with ch=a; check_delimiter(a) is false, so the error path is taken. The original loop reads b, c, then } (three iterations; the third Get returns the delimiter }) and yields ERROR token string 12abc, while the mutant stops after at most two reads and yields 12ab (or 12a); print_token prints different stdout. Trigger 2 (DFA-independent): numeric_case is called directly on a fresh stream holding xy} plus newline, with ch=z (non-delimiter), token_str=zabcdefgh, token_ind=1, mimicking the state right after the trigger character was appended. The original loop reads x, y, then } (Get on }) and ungets }, producing ERROR string zxy; the mutant reads at most x and y and ungets the last letter, producing zx (or z); print_token differs on stdout. The two following get_token calls also diverge because the pushed-back character differs (} versus a letter), so the type, string, and count of subsequently printed tokens differ. The scenario stops before the post-EOF token-repeat cycle, so every call terminates.",
   "validation": {
     "original_runner_exit_code": 0,
     "original_runner_ok": true,
@@ -238,189 +230,35 @@
     "exemuta_exec_ok": true
   },
   "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
+    "target_life": "Dead",
+    "target_killed": true,
     "collateral_kills": []
   },
   "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
+    "input": 3609,
+    "output": 73621,
+    "total": 77230,
+    "cached": 0,
+    "reasoning": 72896,
+    "source": "provider"
   },
   "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
+    "input": 0.000389772,
+    "output": 0.02576735,
+    "total": 0.026157122,
+    "source": "provider"
   },
-  "llm_name": "composer-mutation-directed-v1",
+  "llm_name": "z-ai/glm-5.3-flash",
   "runner_ok": true
 }
-
-{"mutant_id": 2011, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-{
-  "iteration": 2,
-  "start_time": "2026-10-20T04:36:23.059017776+01:00",
-  "end_time": "2026-10-20T04:36:32.203578191+01:00",
-  "function_under_testing": "get_char",
-  "test_case_number": 7,
-  "proteum_tcase_index": 7,
-  "csv_values": {
-    "stream_ptr": "P1_m1",
-    "expected_output": "65"
-  },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_char` from build-view. Iteration 2: synthesized NEW inputs {'stream_ptr': 'P1_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-  "validation": {
-    "original_runner_exit_code": 0,
-    "original_runner_ok": true,
-    "tcase_add_ok": true,
-    "exemuta_exec_ok": true
-  },
-  "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
-  },
-  "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
-  },
-  "llm_name": "composer-mutation-directed-v1",
-  "runner_ok": true
-}
-
-{"mutant_id": 2011, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-{
-  "iteration": 3,
-  "start_time": "2026-10-20T04:36:32.491513478+01:00",
-  "end_time": "2026-10-20T04:36:41.344881773+01:00",
-  "function_under_testing": "get_char",
-  "test_case_number": 8,
-  "proteum_tcase_index": 8,
-  "csv_values": {
-    "stream_ptr": "P1_m2",
-    "expected_output": "65"
-  },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_char` from build-view. Iteration 3: synthesized NEW inputs {'stream_ptr': 'P1_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-  "validation": {
-    "original_runner_exit_code": 0,
-    "original_runner_ok": true,
-    "tcase_add_ok": true,
-    "exemuta_exec_ok": true
-  },
-  "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
-  },
-  "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
-  },
-  "llm_name": "composer-mutation-directed-v1",
-  "runner_ok": true
-}
-
-{"mutant_id": 2011, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-{
-  "iteration": 4,
-  "start_time": "2026-10-20T04:36:41.628244326+01:00",
-  "end_time": "2026-10-20T04:36:50.370847239+01:00",
-  "function_under_testing": "get_char",
-  "test_case_number": 9,
-  "proteum_tcase_index": 9,
-  "csv_values": {
-    "stream_ptr": "P1_m3",
-    "expected_output": "65"
-  },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_char` from build-view. Iteration 4: synthesized NEW inputs {'stream_ptr': 'P1_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-  "validation": {
-    "original_runner_exit_code": 0,
-    "original_runner_ok": true,
-    "tcase_add_ok": true,
-    "exemuta_exec_ok": true
-  },
-  "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
-  },
-  "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
-  },
-  "llm_name": "composer-mutation-directed-v1",
-  "runner_ok": true
-}
-
-{"mutant_id": 2011, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-{
-  "iteration": 5,
-  "start_time": "2026-10-20T04:36:50.662820523+01:00",
-  "end_time": "2026-10-20T04:36:59.799101515+01:00",
-  "function_under_testing": "get_char",
-  "test_case_number": 10,
-  "proteum_tcase_index": 10,
-  "csv_values": {
-    "stream_ptr": "P1_m15",
-    "expected_output": "65"
-  },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_char` from build-view. Iteration 5: synthesized NEW inputs {'stream_ptr': 'P1_m15'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-  "validation": {
-    "original_runner_exit_code": 0,
-    "original_runner_ok": true,
-    "tcase_add_ok": true,
-    "exemuta_exec_ok": true
-  },
-  "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
-  },
-  "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
-  },
-  "llm_name": "composer-mutation-directed-v1",
-  "runner_ok": true
-}
-
-{"mutant_id": 2011, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-[u-SMTC] marked EQUIVALENT mutant 2011
-[u-SMTC] target=2931 remaining=4
+2026-11-16T02:48:03.325908498+00:00
+{"mutant_number": 2011, "status": "KILLED", "generation_ms": 630539.81, "execution_ms": 1643.735, "duration_ms": 632183.545, "number_of_iterations": 1}
+{"path": "/home/auri/insync/Documents/LaTeX/unpublished/mtd-cunit/programs-v1/print_tokens/mutants/u-SMTC.txt", "removed": [2011], "missing": [], "remaining": 4}
+{"mutant_id": 2011, "finalized": true, "removed": [2011], "equivalent": false, "equivalent_mark": null}
+2026-11-16T02:48:03.327629127+00:00 [u-SMTC] KILLED mutant 2011 with model z-ai/glm-5.3-flash collateral=0
+2026-11-16T02:48:03.329552141+00:00 [u-SMTC] target=2931 remaining=4
+2026-11-16T02:48:03.431891264+00:00 [u-SMTC] inspect begin mutant=2931
+2026-11-16T02:48:03.437205137+00:00
 {
   "inspection": {
     "mutant_id": 2931,
@@ -429,19 +267,143 @@
     "operator": "u-SMTC"
   }
 }
-{"invented": true, "mutant_id": 2931, "n_candidates": 5}
+2026-11-16T02:48:03.438920381+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-16T02:51:20.007391399+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 196555.92622305267}
+2026-11-16T02:51:20.194034263+00:00 capture begin u-SMTC-m2931-a1
+2026-11-16T02:51:20.215647704+00:00 capture end u-SMTC-m2931-a1 exit=0 20ms
+2026-11-16T02:51:20.219474727+00:00 tcase-add begin u-SMTC-m2931-a1
+2026-11-16T02:51:20.280445533+00:00 tcase-add end u-SMTC-m2931-a1 exit=0 59ms
+2026-11-16T02:51:20.283424128+00:00 exemuta begin mutant=2931
+2026-11-16T02:51:20.621890499+00:00 exemuta end mutant=2931 exit=0 337ms
+2026-11-16T02:51:20.753173746+00:00
 {
   "iteration": 1,
-  "start_time": "2026-10-20T04:37:00.584621286+01:00",
-  "end_time": "2026-10-20T04:37:06.623653775+01:00",
+  "start_time": "2026-11-16T02:51:20.086709195+00:00",
+  "end_time": "2026-11-16T02:51:20.624849677+00:00",
+  "generation_ms": 196555.92622305267,
+  "execution_ms": 336.8124180706218,
   "function_under_testing": "skip",
-  "test_case_number": 1,
-  "proteum_tcase_index": 11,
-  "csv_values": {
-    "stream_ptr": "abc\\n_m4",
-    "expected_output": "0"
+  "scenario_id": "u-SMTC-m2931-a1",
+  "scenario": {
+    "id": "u-SMTC-m2931-a1",
+    "steps": [
+      {
+        "call": "open_character_stream",
+        "args": {
+          "FILENAME": "{abcdef}\nq\n"
+        },
+        "bind": "cs"
+      },
+      {
+        "call": "skip",
+        "args": {
+          "stream_ptr": "@cs"
+        }
+      },
+      {
+        "call": "get_char",
+        "args": {
+          "stream_ptr": "@cs"
+        }
+      },
+      {
+        "call": "get_char",
+        "args": {
+          "stream_ptr": "@cs"
+        }
+      },
+      {
+        "call": "get_char",
+        "args": {
+          "stream_ptr": "@cs"
+        }
+      },
+      {
+        "call": "get_char",
+        "args": {
+          "stream_ptr": "@cs"
+        }
+      },
+      {
+        "call": "get_char",
+        "args": {
+          "stream_ptr": "@cs"
+        }
+      },
+      {
+        "call": "get_char",
+        "args": {
+          "stream_ptr": "@cs"
+        }
+      },
+      {
+        "call": "open_token_stream",
+        "args": {
+          "FILENAME": "{ab}q\nz\n"
+        },
+        "bind": "ts"
+      },
+      {
+        "call": "get_token",
+        "args": {
+          "tstream_ptr": "@ts"
+        },
+        "bind": "t1"
+      },
+      {
+        "call": "print_token",
+        "args": {
+          "token_ptr": "@t1"
+        }
+      },
+      {
+        "call": "get_token",
+        "args": {
+          "tstream_ptr": "@ts"
+        },
+        "bind": "t2"
+      },
+      {
+        "call": "print_token",
+        "args": {
+          "token_ptr": "@t2"
+        }
+      },
+      {
+        "call": "get_token",
+        "args": {
+          "tstream_ptr": "@ts"
+        },
+        "bind": "t3"
+      },
+      {
+        "call": "print_token",
+        "args": {
+          "token_ptr": "@t3"
+        }
+      },
+      {
+        "call": "get_token",
+        "args": {
+          "tstream_ptr": "@ts"
+        },
+        "bind": "t4"
+      },
+      {
+        "call": "print_token",
+        "args": {
+          "token_ptr": "@t4"
+        }
+      }
+    ],
+    "observe": [
+      "return",
+      "stdout",
+      "stderr"
+    ]
   },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `skip` from build-view. Iteration 1: synthesized NEW inputs {'stream_ptr': 'abc\\\\n_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+  "proteum_tcase_index": 3,
+  "rationality": "skip is reached via get_token's COMMENT case (state 30, entered on '{') and normally consumes characters until '\\n' or end-of-stream, ungetting only an EOF. The mutant's inserted FALSE_AFTER_N_INTER(2) caps that loop at two iterations, so skip under-consumes and leaves the rest of the comment line to be scanned. Steps 1-2 call skip directly on a stream holding '{abcdef}' then 'q': the original eats '{abcdef}\\n' so the next get_char returns 'q' (then '\\n', EOF), while the mutant stops after '{' and 'a', so the following get_chars return 'b','c','d','e','f','}' - the return channel differs from the very first get_char, and the '}' character is gotten. Steps 9-17 run the real scanner over '{ab}q' then 'z': the original skips the whole comment line and prints only the identifier 'z' before EOTSTREAM, whereas the mutant, having eaten only 'ab', reaches the leftover '}' and emits an extra '}' token (ERROR or special), then identifier 'q' and identifier '\\nz' before EOTSTREAM - the stdout streams clearly differ.",
   "validation": {
     "original_runner_exit_code": 0,
     "original_runner_ok": true,
@@ -454,34 +416,74 @@
     "collateral_kills": []
   },
   "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
+    "input": 3474,
+    "output": 44314,
+    "total": 47788,
+    "cached": 0,
+    "reasoning": 43682,
+    "source": "provider"
   },
   "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
+    "input": 0.000390825,
+    "output": 0.01661775,
+    "total": 0.017008575,
+    "source": "provider"
   },
-  "llm_name": "composer-mutation-directed-v1",
+  "llm_name": "z-ai/glm-5.3-flash",
   "runner_ok": true
 }
-
-{"mutant_id": 2931, "finalized": false, "target_killed": false, "collateral_kills": []}
-
+2026-11-16T02:51:20.754963879+00:00 rollback begin mutant=2931 scenario=u-SMTC-m2931-a1
+2026-11-16T02:51:20.757871767+00:00 tcase-delete begin index=3
+2026-11-16T02:51:20.781662077+00:00 tcase-delete end index=3 exit=0
+2026-11-16T02:51:20.783308823+00:00 rollback exemuta begin mutant=2931
+2026-11-16T02:51:20.807243715+00:00 rollback exemuta end mutant=2931 exit=0
+2026-11-16T02:51:20.810556171+00:00 {"rollback": {"scenario_id": "u-SMTC-m2931-a1", "testset_removed": ["testset.txt", "testset_u-SMTC.txt"], "files_removed": ["scenarios/u-SMTC-m2931-a1.scenario.json", "scenarios/u-SMTC-m2931-a1.steps", "golden/u-SMTC-m2931-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 3, "exemuta_exec_ok": true, "mutant_id": 2931, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-16T02:51:20.812060544+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-16T02:51:47.329499411+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 26499.00925194379}
+2026-11-16T02:51:47.516072318+00:00 capture begin u-SMTC-m2931-a2
+2026-11-16T02:51:47.534975497+00:00 capture end u-SMTC-m2931-a2 exit=0 17ms
+2026-11-16T02:51:47.538759733+00:00 tcase-add begin u-SMTC-m2931-a2
+2026-11-16T02:51:47.596844345+00:00 tcase-add end u-SMTC-m2931-a2 exit=0 56ms
+2026-11-16T02:51:47.600282668+00:00 exemuta begin mutant=2931
+2026-11-16T02:51:47.940849486+00:00 exemuta end mutant=2931 exit=0 338ms
+2026-11-16T02:51:48.077500347+00:00
 {
   "iteration": 2,
-  "start_time": "2026-10-20T04:37:06.937604026+01:00",
-  "end_time": "2026-10-20T04:37:13.034749839+01:00",
+  "start_time": "2026-11-16T02:51:47.413959785+00:00",
+  "end_time": "2026-11-16T02:51:47.944290325+00:00",
+  "generation_ms": 26499.00925194379,
+  "execution_ms": 338.47453293856233,
   "function_under_testing": "skip",
-  "test_case_number": 2,
-  "proteum_tcase_index": 12,
-  "csv_values": {
-    "stream_ptr": "abc\\n_m1",
-    "expected_output": "0"
+  "scenario_id": "u-SMTC-m2931-a2",
+  "scenario": {
+    "id": "u-SMTC-m2931-a2",
+    "steps": [
+      {
+        "call": "open_character_stream",
+        "args": {
+          "FILENAME": "abc"
+        },
+        "bind": "cs"
+      },
+      {
+        "call": "skip",
+        "args": {
+          "stream_ptr": "@cs"
+        }
+      },
+      {
+        "call": "get_char",
+        "args": {
+          "stream_ptr": "@cs"
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
   },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `skip` from build-view. Iteration 2: synthesized NEW inputs {'stream_ptr': 'abc\\\\n_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+  "proteum_tcase_index": 3,
+  "rationality": "Without a newline, skip must reach EOF and unget it; the following get_char checks whether that EOF handling differs.",
   "validation": {
     "original_runner_exit_code": 0,
     "original_runner_ok": true,
@@ -494,144 +496,33 @@
     "collateral_kills": []
   },
   "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
+    "input": 3904,
+    "output": 2370,
+    "total": 6274,
+    "cached": 0,
+    "reasoning": 2281,
+    "source": "provider"
   },
   "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
+    "input": 0.000487925,
+    "output": 0.001185,
+    "total": 0.001672925,
+    "source": "provider"
   },
-  "llm_name": "composer-mutation-directed-v1",
+  "llm_name": "openai/gpt-6-luna",
   "runner_ok": true
 }
-
-{"mutant_id": 2931, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-{
-  "iteration": 3,
-  "start_time": "2026-10-20T04:37:13.327447399+01:00",
-  "end_time": "2026-10-20T04:37:19.370449103+01:00",
-  "function_under_testing": "skip",
-  "test_case_number": 3,
-  "proteum_tcase_index": 13,
-  "csv_values": {
-    "stream_ptr": "abc\\n_m2",
-    "expected_output": "0"
-  },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `skip` from build-view. Iteration 3: synthesized NEW inputs {'stream_ptr': 'abc\\\\n_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-  "validation": {
-    "original_runner_exit_code": 0,
-    "original_runner_ok": true,
-    "tcase_add_ok": true,
-    "exemuta_exec_ok": true
-  },
-  "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
-  },
-  "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
-  },
-  "llm_name": "composer-mutation-directed-v1",
-  "runner_ok": true
-}
-
-{"mutant_id": 2931, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-{
-  "iteration": 4,
-  "start_time": "2026-10-20T04:37:19.652265309+01:00",
-  "end_time": "2026-10-20T04:37:25.789932044+01:00",
-  "function_under_testing": "skip",
-  "test_case_number": 4,
-  "proteum_tcase_index": 14,
-  "csv_values": {
-    "stream_ptr": "abc\\n_m3",
-    "expected_output": "0"
-  },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `skip` from build-view. Iteration 4: synthesized NEW inputs {'stream_ptr': 'abc\\\\n_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-  "validation": {
-    "original_runner_exit_code": 0,
-    "original_runner_ok": true,
-    "tcase_add_ok": true,
-    "exemuta_exec_ok": true
-  },
-  "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
-  },
-  "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
-  },
-  "llm_name": "composer-mutation-directed-v1",
-  "runner_ok": true
-}
-
-{"mutant_id": 2931, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-{
-  "iteration": 5,
-  "start_time": "2026-10-20T04:37:26.097689318+01:00",
-  "end_time": "2026-10-20T04:37:32.345732082+01:00",
-  "function_under_testing": "skip",
-  "test_case_number": 5,
-  "proteum_tcase_index": 15,
-  "csv_values": {
-    "stream_ptr": "abc\\n_m15",
-    "expected_output": "0"
-  },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `skip` from build-view. Iteration 5: synthesized NEW inputs {'stream_ptr': 'abc\\\\n_m15'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-  "validation": {
-    "original_runner_exit_code": 0,
-    "original_runner_ok": true,
-    "tcase_add_ok": true,
-    "exemuta_exec_ok": true
-  },
-  "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
-  },
-  "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
-  },
-  "llm_name": "composer-mutation-directed-v1",
-  "runner_ok": true
-}
-
-{"mutant_id": 2931, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-[u-SMTC] marked EQUIVALENT mutant 2931
-[u-SMTC] target=4228 remaining=3
+2026-11-16T02:51:48.079553242+00:00 rollback begin mutant=2931 scenario=u-SMTC-m2931-a2
+2026-11-16T02:51:48.082001977+00:00 tcase-delete begin index=3
+2026-11-16T02:51:48.106977277+00:00 tcase-delete end index=3 exit=0
+2026-11-16T02:51:48.108928593+00:00 rollback exemuta begin mutant=2931
+2026-11-16T02:51:48.134404525+00:00 rollback exemuta end mutant=2931 exit=0
+2026-11-16T02:51:48.137989090+00:00 {"rollback": {"scenario_id": "u-SMTC-m2931-a2", "testset_removed": ["testset.txt", "testset_u-SMTC.txt"], "files_removed": ["scenarios/u-SMTC-m2931-a2.scenario.json", "scenarios/u-SMTC-m2931-a2.steps", "golden/u-SMTC-m2931-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 3, "exemuta_exec_ok": true, "mutant_id": 2931, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-16T02:51:48.139806597+00:00 {"equivalence": true, "mutant": 2931, "model": "openai/gpt-6-luna"}
+2026-11-16T02:52:00.624987851+00:00 [u-SMTC] marked EQUIVALENT mutant 2931
+2026-11-16T02:52:00.626974507+00:00 [u-SMTC] target=4228 remaining=3
+2026-11-16T02:52:00.734031155+00:00 [u-SMTC] inspect begin mutant=4228
+2026-11-16T02:52:00.740156739+00:00
 {
   "inspection": {
     "mutant_id": 4228,
@@ -640,61 +531,42 @@
     "operator": "u-SMTC"
   }
 }
-{"invented": true, "mutant_id": 4228, "n_candidates": 5}
-{
-  "iteration": 1,
-  "start_time": "2026-10-20T04:37:33.086175976+01:00",
-  "end_time": "2026-10-20T04:37:36.391242326+01:00",
-  "function_under_testing": "get_actual_token",
-  "test_case_number": 1,
-  "proteum_tcase_index": 16,
-  "csv_values": {
-    "token_str": "abc_m4",
-    "token_ind": "-2",
-    "expected_output": "0"
-  },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_actual_token` from build-view. Iteration 1: synthesized NEW inputs {'token_str': 'abc_m4', 'token_ind': '-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-  "validation": {
-    "original_runner_exit_code": 0,
-    "original_runner_ok": true,
-    "tcase_add_ok": true,
-    "exemuta_exec_ok": true
-  },
-  "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
-  },
-  "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
-  },
-  "llm_name": "composer-mutation-directed-v1",
-  "runner_ok": true
-}
-
-{"mutant_id": 4228, "finalized": false, "target_killed": false, "collateral_kills": []}
-
+2026-11-16T02:52:00.741839634+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-16T03:01:49.639747931+00:00 error: [u-SMTC] LLM propose failed for mutant 4228 (model=z-ai/glm-5.3-flash): LLM response missing message.content
+2026-11-16T03:01:49.641803476+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-16T03:02:14.146341453+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 24489.9919629097}
+2026-11-16T03:02:14.331509411+00:00 capture begin u-SMTC-m4228-a2
+2026-11-16T03:02:14.350078843+00:00 capture end u-SMTC-m4228-a2 exit=0 17ms
+2026-11-16T03:02:14.353691062+00:00 tcase-add begin u-SMTC-m4228-a2
+2026-11-16T03:02:14.411263347+00:00 tcase-add end u-SMTC-m4228-a2 exit=0 56ms
+2026-11-16T03:02:14.414580648+00:00 exemuta begin mutant=4228
+2026-11-16T03:02:14.752652002+00:00 exemuta end mutant=4228 exit=0 336ms
+2026-11-16T03:02:14.884489685+00:00
 {
   "iteration": 2,
-  "start_time": "2026-10-20T04:37:36.674972135+01:00",
-  "end_time": "2026-10-20T04:37:39.920922426+01:00",
+  "start_time": "2026-11-16T03:02:14.231037790+00:00",
+  "end_time": "2026-11-16T03:02:14.756308963+00:00",
+  "generation_ms": 24489.9919629097,
+  "execution_ms": 336.1222769599408,
   "function_under_testing": "get_actual_token",
-  "test_case_number": 2,
-  "proteum_tcase_index": 17,
-  "csv_values": {
-    "token_str": "abc_m1",
-    "token_ind": "-1",
-    "expected_output": "0"
+  "scenario_id": "u-SMTC-m4228-a2",
+  "scenario": {
+    "id": "u-SMTC-m4228-a2",
+    "steps": [
+      {
+        "call": "get_actual_token",
+        "args": {
+          "token_str": "  abc   ",
+          "token_ind": 8
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
   },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_actual_token` from build-view. Iteration 2: synthesized NEW inputs {'token_str': 'abc_m1', 'token_ind': '-1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+  "proteum_tcase_index": 3,
+  "rationality": "The token has leading whitespace and three trailing spaces, exercising repeated trimming in get_actual_token; this can expose the mutant's altered loop behavior.",
   "validation": {
     "original_runner_exit_code": 0,
     "original_runner_ok": true,
@@ -707,147 +579,33 @@
     "collateral_kills": []
   },
   "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
+    "input": 3619,
+    "output": 2139,
+    "total": 5758,
+    "cached": 0,
+    "reasoning": 2070,
+    "source": "provider"
   },
   "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
+    "input": 0.0004523,
+    "output": 0.0010695,
+    "total": 0.0015218,
+    "source": "provider"
   },
-  "llm_name": "composer-mutation-directed-v1",
+  "llm_name": "openai/gpt-6-luna",
   "runner_ok": true
 }
-
-{"mutant_id": 4228, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-{
-  "iteration": 3,
-  "start_time": "2026-10-20T04:37:40.201730759+01:00",
-  "end_time": "2026-10-20T04:37:43.588285320+01:00",
-  "function_under_testing": "get_actual_token",
-  "test_case_number": 3,
-  "proteum_tcase_index": 18,
-  "csv_values": {
-    "token_str": "abc_m2",
-    "token_ind": "10",
-    "expected_output": "0"
-  },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_actual_token` from build-view. Iteration 3: synthesized NEW inputs {'token_str': 'abc_m2', 'token_ind': '10'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-  "validation": {
-    "original_runner_exit_code": 0,
-    "original_runner_ok": true,
-    "tcase_add_ok": true,
-    "exemuta_exec_ok": true
-  },
-  "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
-  },
-  "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
-  },
-  "llm_name": "composer-mutation-directed-v1",
-  "runner_ok": true
-}
-
-{"mutant_id": 4228, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-{
-  "iteration": 4,
-  "start_time": "2026-10-20T04:37:43.891642853+01:00",
-  "end_time": "2026-10-20T04:37:47.186407595+01:00",
-  "function_under_testing": "get_actual_token",
-  "test_case_number": 4,
-  "proteum_tcase_index": 19,
-  "csv_values": {
-    "token_str": "abc_m3",
-    "token_ind": "1",
-    "expected_output": "0"
-  },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_actual_token` from build-view. Iteration 4: synthesized NEW inputs {'token_str': 'abc_m3', 'token_ind': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-  "validation": {
-    "original_runner_exit_code": 0,
-    "original_runner_ok": true,
-    "tcase_add_ok": true,
-    "exemuta_exec_ok": true
-  },
-  "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
-  },
-  "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
-  },
-  "llm_name": "composer-mutation-directed-v1",
-  "runner_ok": true
-}
-
-{"mutant_id": 4228, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-{
-  "iteration": 5,
-  "start_time": "2026-10-20T04:37:47.469846399+01:00",
-  "end_time": "2026-10-20T04:37:50.988144185+01:00",
-  "function_under_testing": "get_actual_token",
-  "test_case_number": 5,
-  "proteum_tcase_index": 20,
-  "csv_values": {
-    "token_str": "abc_m4",
-    "token_ind": "2",
-    "expected_output": "0"
-  },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_actual_token` from build-view. Iteration 5: synthesized NEW inputs {'token_str': 'abc_m4', 'token_ind': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-  "validation": {
-    "original_runner_exit_code": 0,
-    "original_runner_ok": true,
-    "tcase_add_ok": true,
-    "exemuta_exec_ok": true
-  },
-  "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
-  },
-  "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
-  },
-  "llm_name": "composer-mutation-directed-v1",
-  "runner_ok": true
-}
-
-{"mutant_id": 4228, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-[u-SMTC] marked EQUIVALENT mutant 4228
-[u-SMTC] target=4229 remaining=2
+2026-11-16T03:02:14.886271756+00:00 rollback begin mutant=4228 scenario=u-SMTC-m4228-a2
+2026-11-16T03:02:14.888726681+00:00 tcase-delete begin index=3
+2026-11-16T03:02:14.912790051+00:00 tcase-delete end index=3 exit=0
+2026-11-16T03:02:14.914344267+00:00 rollback exemuta begin mutant=4228
+2026-11-16T03:02:14.939002358+00:00 rollback exemuta end mutant=4228 exit=0
+2026-11-16T03:02:14.942579640+00:00 {"rollback": {"scenario_id": "u-SMTC-m4228-a2", "testset_removed": ["testset.txt", "testset_u-SMTC.txt"], "files_removed": ["scenarios/u-SMTC-m4228-a2.scenario.json", "scenarios/u-SMTC-m4228-a2.steps", "golden/u-SMTC-m4228-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 3, "exemuta_exec_ok": true, "mutant_id": 4228, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-16T03:02:14.944616472+00:00 {"equivalence": true, "mutant": 4228, "model": "openai/gpt-6-luna"}
+2026-11-16T03:02:25.785743490+00:00 [u-SMTC] marked EQUIVALENT mutant 4228
+2026-11-16T03:02:25.787596853+00:00 [u-SMTC] target=4229 remaining=2
+2026-11-16T03:02:25.894102171+00:00 [u-SMTC] inspect begin mutant=4229
+2026-11-16T03:02:25.899820338+00:00
 {
   "inspection": {
     "mutant_id": 4229,
@@ -856,61 +614,57 @@
     "operator": "u-SMTC"
   }
 }
-{"invented": true, "mutant_id": 4229, "n_candidates": 5}
-{
-  "iteration": 1,
-  "start_time": "2026-10-20T04:37:51.696677041+01:00",
-  "end_time": "2026-10-20T04:37:55.095271275+01:00",
-  "function_under_testing": "get_actual_token",
-  "test_case_number": 6,
-  "proteum_tcase_index": 21,
-  "csv_values": {
-    "token_str": "abc_m4",
-    "token_ind": "-2",
-    "expected_output": "0"
-  },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_actual_token` from build-view. Iteration 1: synthesized NEW inputs {'token_str': 'abc_m4', 'token_ind': '-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-  "validation": {
-    "original_runner_exit_code": 0,
-    "original_runner_ok": true,
-    "tcase_add_ok": true,
-    "exemuta_exec_ok": true
-  },
-  "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
-  },
-  "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
-  },
-  "llm_name": "composer-mutation-directed-v1",
-  "runner_ok": true
-}
-
-{"mutant_id": 4229, "finalized": false, "target_killed": false, "collateral_kills": []}
-
+2026-11-16T03:02:25.901383308+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-16T03:14:15.221264154+00:00 error: [u-SMTC] LLM propose failed for mutant 4229 (model=z-ai/glm-5.3-flash): LLM response missing message.content
+2026-11-16T03:14:15.223077193+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-16T03:14:44.439983681+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 29202.55812490359}
+2026-11-16T03:14:44.629185898+00:00 capture begin u-SMTC-m4229-a2
+2026-11-16T03:14:44.682862544+00:00 capture end u-SMTC-m4229-a2 exit=0 52ms
+2026-11-16T03:14:44.687154163+00:00 tcase-add begin u-SMTC-m4229-a2
+2026-11-16T03:14:44.749292440+00:00 tcase-add end u-SMTC-m4229-a2 exit=0 60ms
+2026-11-16T03:14:44.752682340+00:00 exemuta begin mutant=4229
+2026-11-16T03:14:45.102592059+00:00 exemuta end mutant=4229 exit=0 348ms
+2026-11-16T03:14:45.106285867+00:00 collateral begin 4230-4230
+2026-11-16T03:14:45.456284139+00:00 collateral end 4230-4230 exit=0 348ms
+2026-11-16T03:14:45.590040532+00:00
 {
   "iteration": 2,
-  "start_time": "2026-10-20T04:37:55.385484695+01:00",
-  "end_time": "2026-10-20T04:37:58.794212264+01:00",
+  "start_time": "2026-11-16T03:14:44.524395390+00:00",
+  "end_time": "2026-11-16T03:14:45.460215883+00:00",
+  "generation_ms": 29202.55812490359,
+  "execution_ms": 695.6771140685305,
   "function_under_testing": "get_actual_token",
-  "test_case_number": 7,
-  "proteum_tcase_index": 22,
-  "csv_values": {
-    "token_str": "abc_m1",
-    "token_ind": "-1",
-    "expected_output": "0"
+  "scenario_id": "u-SMTC-m4229-a2",
+  "scenario": {
+    "id": "u-SMTC-m4229-a2",
+    "steps": [
+      {
+        "call": "open_token_stream",
+        "args": {
+          "FILENAME": "   abc "
+        },
+        "bind": "stream"
+      },
+      {
+        "call": "get_token",
+        "args": {
+          "tstream_ptr": "@stream"
+        },
+        "bind": "token"
+      },
+      {
+        "call": "print_token",
+        "args": {
+          "token_ptr": "@token"
+        }
+      }
+    ],
+    "observe": [
+      "stdout"
+    ]
   },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_actual_token` from build-view. Iteration 2: synthesized NEW inputs {'token_str': 'abc_m1', 'token_ind': '-1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+  "proteum_tcase_index": 3,
+  "rationality": "Leading spaces make get_actual_token scan past multiple whitespace characters before the identifier. The mutant\u2019s altered scan can then produce a different token string, which print_token exposes on stdout.",
   "validation": {
     "original_runner_exit_code": 0,
     "original_runner_ok": true,
@@ -918,365 +672,34 @@
     "exemuta_exec_ok": true
   },
   "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
-    "collateral_kills": []
+    "target_life": "Dead",
+    "target_killed": true,
+    "collateral_kills": [
+      4230
+    ]
   },
   "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
+    "input": 3619,
+    "output": 2676,
+    "total": 6295,
+    "cached": 0,
+    "reasoning": 2569,
+    "source": "provider"
   },
   "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
+    "input": 0.0004523,
+    "output": 0.001338,
+    "total": 0.0017903,
+    "source": "provider"
   },
-  "llm_name": "composer-mutation-directed-v1",
+  "llm_name": "openai/gpt-6-luna",
   "runner_ok": true
 }
-
-{"mutant_id": 4229, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-{
-  "iteration": 3,
-  "start_time": "2026-10-20T04:37:59.103062065+01:00",
-  "end_time": "2026-10-20T04:38:02.785764180+01:00",
-  "function_under_testing": "get_actual_token",
-  "test_case_number": 8,
-  "proteum_tcase_index": 23,
-  "csv_values": {
-    "token_str": "abc_m2",
-    "token_ind": "10",
-    "expected_output": "0"
-  },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_actual_token` from build-view. Iteration 3: synthesized NEW inputs {'token_str': 'abc_m2', 'token_ind': '10'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-  "validation": {
-    "original_runner_exit_code": 0,
-    "original_runner_ok": true,
-    "tcase_add_ok": true,
-    "exemuta_exec_ok": true
-  },
-  "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
-  },
-  "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
-  },
-  "llm_name": "composer-mutation-directed-v1",
-  "runner_ok": true
-}
-
-{"mutant_id": 4229, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-{
-  "iteration": 4,
-  "start_time": "2026-10-20T04:38:03.123322586+01:00",
-  "end_time": "2026-10-20T04:38:07.172625914+01:00",
-  "function_under_testing": "get_actual_token",
-  "test_case_number": 9,
-  "proteum_tcase_index": 24,
-  "csv_values": {
-    "token_str": "abc_m3",
-    "token_ind": "1",
-    "expected_output": "0"
-  },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_actual_token` from build-view. Iteration 4: synthesized NEW inputs {'token_str': 'abc_m3', 'token_ind': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-  "validation": {
-    "original_runner_exit_code": 0,
-    "original_runner_ok": true,
-    "tcase_add_ok": true,
-    "exemuta_exec_ok": true
-  },
-  "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
-  },
-  "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
-  },
-  "llm_name": "composer-mutation-directed-v1",
-  "runner_ok": true
-}
-
-{"mutant_id": 4229, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-{
-  "iteration": 5,
-  "start_time": "2026-10-20T04:38:07.460912004+01:00",
-  "end_time": "2026-10-20T04:38:10.806035440+01:00",
-  "function_under_testing": "get_actual_token",
-  "test_case_number": 10,
-  "proteum_tcase_index": 25,
-  "csv_values": {
-    "token_str": "abc_m4",
-    "token_ind": "2",
-    "expected_output": "0"
-  },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_actual_token` from build-view. Iteration 5: synthesized NEW inputs {'token_str': 'abc_m4', 'token_ind': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-  "validation": {
-    "original_runner_exit_code": 0,
-    "original_runner_ok": true,
-    "tcase_add_ok": true,
-    "exemuta_exec_ok": true
-  },
-  "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
-  },
-  "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
-  },
-  "llm_name": "composer-mutation-directed-v1",
-  "runner_ok": true
-}
-
-{"mutant_id": 4229, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-[u-SMTC] marked EQUIVALENT mutant 4229
-[u-SMTC] target=4230 remaining=1
-{
-  "inspection": {
-    "mutant_id": 4230,
-    "detected_function": "get_actual_token",
-    "get_on": "}",
-    "operator": "u-SMTC"
-  }
-}
-{"invented": true, "mutant_id": 4230, "n_candidates": 5}
-{
-  "iteration": 1,
-  "start_time": "2026-10-20T04:38:11.491219519+01:00",
-  "end_time": "2026-10-20T04:38:15.205145126+01:00",
-  "function_under_testing": "get_actual_token",
-  "test_case_number": 11,
-  "proteum_tcase_index": 26,
-  "csv_values": {
-    "token_str": "abc_m4",
-    "token_ind": "-2",
-    "expected_output": "0"
-  },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_actual_token` from build-view. Iteration 1: synthesized NEW inputs {'token_str': 'abc_m4', 'token_ind': '-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-  "validation": {
-    "original_runner_exit_code": 0,
-    "original_runner_ok": true,
-    "tcase_add_ok": true,
-    "exemuta_exec_ok": true
-  },
-  "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
-  },
-  "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
-  },
-  "llm_name": "composer-mutation-directed-v1",
-  "runner_ok": true
-}
-
-{"mutant_id": 4230, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-{
-  "iteration": 2,
-  "start_time": "2026-10-20T04:38:15.524392909+01:00",
-  "end_time": "2026-10-20T04:38:19.017138436+01:00",
-  "function_under_testing": "get_actual_token",
-  "test_case_number": 12,
-  "proteum_tcase_index": 27,
-  "csv_values": {
-    "token_str": "abc_m1",
-    "token_ind": "-1",
-    "expected_output": "0"
-  },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_actual_token` from build-view. Iteration 2: synthesized NEW inputs {'token_str': 'abc_m1', 'token_ind': '-1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-  "validation": {
-    "original_runner_exit_code": 0,
-    "original_runner_ok": true,
-    "tcase_add_ok": true,
-    "exemuta_exec_ok": true
-  },
-  "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
-  },
-  "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
-  },
-  "llm_name": "composer-mutation-directed-v1",
-  "runner_ok": true
-}
-
-{"mutant_id": 4230, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-{
-  "iteration": 3,
-  "start_time": "2026-10-20T04:38:19.298019733+01:00",
-  "end_time": "2026-10-20T04:38:22.638450824+01:00",
-  "function_under_testing": "get_actual_token",
-  "test_case_number": 13,
-  "proteum_tcase_index": 28,
-  "csv_values": {
-    "token_str": "abc_m2",
-    "token_ind": "10",
-    "expected_output": "0"
-  },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_actual_token` from build-view. Iteration 3: synthesized NEW inputs {'token_str': 'abc_m2', 'token_ind': '10'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-  "validation": {
-    "original_runner_exit_code": 0,
-    "original_runner_ok": true,
-    "tcase_add_ok": true,
-    "exemuta_exec_ok": true
-  },
-  "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
-  },
-  "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
-  },
-  "llm_name": "composer-mutation-directed-v1",
-  "runner_ok": true
-}
-
-{"mutant_id": 4230, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-{
-  "iteration": 4,
-  "start_time": "2026-10-20T04:38:22.929173212+01:00",
-  "end_time": "2026-10-20T04:38:26.533832166+01:00",
-  "function_under_testing": "get_actual_token",
-  "test_case_number": 14,
-  "proteum_tcase_index": 29,
-  "csv_values": {
-    "token_str": "abc_m3",
-    "token_ind": "1",
-    "expected_output": "0"
-  },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_actual_token` from build-view. Iteration 4: synthesized NEW inputs {'token_str': 'abc_m3', 'token_ind': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-  "validation": {
-    "original_runner_exit_code": 0,
-    "original_runner_ok": true,
-    "tcase_add_ok": true,
-    "exemuta_exec_ok": true
-  },
-  "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
-  },
-  "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
-  },
-  "llm_name": "composer-mutation-directed-v1",
-  "runner_ok": true
-}
-
-{"mutant_id": 4230, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-{
-  "iteration": 5,
-  "start_time": "2026-10-20T04:38:26.813478658+01:00",
-  "end_time": "2026-10-20T04:38:30.112458739+01:00",
-  "function_under_testing": "get_actual_token",
-  "test_case_number": 15,
-  "proteum_tcase_index": 30,
-  "csv_values": {
-    "token_str": "abc_m4",
-    "token_ind": "2",
-    "expected_output": "0"
-  },
-  "rationality": "Mutation-directed invent for Get on: `}`. Chose function `get_actual_token` from build-view. Iteration 5: synthesized NEW inputs {'token_str': 'abc_m4', 'token_ind': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-  "validation": {
-    "original_runner_exit_code": 0,
-    "original_runner_ok": true,
-    "tcase_add_ok": true,
-    "exemuta_exec_ok": true
-  },
-  "outcome": {
-    "target_life": "Alive",
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
-  },
-  "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
-  },
-  "llm_name": "composer-mutation-directed-v1",
-  "runner_ok": true
-}
-
-{"mutant_id": 4230, "finalized": false, "target_killed": false, "collateral_kills": []}
-
-[u-SMTC] marked EQUIVALENT mutant 4230
-{"operator": "u-SMTC", "processed_targets": 6, "remaining_alive": 0, "status_json": "/home/auri/insync/Documentos/LaTeX/unpublished/mtd-cunit/programs-v1/print_tokens/mutants/u-SMTC_execution_status.json"}
+2026-11-16T03:14:46.042770646+00:00
+{"mutant_number": 4229, "status": "KILLED", "generation_ms": 738509.509, "execution_ms": 695.677, "duration_ms": 739205.186, "number_of_iterations": 1}
+{"mutant_number": 4230, "initial_time": "2026-11-16T03:14:45.851932022+00:00"}
+{"mutant_number": 4230, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
+{"path": "/home/auri/insync/Documents/LaTeX/unpublished/mtd-cunit/programs-v1/print_tokens/mutants/u-SMTC.txt", "removed": [4229, 4230], "missing": [], "remaining": 0}
+{"mutant_id": 4229, "finalized": true, "removed": [4229, 4230], "equivalent": false, "equivalent_mark": null}
+2026-11-16T03:14:46.044534521+00:00 [u-SMTC] KILLED mutant 4229 with model openai/gpt-6-luna collateral=1
+2026-11-16T03:14:46.046521454+00:00 {"operator": "u-SMTC", "processed_targets": 5, "remaining_alive": 0, "llm_gen_models": ["z-ai/glm-5.3-flash", "openai/gpt-6-luna"], "status_json": "/home/auri/insync/Documents/LaTeX/unpublished/mtd-cunit/programs-v1/print_tokens/mutants/u-SMTC_execution_status.json"}

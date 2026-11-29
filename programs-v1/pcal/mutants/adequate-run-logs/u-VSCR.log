@@ -1,4 +1,6 @@
-[u-VSCR] target=252 remaining=27
+2026-11-15T18:03:45.114600500+00:00 [u-VSCR] target=252 remaining=27
+2026-11-15T18:03:45.219736527+00:00 [u-VSCR] inspect begin mutant=252
+2026-11-15T18:03:45.225480397+00:00
 {
   "inspection": {
     "mutant_id": 252,
@@ -7,21 +9,132 @@
     "operator": "u-VSCR"
   }
 }
-{"invented": true, "mutant_id": 252, "n_candidates": 5}
+2026-11-15T18:03:45.227104214+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:07:10.653441557+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 205395.53360297577}
+2026-11-15T18:07:10.862227281+00:00
 {
   "iteration": 1,
-  "start_time": "2026-10-19T04:45:13.463059927+01:00",
-  "end_time": "2026-10-19T04:45:15.453848609+01:00",
+  "start_time": "2026-11-15T18:07:10.740779340+00:00",
+  "end_time": "2026-11-15T18:07:10.742859386+00:00",
+  "generation_ms": 205395.53360297577,
+  "execution_ms": 0.0,
   "function_under_testing": "getmmddyy",
-  "test_case_number": 1,
-  "proteum_tcase_index": 1,
-  "csv_values": {
-    "month": "ptr_m4",
-    "day": "ptr",
-    "year": "ptr",
-    "expected_output": "10,19,126"
+  "scenario_id": "u-VSCR-m252-a1",
+  "scenario": {
+    "id": "u-VSCR-m252-a1",
+    "steps": [
+      {
+        "call": "scenario_new_int",
+        "args": {},
+        "bind": "m"
+      },
+      {
+        "call": "scenario_new_int",
+        "args": {},
+        "bind": "d"
+      },
+      {
+        "call": "scenario_new_int",
+        "args": {},
+        "bind": "y"
+      },
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": "@m",
+          "day": "@d",
+          "year": "@y"
+        }
+      },
+      {
+        "call": "genweek",
+        "args": {
+          "week": "@m",
+          "weeknum": 5,
+          "startday": 1,
+          "daysinweek": 7,
+          "numdays": 31
+        }
+      }
+    ],
+    "observe": [
+      "return",
+      "stdout",
+      "stderr"
+    ]
   },
-  "rationality": "Mutation-directed invent for Get on: `((* month) = ((dateinfo->tm_sec) + 1)) ;`. Chose function `getmmddyy` from build-view. Iteration 1: synthesized NEW inputs {'month': 'ptr_m4', 'day': 'ptr', 'year': 'ptr'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+  "proteum_tcase_index": null,
+  "rationality": "The mutation only alters the store through a non-NULL month pointer: the original writes tm_mon+1 (range 1..12) while the mutant writes tm_sec+1 (range 1..61). I bind three zeroed int buffers (m, d, y) with scenario_new_int and pass them to getmmddyy so every pointer parameter is valid and the mutated statement executes on a real buffer, leaving the tainted value in @m. To observe it, @m is fed to genweek, the only listed call that consumes an int[]. With weeknum=5, startday=1, daysinweek=7, numdays=31 the function does not return early, and since endday(7) < numdays(31) the THESPLIT branch is live. genweek prints week[0] with %2d on stdout, so the printed digits differ whenever tm_sec+1 != tm_mon+1, and for mutant values above 24 the '_/' separators and the row-4 cell text change as well; moreover, genweek is a void function taking a single array, so the harness reports that array, containing the month value, on the return channel. The only way original and mutant can coincide is the roughly 1-in-60 chance that the wall-clock second at call time equals the current month index.",
+  "validation": {
+    "original_runner_exit_code": null,
+    "original_runner_ok": false,
+    "tcase_add_ok": false,
+    "exemuta_exec_ok": false
+  },
+  "outcome": {
+    "target_life": null,
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3285,
+    "output": 21846,
+    "total": 25131,
+    "cached": 0,
+    "reasoning": 21416,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.00035478,
+    "output": 0.0076461,
+    "total": 0.00800088,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": false,
+  "runner_output_tail": "steps[0]: call 'scenario_new_int' is not in scenario_dispatch.c\nsteps[1]: call 'scenario_new_int' is not in scenario_dispatch.c\nsteps[2]: call 'scenario_new_int' is not in scenario_dispatch.c"
+}
+2026-11-15T18:07:10.864101430+00:00 rollback begin mutant=252 scenario=u-VSCR-m252-a1
+2026-11-15T18:07:10.865981868+00:00 rollback exemuta begin mutant=252
+2026-11-15T18:07:10.893576301+00:00 rollback exemuta end mutant=252 exit=0
+2026-11-15T18:07:10.897392673+00:00 {"rollback": {"scenario_id": "u-VSCR-m252-a1", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 252, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:07:10.899030561+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:07:39.311901101+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 28381.94269698579}
+2026-11-15T18:07:39.506651916+00:00 capture begin u-VSCR-m252-a2
+2026-11-15T18:07:39.526195687+00:00 capture end u-VSCR-m252-a2 exit=0 18ms
+2026-11-15T18:07:39.530000399+00:00 tcase-add begin u-VSCR-m252-a2
+2026-11-15T18:07:39.587346744+00:00 tcase-add end u-VSCR-m252-a2 exit=0 56ms
+2026-11-15T18:07:39.590253601+00:00 exemuta begin mutant=252
+2026-11-15T18:07:39.909944291+00:00 exemuta end mutant=252 exit=0 318ms
+2026-11-15T18:07:40.048602360+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:07:39.397472307+00:00",
+  "end_time": "2026-11-15T18:07:39.913573208+00:00",
+  "generation_ms": 28381.94269698579,
+  "execution_ms": 317.55202903877944,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m252-a2",
+  "scenario": {
+    "id": "u-VSCR-m252-a2",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": 0,
+          "year": 0
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "With day and year null, the month array exposes the changed value on the return channel. The original writes the current month (1\u201312), while the mutant writes seconds plus one (1\u201360), so they differ unless those values happen to coincide.",
   "validation": {
     "original_runner_exit_code": 0,
     "original_runner_ok": true,
@@ -29,106 +142,4370 @@
     "exemuta_exec_ok": true
   },
   "outcome": {
-    "target_life": "Dead",
-    "target_killed": true,
-    "collateral_kills": [
-      253,
-      254,
-      255,
-      256,
-      257,
-      258,
-      259,
-      260,
-      261,
-      262,
-      263,
-      264,
-      265,
-      266,
-      267,
-      268,
-      269,
-      270,
-      271,
-      272,
-      273,
-      274,
-      275,
-      276,
-      277,
-      278
-    ]
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
   },
   "tokens": {
-    "input": null,
-    "output": null,
-    "source": "unavailable"
+    "input": 3503,
+    "output": 2235,
+    "total": 5738,
+    "cached": 0,
+    "reasoning": 2142,
+    "source": "provider"
   },
   "cost_usd": {
-    "input": null,
-    "output": null,
-    "total": null,
-    "source": "unavailable"
+    "input": 0.0004378,
+    "output": 0.0011175,
+    "total": 0.0015553,
+    "source": "provider"
   },
-  "llm_name": "composer-mutation-directed-v1",
+  "llm_name": "openai/gpt-6-luna",
   "runner_ok": true
 }
-
-{"mutant_number": 252, "status": "KILLED", "duration_ms": 2364.065, "number_of_iterations": 1}
-{"mutant_number": 253, "initial_time": "2026-10-19T04:45:15.811543046+01:00"}
-{"mutant_number": 253, "status": "KILLED", "duration_ms": 91.69, "number_of_iterations": 0}
-{"mutant_number": 254, "initial_time": "2026-10-19T04:45:15.994916282+01:00"}
-{"mutant_number": 254, "status": "KILLED", "duration_ms": 91.236, "number_of_iterations": 0}
-{"mutant_number": 255, "initial_time": "2026-10-19T04:45:16.174573923+01:00"}
-{"mutant_number": 255, "status": "KILLED", "duration_ms": 88.411, "number_of_iterations": 0}
-{"mutant_number": 256, "initial_time": "2026-10-19T04:45:16.352717323+01:00"}
-{"mutant_number": 256, "status": "KILLED", "duration_ms": 89.162, "number_of_iterations": 0}
-{"mutant_number": 257, "initial_time": "2026-10-19T04:45:16.530575696+01:00"}
-{"mutant_number": 257, "status": "KILLED", "duration_ms": 93.987, "number_of_iterations": 0}
-{"mutant_number": 258, "initial_time": "2026-10-19T04:45:16.715492746+01:00"}
-{"mutant_number": 258, "status": "KILLED", "duration_ms": 93.871, "number_of_iterations": 0}
-{"mutant_number": 259, "initial_time": "2026-10-19T04:45:16.902108435+01:00"}
-{"mutant_number": 259, "status": "KILLED", "duration_ms": 113.655, "number_of_iterations": 0}
-{"mutant_number": 260, "initial_time": "2026-10-19T04:45:17.118697735+01:00"}
-{"mutant_number": 260, "status": "KILLED", "duration_ms": 93.822, "number_of_iterations": 0}
-{"mutant_number": 261, "initial_time": "2026-10-19T04:45:17.306369581+01:00"}
-{"mutant_number": 261, "status": "KILLED", "duration_ms": 102.28099999999999, "number_of_iterations": 0}
-{"mutant_number": 262, "initial_time": "2026-10-19T04:45:17.510110652+01:00"}
-{"mutant_number": 262, "status": "KILLED", "duration_ms": 123.424, "number_of_iterations": 0}
-{"mutant_number": 263, "initial_time": "2026-10-19T04:45:17.741779561+01:00"}
-{"mutant_number": 263, "status": "KILLED", "duration_ms": 124.696, "number_of_iterations": 0}
-{"mutant_number": 264, "initial_time": "2026-10-19T04:45:17.971673411+01:00"}
-{"mutant_number": 264, "status": "KILLED", "duration_ms": 92.324, "number_of_iterations": 0}
-{"mutant_number": 265, "initial_time": "2026-10-19T04:45:18.157082633+01:00"}
-{"mutant_number": 265, "status": "KILLED", "duration_ms": 92.49499999999999, "number_of_iterations": 0}
-{"mutant_number": 266, "initial_time": "2026-10-19T04:45:18.341975233+01:00"}
-{"mutant_number": 266, "status": "KILLED", "duration_ms": 90.877, "number_of_iterations": 0}
-{"mutant_number": 267, "initial_time": "2026-10-19T04:45:18.525141240+01:00"}
-{"mutant_number": 267, "status": "KILLED", "duration_ms": 92.594, "number_of_iterations": 0}
-{"mutant_number": 268, "initial_time": "2026-10-19T04:45:18.710497264+01:00"}
-{"mutant_number": 268, "status": "KILLED", "duration_ms": 91.862, "number_of_iterations": 0}
-{"mutant_number": 269, "initial_time": "2026-10-19T04:45:18.899179066+01:00"}
-{"mutant_number": 269, "status": "KILLED", "duration_ms": 93.5, "number_of_iterations": 0}
-{"mutant_number": 270, "initial_time": "2026-10-19T04:45:19.085221098+01:00"}
-{"mutant_number": 270, "status": "KILLED", "duration_ms": 92.581, "number_of_iterations": 0}
-{"mutant_number": 271, "initial_time": "2026-10-19T04:45:19.269664719+01:00"}
-{"mutant_number": 271, "status": "KILLED", "duration_ms": 92.02799999999999, "number_of_iterations": 0}
-{"mutant_number": 272, "initial_time": "2026-10-19T04:45:19.454467718+01:00"}
-{"mutant_number": 272, "status": "KILLED", "duration_ms": 93.199, "number_of_iterations": 0}
-{"mutant_number": 273, "initial_time": "2026-10-19T04:45:19.640313972+01:00"}
-{"mutant_number": 273, "status": "KILLED", "duration_ms": 92.012, "number_of_iterations": 0}
-{"mutant_number": 274, "initial_time": "2026-10-19T04:45:19.833112886+01:00"}
-{"mutant_number": 274, "status": "KILLED", "duration_ms": 110.52499999999999, "number_of_iterations": 0}
-{"mutant_number": 275, "initial_time": "2026-10-19T04:45:20.044756749+01:00"}
-{"mutant_number": 275, "status": "KILLED", "duration_ms": 101.45, "number_of_iterations": 0}
-{"mutant_number": 276, "initial_time": "2026-10-19T04:45:20.240975505+01:00"}
-{"mutant_number": 276, "status": "KILLED", "duration_ms": 93.048, "number_of_iterations": 0}
-{"mutant_number": 277, "initial_time": "2026-10-19T04:45:20.427781908+01:00"}
-{"mutant_number": 277, "status": "KILLED", "duration_ms": 92.867, "number_of_iterations": 0}
-{"mutant_number": 278, "initial_time": "2026-10-19T04:45:20.616548096+01:00"}
-{"mutant_number": 278, "status": "KILLED", "duration_ms": 91.78999999999999, "number_of_iterations": 0}
-{"path": "/home/auri/insync/Documentos/LaTeX/unpublished/mtd-cunit/programs-v1/pcal/mutants/u-VSCR.txt", "removed": [252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278], "missing": [], "remaining": 0}
-{"mutant_id": 252, "finalized": true, "removed": [252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278], "equivalent": false, "equivalent_mark": null}
-
-{"operator": "u-VSCR", "processed_targets": 1, "remaining_alive": 0, "status_json": "/home/auri/insync/Documentos/LaTeX/unpublished/mtd-cunit/programs-v1/pcal/mutants/u-VSCR_execution_status.json"}
+2026-11-15T18:07:40.050693965+00:00 rollback begin mutant=252 scenario=u-VSCR-m252-a2
+2026-11-15T18:07:40.053488031+00:00 tcase-delete begin index=1
+2026-11-15T18:07:40.078446094+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:07:40.080280419+00:00 rollback exemuta begin mutant=252
+2026-11-15T18:07:40.108422396+00:00 rollback exemuta end mutant=252 exit=0
+2026-11-15T18:07:40.111887621+00:00 {"rollback": {"scenario_id": "u-VSCR-m252-a2", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m252-a2.scenario.json", "scenarios/u-VSCR-m252-a2.steps", "golden/u-VSCR-m252-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 252, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:07:40.113935479+00:00 {"equivalence": true, "mutant": 252, "model": "openai/gpt-6-luna"}
+2026-11-15T18:07:45.733709136+00:00 [u-VSCR] marked EQUIVALENT mutant 252
+2026-11-15T18:07:45.735892895+00:00 [u-VSCR] target=253 remaining=26
+2026-11-15T18:07:45.846643701+00:00 [u-VSCR] inspect begin mutant=253
+2026-11-15T18:07:45.852144413+00:00
+{
+  "inspection": {
+    "mutant_id": 253,
+    "detected_function": "getmmddyy",
+    "get_on": "((* month) = ((dateinfo->tm_min) + 1)) ;",
+    "operator": "u-VSCR"
+  }
+}
+2026-11-15T18:07:45.853709274+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:08:28.976033911+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 43094.55181699013}
+2026-11-15T18:08:29.171469743+00:00 capture begin u-VSCR-m253-a1
+2026-11-15T18:08:29.190290364+00:00 capture end u-VSCR-m253-a1 exit=0 17ms
+2026-11-15T18:08:29.193999745+00:00 tcase-add begin u-VSCR-m253-a1
+2026-11-15T18:08:29.252751285+00:00 tcase-add end u-VSCR-m253-a1 exit=0 57ms
+2026-11-15T18:08:29.256014926+00:00 exemuta begin mutant=253
+2026-11-15T18:08:29.576361353+00:00 exemuta end mutant=253 exit=0 318ms
+2026-11-15T18:08:29.712246188+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-11-15T18:08:29.062174022+00:00",
+  "end_time": "2026-11-15T18:08:29.580225690+00:00",
+  "generation_ms": 43094.55181699013,
+  "execution_ms": 318.2887050206773,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m253-a1",
+  "scenario": {
+    "id": "u-VSCR-m253-a1",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "The mutant rewrites the 'if (month)' branch so it stores dateinfo->tm_min + 1 into *month instead of dateinfo->tm_mon + 1. The original program never triggers this because dispatch calls getmmddyy(0, 0, &curyear) with a NULL month, so the scenario must call getmmddyy directly with a non-NULL month buffer. Calling it with one-element int arrays for month, day, and year makes the harness allocate real buffers, so all three 'if' branches fire, and since getmmddyy is void its array arguments are reported on the return channel after the call. The original reports month = tm_mon + 1 (always 1..12), while the mutant reports month = tm_min + 1 (the current minute plus 1, which is 13..60 whenever the minute is >= 12 and otherwise equals tm_mon + 1 only by coincidence), so the reported month value differs on the return channel while day and year remain identical.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3285,
+    "output": 4638,
+    "total": 7923,
+    "cached": 0,
+    "reasoning": 4362,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.0004599,
+    "output": 0.00111312,
+    "total": 0.00157302,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-11-15T18:08:29.714349585+00:00 rollback begin mutant=253 scenario=u-VSCR-m253-a1
+2026-11-15T18:08:29.716730396+00:00 tcase-delete begin index=1
+2026-11-15T18:08:29.740948628+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:08:29.742578830+00:00 rollback exemuta begin mutant=253
+2026-11-15T18:08:29.768816157+00:00 rollback exemuta end mutant=253 exit=0
+2026-11-15T18:08:29.771855192+00:00 {"rollback": {"scenario_id": "u-VSCR-m253-a1", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m253-a1.scenario.json", "scenarios/u-VSCR-m253-a1.steps", "golden/u-VSCR-m253-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 253, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:08:29.773424316+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:08:42.490880297+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 12689.448299002834}
+2026-11-15T18:08:42.685369838+00:00 capture begin u-VSCR-m253-a2
+2026-11-15T18:08:42.704340454+00:00 capture end u-VSCR-m253-a2 exit=0 17ms
+2026-11-15T18:08:42.707968813+00:00 tcase-add begin u-VSCR-m253-a2
+2026-11-15T18:08:42.765826580+00:00 tcase-add end u-VSCR-m253-a2 exit=0 56ms
+2026-11-15T18:08:42.769206021+00:00 exemuta begin mutant=253
+2026-11-15T18:08:43.089964978+00:00 exemuta end mutant=253 exit=0 319ms
+2026-11-15T18:08:43.225442520+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:08:42.576952752+00:00",
+  "end_time": "2026-11-15T18:08:43.093540086+00:00",
+  "generation_ms": 12689.448299002834,
+  "execution_ms": 318.6794259818271,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m253-a2",
+  "scenario": {
+    "id": "u-VSCR-m253-a2",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": 0,
+          "year": 0
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "With only the month output array active, the return channel exposes the value written there. The original writes the current month; the mutant writes the current minute plus one, which differs for nearly all minute values.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3398,
+    "output": 881,
+    "total": 4279,
+    "cached": 0,
+    "reasoning": 798,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.000424675,
+    "output": 0.0004405,
+    "total": 0.000865175,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": true
+}
+2026-11-15T18:08:43.227534912+00:00 rollback begin mutant=253 scenario=u-VSCR-m253-a2
+2026-11-15T18:08:43.230040429+00:00 tcase-delete begin index=1
+2026-11-15T18:08:43.254746879+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:08:43.256790417+00:00 rollback exemuta begin mutant=253
+2026-11-15T18:08:43.284684565+00:00 rollback exemuta end mutant=253 exit=0
+2026-11-15T18:08:43.288390592+00:00 {"rollback": {"scenario_id": "u-VSCR-m253-a2", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m253-a2.scenario.json", "scenarios/u-VSCR-m253-a2.steps", "golden/u-VSCR-m253-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 253, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:08:43.290240835+00:00 {"equivalence": true, "mutant": 253, "model": "openai/gpt-6-luna"}
+2026-11-15T18:08:49.425387008+00:00 [u-VSCR] marked EQUIVALENT mutant 253
+2026-11-15T18:08:49.427463925+00:00 [u-VSCR] target=254 remaining=25
+2026-11-15T18:08:49.534504130+00:00 [u-VSCR] inspect begin mutant=254
+2026-11-15T18:08:49.540536371+00:00
+{
+  "inspection": {
+    "mutant_id": 254,
+    "detected_function": "getmmddyy",
+    "get_on": "((* month) = ((dateinfo->tm_hour) + 1)) ;",
+    "operator": "u-VSCR"
+  }
+}
+2026-11-15T18:08:49.542153845+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:11:38.859440105+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 169289.51925295405}
+2026-11-15T18:11:39.056700662+00:00 capture begin u-VSCR-m254-a1
+2026-11-15T18:11:39.075224262+00:00 capture end u-VSCR-m254-a1 exit=0 17ms
+2026-11-15T18:11:39.078915997+00:00 tcase-add begin u-VSCR-m254-a1
+2026-11-15T18:11:39.137557141+00:00 tcase-add end u-VSCR-m254-a1 exit=0 57ms
+2026-11-15T18:11:39.140801457+00:00 exemuta begin mutant=254
+2026-11-15T18:11:39.464945263+00:00 exemuta end mutant=254 exit=0 322ms
+2026-11-15T18:11:39.592842514+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-11-15T18:11:38.944929479+00:00",
+  "end_time": "2026-11-15T18:11:39.468462675+00:00",
+  "generation_ms": 169289.51925295405,
+  "execution_ms": 322.0008559874259,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m254-a1",
+  "scenario": {
+    "id": "u-VSCR-m254-a1",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        },
+        "bind": "m"
+      },
+      {
+        "call": "genweek",
+        "args": {
+          "week": "@m",
+          "weeknum": 1,
+          "startday": 1,
+          "daysinweek": 7,
+          "numdays": 31
+        }
+      }
+    ],
+    "observe": [
+      "return",
+      "stdout",
+      "stderr"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "Only a direct call to getmmddyy with a non-NULL month reaches the mutated statement; dispatch calls getmmddyy(0,0,&year), which skips the month branch entirely. Step 1 passes real arrays for month/day/year, so the original executes *month = dateinfo->tm_mon + 1 while the mutant executes *month = dateinfo->tm_hour + 1. A void function's array argument is reported on the return channel, so step 1's return shows the month array as [tm_mon+1,...] versus [tm_hour+1,...], which differ whenever the current hour-of-day differs from the current month number (when they are equal the stored values are identical and no observation can distinguish them). The month array is bound and handed to genweek in step 2: genweek is a void function taking exactly one array, so it reports that array ([m,0,0,0,0,0,0]) on the return channel and also prints the stored value with %2d into the calendar row on stdout, giving a redundant second observation of the same divergence on two channels.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3285,
+    "output": 23781,
+    "total": 27066,
+    "cached": 0,
+    "reasoning": 23393,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.00049275,
+    "output": 0.0118905,
+    "total": 0.01238325,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-11-15T18:11:39.594835955+00:00 rollback begin mutant=254 scenario=u-VSCR-m254-a1
+2026-11-15T18:11:39.597157014+00:00 tcase-delete begin index=1
+2026-11-15T18:11:39.622258921+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:11:39.624218879+00:00 rollback exemuta begin mutant=254
+2026-11-15T18:11:39.652627740+00:00 rollback exemuta end mutant=254 exit=0
+2026-11-15T18:11:39.656262691+00:00 {"rollback": {"scenario_id": "u-VSCR-m254-a1", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m254-a1.scenario.json", "scenarios/u-VSCR-m254-a1.steps", "golden/u-VSCR-m254-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 254, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:11:39.658019237+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:12:01.609565292+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 21921.161266975105}
+2026-11-15T18:12:01.808460201+00:00 capture begin u-VSCR-m254-a2
+2026-11-15T18:12:01.827247855+00:00 capture end u-VSCR-m254-a2 exit=0 17ms
+2026-11-15T18:12:01.830856556+00:00 tcase-add begin u-VSCR-m254-a2
+2026-11-15T18:12:01.888465877+00:00 tcase-add end u-VSCR-m254-a2 exit=0 56ms
+2026-11-15T18:12:01.891460955+00:00 exemuta begin mutant=254
+2026-11-15T18:12:02.214052255+00:00 exemuta end mutant=254 exit=0 321ms
+2026-11-15T18:12:02.348124054+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:12:01.697208304+00:00",
+  "end_time": "2026-11-15T18:12:02.217702538+00:00",
+  "generation_ms": 21921.161266975105,
+  "execution_ms": 320.658974989783,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m254-a2",
+  "scenario": {
+    "id": "u-VSCR-m254-a2",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [],
+          "year": []
+        },
+        "bind": "date"
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "Leave day and year null so month is the only active array; its value differs between the correct tm_mon+1 assignment and the mutant tm_hour+1 assignment.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3472,
+    "output": 1601,
+    "total": 5073,
+    "cached": 0,
+    "reasoning": 1523,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.000433925,
+    "output": 0.0008005,
+    "total": 0.001234425,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": true
+}
+2026-11-15T18:12:02.349999529+00:00 rollback begin mutant=254 scenario=u-VSCR-m254-a2
+2026-11-15T18:12:02.352359890+00:00 tcase-delete begin index=1
+2026-11-15T18:12:02.377259958+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:12:02.379261440+00:00 rollback exemuta begin mutant=254
+2026-11-15T18:12:02.407256563+00:00 rollback exemuta end mutant=254 exit=0
+2026-11-15T18:12:02.410786379+00:00 {"rollback": {"scenario_id": "u-VSCR-m254-a2", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m254-a2.scenario.json", "scenarios/u-VSCR-m254-a2.steps", "golden/u-VSCR-m254-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 254, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:12:02.412660007+00:00 {"equivalence": true, "mutant": 254, "model": "openai/gpt-6-luna"}
+2026-11-15T18:12:10.336108640+00:00 [u-VSCR] marked EQUIVALENT mutant 254
+2026-11-15T18:12:10.338317972+00:00 [u-VSCR] target=255 remaining=24
+2026-11-15T18:12:10.446428792+00:00 [u-VSCR] inspect begin mutant=255
+2026-11-15T18:12:10.452018101+00:00
+{
+  "inspection": {
+    "mutant_id": 255,
+    "detected_function": "getmmddyy",
+    "get_on": "((* month) = ((dateinfo->tm_gmtoff) + 1)) ;",
+    "operator": "u-VSCR"
+  }
+}
+2026-11-15T18:12:10.453718043+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:12:52.349881867+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 41867.44294897653}
+2026-11-15T18:12:52.546020217+00:00 capture begin u-VSCR-m255-a1
+2026-11-15T18:12:52.564968271+00:00 capture end u-VSCR-m255-a1 exit=0 17ms
+2026-11-15T18:12:52.568549905+00:00 tcase-add begin u-VSCR-m255-a1
+2026-11-15T18:12:52.625166102+00:00 tcase-add end u-VSCR-m255-a1 exit=0 55ms
+2026-11-15T18:12:52.628571184+00:00 exemuta begin mutant=255
+2026-11-15T18:12:52.949967545+00:00 exemuta end mutant=255 exit=0 319ms
+2026-11-15T18:12:53.082016780+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-11-15T18:12:52.437142730+00:00",
+  "end_time": "2026-11-15T18:12:52.953189345+00:00",
+  "generation_ms": 41867.44294897653,
+  "execution_ms": 319.24933003028855,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m255-a1",
+  "scenario": {
+    "id": "u-VSCR-m255-a1",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "The mutant rewrites the guarded statement to *month = dateinfo->tm_gmtoff + 1 instead of *month = dateinfo->tm_mon + 1. Calling getmmddyy with a non-NULL month array (along with day and year arrays) executes the mutated statement. Since getmmddyy is void and writes through its array out-parameters, the harness reports the arrays on the return channel. The original stores the current calendar month (tm_mon+1, always in 1..12), while the mutant stores the timezone offset in seconds plus 1 (tm_gmtoff is a seconds value such as 0, 3600, -18000, ...). Because tm_mon is in 0..11 and tm_gmtoff is a seconds offset, they are essentially never equal, so the month array observed on the return channel differs between original and mutant, killing the mutant.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3288,
+    "output": 4125,
+    "total": 7413,
+    "cached": 0,
+    "reasoning": 4100,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.0001311912,
+    "output": 0.0003234,
+    "total": 0.0004545912,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-11-15T18:12:53.083860159+00:00 rollback begin mutant=255 scenario=u-VSCR-m255-a1
+2026-11-15T18:12:53.086540322+00:00 tcase-delete begin index=1
+2026-11-15T18:12:53.111246734+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:12:53.113016135+00:00 rollback exemuta begin mutant=255
+2026-11-15T18:12:53.140941521+00:00 rollback exemuta end mutant=255 exit=0
+2026-11-15T18:12:53.144375228+00:00 {"rollback": {"scenario_id": "u-VSCR-m255-a1", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m255-a1.scenario.json", "scenarios/u-VSCR-m255-a1.steps", "golden/u-VSCR-m255-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 255, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:12:53.145865662+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:13:17.249594094+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 24073.89682700159}
+2026-11-15T18:13:17.446298264+00:00 capture begin u-VSCR-m255-a2
+2026-11-15T18:13:17.465799318+00:00 capture end u-VSCR-m255-a2 exit=0 18ms
+2026-11-15T18:13:17.469354355+00:00 tcase-add begin u-VSCR-m255-a2
+2026-11-15T18:13:17.526359752+00:00 tcase-add end u-VSCR-m255-a2 exit=0 55ms
+2026-11-15T18:13:17.529667910+00:00 exemuta begin mutant=255
+2026-11-15T18:13:17.859448864+00:00 exemuta end mutant=255 exit=0 328ms
+2026-11-15T18:13:17.987649261+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:13:17.336952018+00:00",
+  "end_time": "2026-11-15T18:13:17.863046867+00:00",
+  "generation_ms": 24073.89682700159,
+  "execution_ms": 327.8170499834232,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m255-a2",
+  "scenario": {
+    "id": "u-VSCR-m255-a2",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [],
+          "year": []
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "Only month has storage, so its updated value is observable while day and year are null; the original writes the calendar month, whereas the mutant writes the GMT offset plus one.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3404,
+    "output": 2030,
+    "total": 5434,
+    "cached": 0,
+    "reasoning": 1955,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.000425425,
+    "output": 0.001015,
+    "total": 0.001440425,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": true
+}
+2026-11-15T18:13:17.989565011+00:00 rollback begin mutant=255 scenario=u-VSCR-m255-a2
+2026-11-15T18:13:17.991940447+00:00 tcase-delete begin index=1
+2026-11-15T18:13:18.016395461+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:13:18.018055122+00:00 rollback exemuta begin mutant=255
+2026-11-15T18:13:18.044548211+00:00 rollback exemuta end mutant=255 exit=0
+2026-11-15T18:13:18.047787040+00:00 {"rollback": {"scenario_id": "u-VSCR-m255-a2", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m255-a2.scenario.json", "scenarios/u-VSCR-m255-a2.steps", "golden/u-VSCR-m255-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 255, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:13:18.049543271+00:00 {"equivalence": true, "mutant": 255, "model": "openai/gpt-6-luna"}
+2026-11-15T18:13:23.244150409+00:00 [u-VSCR] marked EQUIVALENT mutant 255
+2026-11-15T18:13:23.246078249+00:00 [u-VSCR] target=256 remaining=23
+2026-11-15T18:13:23.356879174+00:00 [u-VSCR] inspect begin mutant=256
+2026-11-15T18:13:23.362841147+00:00
+{
+  "inspection": {
+    "mutant_id": 256,
+    "detected_function": "getmmddyy",
+    "get_on": "((* month) = ((dateinfo->tm_mday) + 1)) ;",
+    "operator": "u-VSCR"
+  }
+}
+2026-11-15T18:13:23.364408595+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:13:48.054812394+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 24662.157020997256}
+2026-11-15T18:13:48.250521787+00:00 capture begin u-VSCR-m256-a1
+2026-11-15T18:13:48.268973882+00:00 capture end u-VSCR-m256-a1 exit=0 17ms
+2026-11-15T18:13:48.272639203+00:00 tcase-add begin u-VSCR-m256-a1
+2026-11-15T18:13:48.329948199+00:00 tcase-add end u-VSCR-m256-a1 exit=0 55ms
+2026-11-15T18:13:48.333131503+00:00 exemuta begin mutant=256
+2026-11-15T18:13:48.653717081+00:00 exemuta end mutant=256 exit=0 319ms
+2026-11-15T18:13:48.788804780+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-11-15T18:13:48.142785887+00:00",
+  "end_time": "2026-11-15T18:13:48.657536747+00:00",
+  "generation_ms": 24662.157020997256,
+  "execution_ms": 318.541715038009,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m256-a1",
+  "scenario": {
+    "id": "u-VSCR-m256-a1",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return",
+      "stdout",
+      "stderr"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "The mutant rewrites the month branch of getmmddyy to *month = tm_mday + 1 instead of tm_mon + 1. The mutation can only fire when the month pointer is non-NULL, and the program's only internal caller, dispatch, invokes getmmddyy(0, 0, &curyear) with month = 0, so no path through dispatch or genmonth can expose it. Therefore getmmddyy must be called directly with a non-NULL month array. Passing one-element int arrays for month, day, and year makes all three branches execute: the original stores tm_mon + 1 (range 1..12) into month, while the mutant stores tm_mday + 1 (day-of-month plus one, range 2..32). These differ except on the rare dates where tm_mday equals tm_mon, so for the current date the out-array contents differ. getmmddyy is a void function whose results are delivered through its array out-parameters, which are reported on the return channel, so observing return (plus stdout and stderr for completeness) shows month[0] = tm_mon + 1 for the original versus tm_mday + 1 for the mutant, killing mutant 256.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3286,
+    "output": 2443,
+    "total": 5729,
+    "cached": 0,
+    "reasoning": 2002,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.0001311114,
+    "output": 0.0001915312,
+    "total": 0.0003226426,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-11-15T18:13:48.790727362+00:00 rollback begin mutant=256 scenario=u-VSCR-m256-a1
+2026-11-15T18:13:48.793093680+00:00 tcase-delete begin index=1
+2026-11-15T18:13:48.817914779+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:13:48.819751700+00:00 rollback exemuta begin mutant=256
+2026-11-15T18:13:48.847477889+00:00 rollback exemuta end mutant=256 exit=0
+2026-11-15T18:13:48.850904417+00:00 {"rollback": {"scenario_id": "u-VSCR-m256-a1", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m256-a1.scenario.json", "scenarios/u-VSCR-m256-a1.steps", "golden/u-VSCR-m256-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 256, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:13:48.852659834+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:14:27.172769071+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 38291.29251098493}
+2026-11-15T18:14:27.379671605+00:00 capture begin u-VSCR-m256-a2
+2026-11-15T18:14:27.398628307+00:00 capture end u-VSCR-m256-a2 exit=0 17ms
+2026-11-15T18:14:27.402556307+00:00 tcase-add begin u-VSCR-m256-a2
+2026-11-15T18:14:27.460702613+00:00 tcase-add end u-VSCR-m256-a2 exit=0 56ms
+2026-11-15T18:14:27.464174093+00:00 exemuta begin mutant=256
+2026-11-15T18:14:27.806822754+00:00 exemuta end mutant=256 exit=0 341ms
+2026-11-15T18:14:27.933082426+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:14:27.263145526+00:00",
+  "end_time": "2026-11-15T18:14:27.809954654+00:00",
+  "generation_ms": 38291.29251098493,
+  "execution_ms": 340.83651896798983,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m256-a2",
+  "scenario": {
+    "id": "u-VSCR-m256-a2",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "The call writes the current month and day into separate arrays. The original sets month to tm_mon + 1, while the mutant sets it to tm_mday + 1, so the returned arrays differ unless the current day of month equals the current month.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3406,
+    "output": 2841,
+    "total": 6247,
+    "cached": 0,
+    "reasoning": 2746,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.000425675,
+    "output": 0.0014205,
+    "total": 0.001846175,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": true
+}
+2026-11-15T18:14:27.934852691+00:00 rollback begin mutant=256 scenario=u-VSCR-m256-a2
+2026-11-15T18:14:27.937072954+00:00 tcase-delete begin index=1
+2026-11-15T18:14:27.960976569+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:14:27.962669791+00:00 rollback exemuta begin mutant=256
+2026-11-15T18:14:27.988561295+00:00 rollback exemuta end mutant=256 exit=0
+2026-11-15T18:14:27.991680005+00:00 {"rollback": {"scenario_id": "u-VSCR-m256-a2", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m256-a2.scenario.json", "scenarios/u-VSCR-m256-a2.steps", "golden/u-VSCR-m256-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 256, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:14:27.993273584+00:00 {"equivalence": true, "mutant": 256, "model": "openai/gpt-6-luna"}
+2026-11-15T18:14:33.106241417+00:00 [u-VSCR] marked EQUIVALENT mutant 256
+2026-11-15T18:14:33.108177150+00:00 [u-VSCR] target=257 remaining=22
+2026-11-15T18:14:33.217350753+00:00 [u-VSCR] inspect begin mutant=257
+2026-11-15T18:14:33.223304172+00:00
+{
+  "inspection": {
+    "mutant_id": 257,
+    "detected_function": "getmmddyy",
+    "get_on": "((* month) = ((dateinfo->tm_isdst) + 1)) ;",
+    "operator": "u-VSCR"
+  }
+}
+2026-11-15T18:14:33.224859636+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:14:38.230259220+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 4971.649684011936}
+2026-11-15T18:14:38.421633640+00:00 capture begin u-VSCR-m257-a1
+2026-11-15T18:14:38.439729223+00:00 capture end u-VSCR-m257-a1 exit=0 16ms
+2026-11-15T18:14:38.443513229+00:00 tcase-add begin u-VSCR-m257-a1
+2026-11-15T18:14:38.500176264+00:00 tcase-add end u-VSCR-m257-a1 exit=0 55ms
+2026-11-15T18:14:38.503524098+00:00 exemuta begin mutant=257
+2026-11-15T18:14:38.839025293+00:00 exemuta end mutant=257 exit=0 333ms
+2026-11-15T18:14:38.977745558+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-11-15T18:14:38.316244100+00:00",
+  "end_time": "2026-11-15T18:14:38.842344338+00:00",
+  "generation_ms": 4971.649684011936,
+  "execution_ms": 333.2925100112334,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m257-a1",
+  "scenario": {
+    "id": "u-VSCR-m257-a1",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "Call getmmddyy with non-NULL month, day, and year arrays so all three outputs are written and reported on the return channel. The original sets *month = tm_mon + 1 (a value in 1..12 reflecting the current calendar month), while the mutant sets *month = tm_isdst + 1 (which can only be 0+1=1 or 1+1=2, or -1+1=0 when DST status is unknown). These values coincide only in the rare case where the current month is January/February and DST state matches; in all other cases the month array contents differ between original and mutant, killing the mutant on the return channel. Passing non-NULL pointers for all three parameters ensures the mutated assignment on month actually executes rather than being skipped by the if (month) guard.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3288,
+    "output": 749,
+    "total": 4037,
+    "cached": 0,
+    "reasoning": 541,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.0004932,
+    "output": 0.0003745,
+    "total": 0.0008677,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-11-15T18:14:38.979702903+00:00 rollback begin mutant=257 scenario=u-VSCR-m257-a1
+2026-11-15T18:14:38.982070681+00:00 tcase-delete begin index=1
+2026-11-15T18:14:39.006869420+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:14:39.008747057+00:00 rollback exemuta begin mutant=257
+2026-11-15T18:14:39.037382115+00:00 rollback exemuta end mutant=257 exit=0
+2026-11-15T18:14:39.040955067+00:00 {"rollback": {"scenario_id": "u-VSCR-m257-a1", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m257-a1.scenario.json", "scenarios/u-VSCR-m257-a1.steps", "golden/u-VSCR-m257-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 257, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:14:39.042891670+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:14:59.633872834+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 20561.115971999243}
+2026-11-15T18:14:59.835456647+00:00 capture begin u-VSCR-m257-a2
+2026-11-15T18:14:59.853981708+00:00 capture end u-VSCR-m257-a2 exit=0 17ms
+2026-11-15T18:14:59.857688492+00:00 tcase-add begin u-VSCR-m257-a2
+2026-11-15T18:14:59.914966773+00:00 tcase-add end u-VSCR-m257-a2 exit=0 55ms
+2026-11-15T18:14:59.918299255+00:00 exemuta begin mutant=257
+2026-11-15T18:15:00.240484776+00:00 exemuta end mutant=257 exit=0 320ms
+2026-11-15T18:15:00.378876337+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:14:59.722768794+00:00",
+  "end_time": "2026-11-15T18:15:00.243925191+00:00",
+  "generation_ms": 20561.115971999243,
+  "execution_ms": 320.37875801324844,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m257-a2",
+  "scenario": {
+    "id": "u-VSCR-m257-a2",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": 0,
+          "year": 0
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "With only the month array non-null, the return channel exposes the value written there. The original writes the current month; the mutant writes tm_isdst + 1, which differs for the current date.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3400,
+    "output": 1585,
+    "total": 4985,
+    "cached": 0,
+    "reasoning": 1502,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.000424925,
+    "output": 0.0007925,
+    "total": 0.001217425,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": true
+}
+2026-11-15T18:15:00.380794800+00:00 rollback begin mutant=257 scenario=u-VSCR-m257-a2
+2026-11-15T18:15:00.383357586+00:00 tcase-delete begin index=1
+2026-11-15T18:15:00.408006965+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:15:00.409694402+00:00 rollback exemuta begin mutant=257
+2026-11-15T18:15:00.437968397+00:00 rollback exemuta end mutant=257 exit=0
+2026-11-15T18:15:00.441939526+00:00 {"rollback": {"scenario_id": "u-VSCR-m257-a2", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m257-a2.scenario.json", "scenarios/u-VSCR-m257-a2.steps", "golden/u-VSCR-m257-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 257, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:15:00.443992145+00:00 {"equivalence": true, "mutant": 257, "model": "openai/gpt-6-luna"}
+2026-11-15T18:15:07.182978327+00:00 [u-VSCR] marked EQUIVALENT mutant 257
+2026-11-15T18:15:07.185011095+00:00 [u-VSCR] target=258 remaining=21
+2026-11-15T18:15:07.297840827+00:00 [u-VSCR] inspect begin mutant=258
+2026-11-15T18:15:07.303594547+00:00
+{
+  "inspection": {
+    "mutant_id": 258,
+    "detected_function": "getmmddyy",
+    "get_on": "((* month) = ((dateinfo->tm_year) + 1)) ;",
+    "operator": "u-VSCR"
+  }
+}
+2026-11-15T18:15:07.305388595+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:15:44.608606822+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 37273.98726798128}
+2026-11-15T18:15:44.804182866+00:00 capture begin u-VSCR-m258-a1
+2026-11-15T18:15:44.822766965+00:00 capture end u-VSCR-m258-a1 exit=0 17ms
+2026-11-15T18:15:44.826348886+00:00 tcase-add begin u-VSCR-m258-a1
+2026-11-15T18:15:44.884207634+00:00 tcase-add end u-VSCR-m258-a1 exit=0 56ms
+2026-11-15T18:15:44.887504004+00:00 exemuta begin mutant=258
+2026-11-15T18:15:45.211159180+00:00 exemuta end mutant=258 exit=0 322ms
+2026-11-15T18:15:45.348235329+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-11-15T18:15:44.694022623+00:00",
+  "end_time": "2026-11-15T18:15:45.214448028+00:00",
+  "generation_ms": 37273.98726798128,
+  "execution_ms": 321.91266102017835,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m258-a1",
+  "scenario": {
+    "id": "u-VSCR-m258-a1",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": null,
+          "year": null
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "The mutant swaps the month assignment: original writes *month = dateinfo->tm_mon + 1 (current month, 1..12), mutant writes *month = dateinfo->tm_year + 1 (e.g., 126 for 2025). The statement is guarded by if(month), so passing a non-NULL month buffer reaches the Get-on point. Calling getmmddyy with only one array argument (month=[0], day and year NULL) makes it a void call taking one array, so the harness reports that array's post-call contents on the return channel: the original yields a value in 1..12 while the mutant yields tm_year+1 (~125-127), a guaranteed difference for any modern run date. dispatch cannot expose this mutant because it calls getmmddyy(0,0,&curyear) with a NULL month, skipping the mutated line entirely, so a direct call is required.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3285,
+    "output": 9167,
+    "total": 12452,
+    "cached": 0,
+    "reasoning": 8913,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.00049275,
+    "output": 0.0045835,
+    "total": 0.00507625,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-11-15T18:15:45.350168773+00:00 rollback begin mutant=258 scenario=u-VSCR-m258-a1
+2026-11-15T18:15:45.352259670+00:00 tcase-delete begin index=1
+2026-11-15T18:15:45.376242826+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:15:45.377936572+00:00 rollback exemuta begin mutant=258
+2026-11-15T18:15:45.404733865+00:00 rollback exemuta end mutant=258 exit=0
+2026-11-15T18:15:45.408066739+00:00 {"rollback": {"scenario_id": "u-VSCR-m258-a1", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m258-a1.scenario.json", "scenarios/u-VSCR-m258-a1.steps", "golden/u-VSCR-m258-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 258, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:15:45.409964660+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:16:07.012044169+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 21573.205403983593}
+2026-11-15T18:16:07.207470281+00:00 capture begin u-VSCR-m258-a2
+2026-11-15T18:16:07.226070518+00:00 capture end u-VSCR-m258-a2 exit=0 17ms
+2026-11-15T18:16:07.229576666+00:00 tcase-add begin u-VSCR-m258-a2
+2026-11-15T18:16:07.288658076+00:00 tcase-add end u-VSCR-m258-a2 exit=0 57ms
+2026-11-15T18:16:07.291981754+00:00 exemuta begin mutant=258
+2026-11-15T18:16:07.611698205+00:00 exemuta end mutant=258 exit=0 318ms
+2026-11-15T18:16:07.757794954+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:16:07.098689174+00:00",
+  "end_time": "2026-11-15T18:16:07.615292302+00:00",
+  "generation_ms": 21573.205403983593,
+  "execution_ms": 317.5847129896283,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m258-a2",
+  "scenario": {
+    "id": "u-VSCR-m258-a2",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return",
+      "stdout",
+      "stderr"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "The mutant assigns tm_year + 1 to month instead of tm_mon + 1. Supplying writable arrays makes the changed month value observable on the return channel.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3395,
+    "output": 1736,
+    "total": 5131,
+    "cached": 0,
+    "reasoning": 1656,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.0004243,
+    "output": 0.000868,
+    "total": 0.0012923,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": true
+}
+2026-11-15T18:16:07.759674855+00:00 rollback begin mutant=258 scenario=u-VSCR-m258-a2
+2026-11-15T18:16:07.762005697+00:00 tcase-delete begin index=1
+2026-11-15T18:16:07.786040574+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:16:07.787837643+00:00 rollback exemuta begin mutant=258
+2026-11-15T18:16:07.814791048+00:00 rollback exemuta end mutant=258 exit=0
+2026-11-15T18:16:07.818041791+00:00 {"rollback": {"scenario_id": "u-VSCR-m258-a2", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m258-a2.scenario.json", "scenarios/u-VSCR-m258-a2.steps", "golden/u-VSCR-m258-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 258, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:16:07.819983453+00:00 {"equivalence": true, "mutant": 258, "model": "openai/gpt-6-luna"}
+2026-11-15T18:16:15.301587803+00:00 [u-VSCR] marked EQUIVALENT mutant 258
+2026-11-15T18:16:15.303574164+00:00 [u-VSCR] target=259 remaining=20
+2026-11-15T18:16:15.413688299+00:00 [u-VSCR] inspect begin mutant=259
+2026-11-15T18:16:15.419147174+00:00
+{
+  "inspection": {
+    "mutant_id": 259,
+    "detected_function": "getmmddyy",
+    "get_on": "((* month) = ((dateinfo->tm_wday) + 1)) ;",
+    "operator": "u-VSCR"
+  }
+}
+2026-11-15T18:16:15.420604175+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:16:16.694230803+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 1246.498652966693}
+2026-11-15T18:16:16.894507330+00:00 capture begin u-VSCR-m259-a1
+2026-11-15T18:16:16.913631024+00:00 capture end u-VSCR-m259-a1 exit=0 17ms
+2026-11-15T18:16:16.917251641+00:00 tcase-add begin u-VSCR-m259-a1
+2026-11-15T18:16:16.975870219+00:00 tcase-add end u-VSCR-m259-a1 exit=0 57ms
+2026-11-15T18:16:16.979297325+00:00 exemuta begin mutant=259
+2026-11-15T18:16:17.304572907+00:00 exemuta end mutant=259 exit=0 323ms
+2026-11-15T18:16:17.445397664+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-11-15T18:16:16.783755747+00:00",
+  "end_time": "2026-11-15T18:16:17.308091402+00:00",
+  "generation_ms": 1246.498652966693,
+  "execution_ms": 323.2582249911502,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m259-a1",
+  "scenario": {
+    "id": "u-VSCR-m259-a1",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        },
+        "bind": "m"
+      }
+    ],
+    "observe": [
+      "return",
+      "stdout",
+      "stderr"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "Pass a non-NULL month pointer so the mutant writes tm_wday+1 instead of tm_mon+1 into it; the differing value is reported on the return channel.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3287,
+    "output": 110,
+    "total": 3397,
+    "cached": 0,
+    "reasoning": 30,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.00049305,
+    "output": 5.5e-05,
+    "total": 0.00054805,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-11-15T18:16:17.447397499+00:00 rollback begin mutant=259 scenario=u-VSCR-m259-a1
+2026-11-15T18:16:17.449803014+00:00 tcase-delete begin index=1
+2026-11-15T18:16:17.474298414+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:16:17.475946634+00:00 rollback exemuta begin mutant=259
+2026-11-15T18:16:17.503263042+00:00 rollback exemuta end mutant=259 exit=0
+2026-11-15T18:16:17.506508617+00:00 {"rollback": {"scenario_id": "u-VSCR-m259-a1", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m259-a1.scenario.json", "scenarios/u-VSCR-m259-a1.steps", "golden/u-VSCR-m259-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 259, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:16:17.508404419+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:16:39.473782030+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 21935.63412001822}
+2026-11-15T18:16:39.670041318+00:00 capture begin u-VSCR-m259-a2
+2026-11-15T18:16:39.688538873+00:00 capture end u-VSCR-m259-a2 exit=0 17ms
+2026-11-15T18:16:39.692332746+00:00 tcase-add begin u-VSCR-m259-a2
+2026-11-15T18:16:39.750045592+00:00 tcase-add end u-VSCR-m259-a2 exit=0 56ms
+2026-11-15T18:16:39.753503856+00:00 exemuta begin mutant=259
+2026-11-15T18:16:40.086045675+00:00 exemuta end mutant=259 exit=0 330ms
+2026-11-15T18:16:40.227792723+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:16:39.562443505+00:00",
+  "end_time": "2026-11-15T18:16:40.089590325+00:00",
+  "generation_ms": 21935.63412001822,
+  "execution_ms": 330.3348679910414,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m259-a2",
+  "scenario": {
+    "id": "u-VSCR-m259-a2",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [],
+          "year": []
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "Only the month array is provided, so the function\u2019s array output is observable. The original writes the current month, while the mutant writes the weekday plus one.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3411,
+    "output": 1676,
+    "total": 5087,
+    "cached": 0,
+    "reasoning": 1604,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.0004263,
+    "output": 0.000838,
+    "total": 0.0012643,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": true
+}
+2026-11-15T18:16:40.229834017+00:00 rollback begin mutant=259 scenario=u-VSCR-m259-a2
+2026-11-15T18:16:40.232186071+00:00 tcase-delete begin index=1
+2026-11-15T18:16:40.256893556+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:16:40.258817439+00:00 rollback exemuta begin mutant=259
+2026-11-15T18:16:40.287633155+00:00 rollback exemuta end mutant=259 exit=0
+2026-11-15T18:16:40.291345065+00:00 {"rollback": {"scenario_id": "u-VSCR-m259-a2", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m259-a2.scenario.json", "scenarios/u-VSCR-m259-a2.steps", "golden/u-VSCR-m259-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 259, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:16:40.293427009+00:00 {"equivalence": true, "mutant": 259, "model": "openai/gpt-6-luna"}
+2026-11-15T18:16:46.858360508+00:00 [u-VSCR] marked EQUIVALENT mutant 259
+2026-11-15T18:16:46.860343985+00:00 [u-VSCR] target=260 remaining=19
+2026-11-15T18:16:46.971468161+00:00 [u-VSCR] inspect begin mutant=260
+2026-11-15T18:16:46.976978970+00:00
+{
+  "inspection": {
+    "mutant_id": 260,
+    "detected_function": "getmmddyy",
+    "get_on": "((* month) = ((dateinfo->tm_yday) + 1)) ;",
+    "operator": "u-VSCR"
+  }
+}
+2026-11-15T18:16:46.978549067+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:16:59.338642743+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 12331.852928968146}
+2026-11-15T18:16:59.539872086+00:00 capture begin u-VSCR-m260-a1
+2026-11-15T18:16:59.559218827+00:00 capture end u-VSCR-m260-a1 exit=0 18ms
+2026-11-15T18:16:59.562777795+00:00 tcase-add begin u-VSCR-m260-a1
+2026-11-15T18:16:59.620258666+00:00 tcase-add end u-VSCR-m260-a1 exit=0 56ms
+2026-11-15T18:16:59.623193143+00:00 exemuta begin mutant=260
+2026-11-15T18:16:59.948203264+00:00 exemuta end mutant=260 exit=0 323ms
+2026-11-15T18:17:00.088806897+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-11-15T18:16:59.427906177+00:00",
+  "end_time": "2026-11-15T18:16:59.951633583+00:00",
+  "generation_ms": 12331.852928968146,
+  "execution_ms": 323.32346600014716,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m260-a1",
+  "scenario": {
+    "id": "u-VSCR-m260-a1",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        },
+        "bind": "m"
+      },
+      {
+        "call": "genweek",
+        "args": {
+          "week": "@m",
+          "weeknum": 1,
+          "startday": 1,
+          "daysinweek": 7,
+          "numdays": 31
+        }
+      }
+    ],
+    "observe": [
+      "return",
+      "stdout",
+      "stderr"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "getmmddyy writes tm_mon+1 (1..12) into month[0] in the original but tm_yday+1 (1..366) in the mutant. Binding the month array and feeding it to genweek makes week[0] hold that value, which genweek prints with %2d in row 0 of the calendar grid. The original prints a one/two-digit day-of-month-style number while the mutant prints a large day-of-year number (e.g. 7 vs 188 in July), so stdout differs. The arrays also surface on the return channel since getmmddyy is void with array parameters. The values coincide only if the scenario runs exactly on January 1 (tm_yday == tm_mon == 0); on any other date the outputs diverge, killing the mutant.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3287,
+    "output": 2254,
+    "total": 5541,
+    "cached": 0,
+    "reasoning": 1961,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.00049305,
+    "output": 0.001127,
+    "total": 0.00162005,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-11-15T18:17:00.090769304+00:00 rollback begin mutant=260 scenario=u-VSCR-m260-a1
+2026-11-15T18:17:00.093115897+00:00 tcase-delete begin index=1
+2026-11-15T18:17:00.117346110+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:17:00.118956047+00:00 rollback exemuta begin mutant=260
+2026-11-15T18:17:00.145575143+00:00 rollback exemuta end mutant=260 exit=0
+2026-11-15T18:17:00.148733221+00:00 {"rollback": {"scenario_id": "u-VSCR-m260-a1", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m260-a1.scenario.json", "scenarios/u-VSCR-m260-a1.steps", "golden/u-VSCR-m260-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 260, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:17:00.150283499+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:17:18.590441596+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 18413.320964958984}
+2026-11-15T18:17:18.828809822+00:00 capture begin u-VSCR-m260-a2
+2026-11-15T18:17:18.852141147+00:00 capture end u-VSCR-m260-a2 exit=0 21ms
+2026-11-15T18:17:18.856660439+00:00 tcase-add begin u-VSCR-m260-a2
+2026-11-15T18:17:18.924965933+00:00 tcase-add end u-VSCR-m260-a2 exit=0 66ms
+2026-11-15T18:17:18.928542812+00:00 exemuta begin mutant=260
+2026-11-15T18:17:19.262682793+00:00 exemuta end mutant=260 exit=0 332ms
+2026-11-15T18:17:19.393370480+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:17:18.681604168+00:00",
+  "end_time": "2026-11-15T18:17:19.266061291+00:00",
+  "generation_ms": 18413.320964958984,
+  "execution_ms": 332.451575959567,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m260-a2",
+  "scenario": {
+    "id": "u-VSCR-m260-a2",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "The call writes the current month, day, and year through its arrays. The mutant writes day-of-year plus one to month instead of month-of-year plus one, so the returned array values differ except on January 1.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3474,
+    "output": 1363,
+    "total": 4837,
+    "cached": 0,
+    "reasoning": 1275,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.000434175,
+    "output": 0.0006815,
+    "total": 0.001115675,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": true
+}
+2026-11-15T18:17:19.395268242+00:00 rollback begin mutant=260 scenario=u-VSCR-m260-a2
+2026-11-15T18:17:19.397631221+00:00 tcase-delete begin index=1
+2026-11-15T18:17:19.421700430+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:17:19.423729290+00:00 rollback exemuta begin mutant=260
+2026-11-15T18:17:19.449779080+00:00 rollback exemuta end mutant=260 exit=0
+2026-11-15T18:17:19.452843835+00:00 {"rollback": {"scenario_id": "u-VSCR-m260-a2", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m260-a2.scenario.json", "scenarios/u-VSCR-m260-a2.steps", "golden/u-VSCR-m260-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 260, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:17:19.454675417+00:00 {"equivalence": true, "mutant": 260, "model": "openai/gpt-6-luna"}
+2026-11-15T18:17:28.842311967+00:00 [u-VSCR] marked EQUIVALENT mutant 260
+2026-11-15T18:17:28.844861524+00:00 [u-VSCR] target=261 remaining=18
+2026-11-15T18:17:28.976553374+00:00 [u-VSCR] inspect begin mutant=261
+2026-11-15T18:17:28.982349457+00:00
+{
+  "inspection": {
+    "mutant_id": 261,
+    "detected_function": "getmmddyy",
+    "get_on": "((* day) = (dateinfo->tm_sec)) ;",
+    "operator": "u-VSCR"
+  }
+}
+2026-11-15T18:17:28.983961254+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:18:18.608517172+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 49595.924096996896}
+2026-11-15T18:18:18.852902614+00:00 capture begin u-VSCR-m261-a1
+2026-11-15T18:18:18.877674538+00:00 capture end u-VSCR-m261-a1 exit=0 23ms
+2026-11-15T18:18:18.882292437+00:00 tcase-add begin u-VSCR-m261-a1
+2026-11-15T18:18:18.949931455+00:00 tcase-add end u-VSCR-m261-a1 exit=0 65ms
+2026-11-15T18:18:18.953684453+00:00 exemuta begin mutant=261
+2026-11-15T18:18:19.280768796+00:00 exemuta end mutant=261 exit=0 325ms
+2026-11-15T18:18:19.418832367+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-11-15T18:18:18.703820157+00:00",
+  "end_time": "2026-11-15T18:18:19.284146278+00:00",
+  "generation_ms": 49595.924096996896,
+  "execution_ms": 325.0405520084314,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m261-a1",
+  "scenario": {
+    "id": "u-VSCR-m261-a1",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        }
+      },
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        }
+      },
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "The mutant replaces '*day = dateinfo->tm_mday' with '*day = dateinfo->tm_sec' inside getmmddyy, guarded by 'if (day)'. dispatch cannot reach the mutation because it calls getmmddyy(0, 0, &curyear) with a NULL day pointer, so I call getmmddyy directly with three non-NULL int buffers, which reaches the mutated statement. getmmddyy is void and produces no stdout/stderr; its only effect is writing its array out-parameters, which are reported on the return channel. The original stores the day-of-month (tm_mday, range 1-31) into day[0], while the mutant stores the wall-clock seconds (tm_sec, range 0-59); month[0] (tm_mon+1) and year[0] (tm_year) are untouched by the mutation and identical in both versions. Therefore the reported day buffer differs between original and mutant whenever the current second does not coincidentally equal the day of month. Repeating the call several times hedges against that coincidence: tm_mday is constant for the whole day, so if any two calls land in different seconds their tm_sec readings cannot both equal tm_mday, guaranteeing an observable difference on the return channel.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3279,
+    "output": 9557,
+    "total": 12836,
+    "cached": 0,
+    "reasoning": 9366,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.00049185,
+    "output": 0.0047785,
+    "total": 0.00527035,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-11-15T18:18:19.420776040+00:00 rollback begin mutant=261 scenario=u-VSCR-m261-a1
+2026-11-15T18:18:19.423006115+00:00 tcase-delete begin index=1
+2026-11-15T18:18:19.447892047+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:18:19.449720929+00:00 rollback exemuta begin mutant=261
+2026-11-15T18:18:19.477629220+00:00 rollback exemuta end mutant=261 exit=0
+2026-11-15T18:18:19.481111278+00:00 {"rollback": {"scenario_id": "u-VSCR-m261-a1", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m261-a1.scenario.json", "scenarios/u-VSCR-m261-a1.steps", "golden/u-VSCR-m261-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 261, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:18:19.482819559+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:18:39.077219971+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 19564.518206985667}
+2026-11-15T18:18:39.276418431+00:00 capture begin u-VSCR-m261-a2
+2026-11-15T18:18:39.296634628+00:00 capture end u-VSCR-m261-a2 exit=0 18ms
+2026-11-15T18:18:39.300151766+00:00 tcase-add begin u-VSCR-m261-a2
+2026-11-15T18:18:39.359994856+00:00 tcase-add end u-VSCR-m261-a2 exit=0 58ms
+2026-11-15T18:18:39.363198055+00:00 exemuta begin mutant=261
+2026-11-15T18:18:39.687086769+00:00 exemuta end mutant=261 exit=0 322ms
+2026-11-15T18:18:39.827519765+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:18:39.164444843+00:00",
+  "end_time": "2026-11-15T18:18:39.690445922+00:00",
+  "generation_ms": 19564.518206985667,
+  "execution_ms": 322.15383602306247,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m261-a2",
+  "scenario": {
+    "id": "u-VSCR-m261-a2",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "day": [
+            0
+          ]
+        }
+      },
+      {
+        "call": "getmmddyy",
+        "args": {
+          "day": [
+            0
+          ]
+        }
+      },
+      {
+        "call": "getmmddyy",
+        "args": {
+          "day": [
+            0
+          ]
+        }
+      },
+      {
+        "call": "getmmddyy",
+        "args": {
+          "day": [
+            0
+          ]
+        }
+      },
+      {
+        "call": "getmmddyy",
+        "args": {
+          "day": [
+            0
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "Leave month and year null so the day array is the sole output. The original writes the day of the month, while the mutant writes the current seconds value; repeated calls make it more likely that at least one observed value distinguishes them.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3454,
+    "output": 1514,
+    "total": 4968,
+    "cached": 0,
+    "reasoning": 1376,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.000431675,
+    "output": 0.000757,
+    "total": 0.001188675,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": true
+}
+2026-11-15T18:18:39.829622307+00:00 rollback begin mutant=261 scenario=u-VSCR-m261-a2
+2026-11-15T18:18:39.832037280+00:00 tcase-delete begin index=1
+2026-11-15T18:18:39.856963074+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:18:39.859003974+00:00 rollback exemuta begin mutant=261
+2026-11-15T18:18:39.886884011+00:00 rollback exemuta end mutant=261 exit=0
+2026-11-15T18:18:39.890354347+00:00 {"rollback": {"scenario_id": "u-VSCR-m261-a2", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m261-a2.scenario.json", "scenarios/u-VSCR-m261-a2.steps", "golden/u-VSCR-m261-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 261, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:18:39.892360800+00:00 {"equivalence": true, "mutant": 261, "model": "openai/gpt-6-luna"}
+2026-11-15T18:18:45.552215459+00:00 [u-VSCR] marked EQUIVALENT mutant 261
+2026-11-15T18:18:45.554365089+00:00 [u-VSCR] target=262 remaining=17
+2026-11-15T18:18:45.669969751+00:00 [u-VSCR] inspect begin mutant=262
+2026-11-15T18:18:45.675777243+00:00
+{
+  "inspection": {
+    "mutant_id": 262,
+    "detected_function": "getmmddyy",
+    "get_on": "((* day) = (dateinfo->tm_min)) ;",
+    "operator": "u-VSCR"
+  }
+}
+2026-11-15T18:18:45.677422781+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:19:12.972110919+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 27266.13244100008}
+2026-11-15T18:19:13.170254465+00:00 capture begin u-VSCR-m262-a1
+2026-11-15T18:19:13.189255551+00:00 capture end u-VSCR-m262-a1 exit=0 17ms
+2026-11-15T18:19:13.192795951+00:00 tcase-add begin u-VSCR-m262-a1
+2026-11-15T18:19:13.251450900+00:00 tcase-add end u-VSCR-m262-a1 exit=0 57ms
+2026-11-15T18:19:13.255003011+00:00 exemuta begin mutant=262
+2026-11-15T18:19:13.578390134+00:00 exemuta end mutant=262 exit=0 321ms
+2026-11-15T18:19:13.722405298+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-11-15T18:19:13.060239168+00:00",
+  "end_time": "2026-11-15T18:19:13.582003498+00:00",
+  "generation_ms": 27266.13244100008,
+  "execution_ms": 321.2883369997144,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m262-a1",
+  "scenario": {
+    "id": "u-VSCR-m262-a1",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "Mutant 262 changes '*day = dateinfo->tm_mday' to '*day = dateinfo->tm_min' in getmmddyy. Calling getmmddyy with a non-null day array forces both versions to write through the day pointer: the original stores the day of month (1-31) while the mutant stores the current minute (0-59). Since the arrays passed in are reported with their final contents on the return channel, the observed day[0] value differs whenever tm_min != tm_mday - which is guaranteed whenever the current minute is 0 or greater than 31, and fails to distinguish only in the rare case the minute happens to equal the day of the month. Month and year outputs are untouched by the mutation and serve as sanity context on the same return observation.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3279,
+    "output": 3514,
+    "total": 6793,
+    "cached": 0,
+    "reasoning": 3282,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.00039348,
+    "output": 0.0014056,
+    "total": 0.00179908,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-11-15T18:19:13.724383453+00:00 rollback begin mutant=262 scenario=u-VSCR-m262-a1
+2026-11-15T18:19:13.726618313+00:00 tcase-delete begin index=1
+2026-11-15T18:19:13.750913252+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:19:13.752470328+00:00 rollback exemuta begin mutant=262
+2026-11-15T18:19:13.778807891+00:00 rollback exemuta end mutant=262 exit=0
+2026-11-15T18:19:13.782187192+00:00 {"rollback": {"scenario_id": "u-VSCR-m262-a1", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m262-a1.scenario.json", "scenarios/u-VSCR-m262-a1.steps", "golden/u-VSCR-m262-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 262, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:19:13.783857114+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:19:35.397574489+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 21584.945780981798}
+2026-11-15T18:19:35.589816123+00:00 capture begin u-VSCR-m262-a2
+2026-11-15T18:19:35.608280200+00:00 capture end u-VSCR-m262-a2 exit=0 17ms
+2026-11-15T18:19:35.612209399+00:00 tcase-add begin u-VSCR-m262-a2
+2026-11-15T18:19:35.669498772+00:00 tcase-add end u-VSCR-m262-a2 exit=0 55ms
+2026-11-15T18:19:35.672696114+00:00 exemuta begin mutant=262
+2026-11-15T18:19:35.988220485+00:00 exemuta end mutant=262 exit=0 313ms
+2026-11-15T18:19:36.126319395+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:19:35.482990180+00:00",
+  "end_time": "2026-11-15T18:19:35.991731217+00:00",
+  "generation_ms": 21584.945780981798,
+  "execution_ms": 313.3577010012232,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m262-a2",
+  "scenario": {
+    "id": "u-VSCR-m262-a2",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "day": [
+            0
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "Pass only the day array so the void call exposes that array on the return channel. The original writes tm_mday, while the mutant writes tm_min.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3392,
+    "output": 1578,
+    "total": 4970,
+    "cached": 0,
+    "reasoning": 1512,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.000423925,
+    "output": 0.000789,
+    "total": 0.001212925,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": true
+}
+2026-11-15T18:19:36.128193985+00:00 rollback begin mutant=262 scenario=u-VSCR-m262-a2
+2026-11-15T18:19:36.130564997+00:00 tcase-delete begin index=1
+2026-11-15T18:19:36.155572975+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:19:36.157412377+00:00 rollback exemuta begin mutant=262
+2026-11-15T18:19:36.184776986+00:00 rollback exemuta end mutant=262 exit=0
+2026-11-15T18:19:36.188169037+00:00 {"rollback": {"scenario_id": "u-VSCR-m262-a2", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m262-a2.scenario.json", "scenarios/u-VSCR-m262-a2.steps", "golden/u-VSCR-m262-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 262, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:19:36.190089273+00:00 {"equivalence": true, "mutant": 262, "model": "openai/gpt-6-luna"}
+2026-11-15T18:19:42.145168989+00:00 [u-VSCR] marked EQUIVALENT mutant 262
+2026-11-15T18:19:42.147098166+00:00 [u-VSCR] target=263 remaining=16
+2026-11-15T18:19:42.257364052+00:00 [u-VSCR] inspect begin mutant=263
+2026-11-15T18:19:42.262620912+00:00
+{
+  "inspection": {
+    "mutant_id": 263,
+    "detected_function": "getmmddyy",
+    "get_on": "((* day) = (dateinfo->tm_hour)) ;",
+    "operator": "u-VSCR"
+  }
+}
+2026-11-15T18:19:42.264311117+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:20:05.605049622+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 23311.035935010295}
+2026-11-15T18:20:05.805027594+00:00 capture begin u-VSCR-m263-a1
+2026-11-15T18:20:05.858497028+00:00 capture end u-VSCR-m263-a1 exit=0 51ms
+2026-11-15T18:20:05.862758570+00:00 tcase-add begin u-VSCR-m263-a1
+2026-11-15T18:20:05.924596872+00:00 tcase-add end u-VSCR-m263-a1 exit=0 60ms
+2026-11-15T18:20:05.927574772+00:00 exemuta begin mutant=263
+2026-11-15T18:20:06.272290846+00:00 exemuta end mutant=263 exit=0 343ms
+2026-11-15T18:20:06.412307745+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-11-15T18:20:05.693422331+00:00",
+  "end_time": "2026-11-15T18:20:06.275968733+00:00",
+  "generation_ms": 23311.035935010295,
+  "execution_ms": 342.76668599341065,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m263-a1",
+  "scenario": {
+    "id": "u-VSCR-m263-a1",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            1
+          ],
+          "day": [
+            1
+          ],
+          "year": [
+            2020
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "The mutant replaces '*day = dateinfo->tm_mday' with '*day = dateinfo->tm_hour'. Calling getmmddyy with non-null month/day/year arrays makes the harness report the out-arrays on the return channel. The original stores the day of month (1-31) in day, while the mutant stores the current hour (0-23); these values differ at any run time where the hour is not equal to the day of the month, so the reported day array differs between original and mutant on the return channel. No pointer chaining is needed since the arrays themselves are the observed output.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3279,
+    "output": 2619,
+    "total": 5898,
+    "cached": 0,
+    "reasoning": 2427,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.00039348,
+    "output": 0.0007857,
+    "total": 0.00117918,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-11-15T18:20:06.414316294+00:00 rollback begin mutant=263 scenario=u-VSCR-m263-a1
+2026-11-15T18:20:06.416437042+00:00 tcase-delete begin index=1
+2026-11-15T18:20:06.441182799+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:20:06.443252474+00:00 rollback exemuta begin mutant=263
+2026-11-15T18:20:06.471486340+00:00 rollback exemuta end mutant=263 exit=0
+2026-11-15T18:20:06.475034898+00:00 {"rollback": {"scenario_id": "u-VSCR-m263-a1", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m263-a1.scenario.json", "scenarios/u-VSCR-m263-a1.steps", "golden/u-VSCR-m263-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 263, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:20:06.476715101+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:20:29.362910970+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 22857.55589295877}
+2026-11-15T18:20:29.559002974+00:00 capture begin u-VSCR-m263-a2
+2026-11-15T18:20:29.578530804+00:00 capture end u-VSCR-m263-a2 exit=0 18ms
+2026-11-15T18:20:29.582158215+00:00 tcase-add begin u-VSCR-m263-a2
+2026-11-15T18:20:29.639519663+00:00 tcase-add end u-VSCR-m263-a2 exit=0 55ms
+2026-11-15T18:20:29.642694405+00:00 exemuta begin mutant=263
+2026-11-15T18:20:29.965268251+00:00 exemuta end mutant=263 exit=0 321ms
+2026-11-15T18:20:30.106949627+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:20:29.450369578+00:00",
+  "end_time": "2026-11-15T18:20:29.968669147+00:00",
+  "generation_ms": 22857.55589295877,
+  "execution_ms": 320.78382902545854,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m263-a2",
+  "scenario": {
+    "id": "u-VSCR-m263-a2",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [],
+          "day": [
+            0
+          ],
+          "year": []
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "Leave month and year null while observing the sole non-null array, day; the original stores tm_mday there, while the mutant stores tm_hour.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3393,
+    "output": 1594,
+    "total": 4987,
+    "cached": 0,
+    "reasoning": 1524,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.00042405,
+    "output": 0.000797,
+    "total": 0.00122105,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": true
+}
+2026-11-15T18:20:30.109008672+00:00 rollback begin mutant=263 scenario=u-VSCR-m263-a2
+2026-11-15T18:20:30.111370001+00:00 tcase-delete begin index=1
+2026-11-15T18:20:30.136076295+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:20:30.138221330+00:00 rollback exemuta begin mutant=263
+2026-11-15T18:20:30.165997870+00:00 rollback exemuta end mutant=263 exit=0
+2026-11-15T18:20:30.169263084+00:00 {"rollback": {"scenario_id": "u-VSCR-m263-a2", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m263-a2.scenario.json", "scenarios/u-VSCR-m263-a2.steps", "golden/u-VSCR-m263-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 263, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:20:30.171046390+00:00 {"equivalence": true, "mutant": 263, "model": "openai/gpt-6-luna"}
+2026-11-15T18:20:35.173565250+00:00 [u-VSCR] marked EQUIVALENT mutant 263
+2026-11-15T18:20:35.175493538+00:00 [u-VSCR] target=264 remaining=15
+2026-11-15T18:20:35.288675871+00:00 [u-VSCR] inspect begin mutant=264
+2026-11-15T18:20:35.294139293+00:00
+{
+  "inspection": {
+    "mutant_id": 264,
+    "detected_function": "getmmddyy",
+    "get_on": "((* day) = (dateinfo->tm_gmtoff)) ;",
+    "operator": "u-VSCR"
+  }
+}
+2026-11-15T18:20:35.295766859+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:20:42.469760613+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 7145.282740006223}
+2026-11-15T18:20:42.667301347+00:00 capture begin u-VSCR-m264-a1
+2026-11-15T18:20:42.686150942+00:00 capture end u-VSCR-m264-a1 exit=0 17ms
+2026-11-15T18:20:42.689660471+00:00 tcase-add begin u-VSCR-m264-a1
+2026-11-15T18:20:42.747694873+00:00 tcase-add end u-VSCR-m264-a1 exit=0 56ms
+2026-11-15T18:20:42.750865719+00:00 exemuta begin mutant=264
+2026-11-15T18:20:43.074076359+00:00 exemuta end mutant=264 exit=0 321ms
+2026-11-15T18:20:43.216755705+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-11-15T18:20:42.556840413+00:00",
+  "end_time": "2026-11-15T18:20:43.077465222+00:00",
+  "generation_ms": 7145.282740006223,
+  "execution_ms": 321.09119498636574,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m264-a1",
+  "scenario": {
+    "id": "u-VSCR-m264-a1",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "The mutant replaces '*day = dateinfo->tm_mday' with '*day = dateinfo->tm_gmtoff'. Calling getmmddyy with a non-NULL day array forces the out-parameter to be written: the original stores the day of month (1-31) while the mutant stores the timezone offset in seconds (0 or a multiple of hundreds/thousands of seconds), so the array reported on the return channel differs between original and mutant.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3282,
+    "output": 2071,
+    "total": 5353,
+    "cached": 0,
+    "reasoning": 1930,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.00039384,
+    "output": 0.0010355,
+    "total": 0.00142934,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-11-15T18:20:43.218640827+00:00 rollback begin mutant=264 scenario=u-VSCR-m264-a1
+2026-11-15T18:20:43.220973291+00:00 tcase-delete begin index=1
+2026-11-15T18:20:43.245015655+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:20:43.246678578+00:00 rollback exemuta begin mutant=264
+2026-11-15T18:20:43.273406637+00:00 rollback exemuta end mutant=264 exit=0
+2026-11-15T18:20:43.276619698+00:00 {"rollback": {"scenario_id": "u-VSCR-m264-a1", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m264-a1.scenario.json", "scenarios/u-VSCR-m264-a1.steps", "golden/u-VSCR-m264-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 264, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:20:43.278411562+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:20:53.938111349+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 10631.313281017356}
+2026-11-15T18:20:54.133508476+00:00 capture begin u-VSCR-m264-a2
+2026-11-15T18:20:54.151753185+00:00 capture end u-VSCR-m264-a2 exit=0 16ms
+2026-11-15T18:20:54.155474368+00:00 tcase-add begin u-VSCR-m264-a2
+2026-11-15T18:20:54.212184498+00:00 tcase-add end u-VSCR-m264-a2 exit=0 55ms
+2026-11-15T18:20:54.215464398+00:00 exemuta begin mutant=264
+2026-11-15T18:20:54.535038558+00:00 exemuta end mutant=264 exit=0 318ms
+2026-11-15T18:20:54.675971270+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:20:54.024772718+00:00",
+  "end_time": "2026-11-15T18:20:54.538528610+00:00",
+  "generation_ms": 10631.313281017356,
+  "execution_ms": 317.62193399481475,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m264-a2",
+  "scenario": {
+    "id": "u-VSCR-m264-a2",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [],
+          "day": [
+            0
+          ],
+          "year": []
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "Only day is non-null, so the void call reports that array. The original writes the day of the month; the mutant writes the timezone offset, distinguishing the results.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3398,
+    "output": 701,
+    "total": 4099,
+    "cached": 0,
+    "reasoning": 627,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.000424675,
+    "output": 0.0003505,
+    "total": 0.000775175,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": true
+}
+2026-11-15T18:20:54.677811476+00:00 rollback begin mutant=264 scenario=u-VSCR-m264-a2
+2026-11-15T18:20:54.680297430+00:00 tcase-delete begin index=1
+2026-11-15T18:20:54.705088083+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:20:54.706983937+00:00 rollback exemuta begin mutant=264
+2026-11-15T18:20:54.734993626+00:00 rollback exemuta end mutant=264 exit=0
+2026-11-15T18:20:54.738688114+00:00 {"rollback": {"scenario_id": "u-VSCR-m264-a2", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m264-a2.scenario.json", "scenarios/u-VSCR-m264-a2.steps", "golden/u-VSCR-m264-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 264, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:20:54.740653223+00:00 {"equivalence": true, "mutant": 264, "model": "openai/gpt-6-luna"}
+2026-11-15T18:21:00.680078486+00:00 [u-VSCR] marked EQUIVALENT mutant 264
+2026-11-15T18:21:00.681953213+00:00 [u-VSCR] target=265 remaining=14
+2026-11-15T18:21:00.798890608+00:00 [u-VSCR] inspect begin mutant=265
+2026-11-15T18:21:00.805098535+00:00
+{
+  "inspection": {
+    "mutant_id": 265,
+    "detected_function": "getmmddyy",
+    "get_on": "((* day) = (dateinfo->tm_isdst)) ;",
+    "operator": "u-VSCR"
+  }
+}
+2026-11-15T18:21:00.806735117+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:21:10.430310968+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 9594.6957260021}
+2026-11-15T18:21:10.626400610+00:00 capture begin u-VSCR-m265-a1
+2026-11-15T18:21:10.645137997+00:00 capture end u-VSCR-m265-a1 exit=0 17ms
+2026-11-15T18:21:10.648530286+00:00 tcase-add begin u-VSCR-m265-a1
+2026-11-15T18:21:10.710433419+00:00 tcase-add end u-VSCR-m265-a1 exit=0 60ms
+2026-11-15T18:21:10.714208690+00:00 exemuta begin mutant=265
+2026-11-15T18:21:11.142501484+00:00 exemuta end mutant=265 exit=0 426ms
+2026-11-15T18:21:11.275602971+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-11-15T18:21:10.517150230+00:00",
+  "end_time": "2026-11-15T18:21:11.145976169+00:00",
+  "generation_ms": 9594.6957260021,
+  "execution_ms": 426.24107899609953,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m265-a1",
+  "scenario": {
+    "id": "u-VSCR-m265-a1",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "Call getmmddyy directly with non-NULL day pointer. The original writes dateinfo->tm_mday (day of month, 1-31) into day[0], while the mutant writes dateinfo->tm_isdst (0, 1, or -1). Since tm_mday is at least 1 and almost never equals tm_isdst, the reported day array on the return channel will differ between original and mutant. Note that dispatch calls getmmddyy(0,0,&curyear) with a NULL day pointer, so the mutation is skipped there; a direct call is required to reach the mutated assignment.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3298,
+    "output": 619,
+    "total": 3917,
+    "cached": 17,
+    "reasoning": 440,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.00019737,
+    "output": 0.0001857,
+    "total": 0.00038307,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-11-15T18:21:11.277512409+00:00 rollback begin mutant=265 scenario=u-VSCR-m265-a1
+2026-11-15T18:21:11.279915314+00:00 tcase-delete begin index=1
+2026-11-15T18:21:11.304022676+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:21:11.305647409+00:00 rollback exemuta begin mutant=265
+2026-11-15T18:21:11.332361433+00:00 rollback exemuta end mutant=265 exit=0
+2026-11-15T18:21:11.335913177+00:00 {"rollback": {"scenario_id": "u-VSCR-m265-a1", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m265-a1.scenario.json", "scenarios/u-VSCR-m265-a1.steps", "golden/u-VSCR-m265-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 265, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:21:11.337315761+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:21:34.336547635+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 22969.22910201829}
+2026-11-15T18:21:34.531310753+00:00 capture begin u-VSCR-m265-a2
+2026-11-15T18:21:34.550156395+00:00 capture end u-VSCR-m265-a2 exit=0 17ms
+2026-11-15T18:21:34.553833796+00:00 tcase-add begin u-VSCR-m265-a2
+2026-11-15T18:21:34.611180154+00:00 tcase-add end u-VSCR-m265-a2 exit=0 56ms
+2026-11-15T18:21:34.614460511+00:00 exemuta begin mutant=265
+2026-11-15T18:21:34.931916325+00:00 exemuta end mutant=265 exit=0 316ms
+2026-11-15T18:21:35.064591676+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:21:34.423071131+00:00",
+  "end_time": "2026-11-15T18:21:34.935240225+00:00",
+  "generation_ms": 22969.22910201829,
+  "execution_ms": 315.53964101476595,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m265-a2",
+  "scenario": {
+    "id": "u-VSCR-m265-a2",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "day": [
+            0
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "Supply only the day array so the void call reports that array on the return channel. The original writes the current day of month, while the mutant writes the daylight-saving flag.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3394,
+    "output": 1969,
+    "total": 5363,
+    "cached": 0,
+    "reasoning": 1899,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.000424175,
+    "output": 0.0009845,
+    "total": 0.001408675,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": true
+}
+2026-11-15T18:21:35.066485084+00:00 rollback begin mutant=265 scenario=u-VSCR-m265-a2
+2026-11-15T18:21:35.068730700+00:00 tcase-delete begin index=1
+2026-11-15T18:21:35.093502043+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:21:35.095388397+00:00 rollback exemuta begin mutant=265
+2026-11-15T18:21:35.124106017+00:00 rollback exemuta end mutant=265 exit=0
+2026-11-15T18:21:35.127797953+00:00 {"rollback": {"scenario_id": "u-VSCR-m265-a2", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m265-a2.scenario.json", "scenarios/u-VSCR-m265-a2.steps", "golden/u-VSCR-m265-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 265, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:21:35.129915084+00:00 {"equivalence": true, "mutant": 265, "model": "openai/gpt-6-luna"}
+2026-11-15T18:21:39.893933430+00:00 [u-VSCR] marked EQUIVALENT mutant 265
+2026-11-15T18:21:39.896011013+00:00 [u-VSCR] target=266 remaining=13
+2026-11-15T18:21:40.008573263+00:00 [u-VSCR] inspect begin mutant=266
+2026-11-15T18:21:40.014466202+00:00
+{
+  "inspection": {
+    "mutant_id": 266,
+    "detected_function": "getmmddyy",
+    "get_on": "((* day) = (dateinfo->tm_mon)) ;",
+    "operator": "u-VSCR"
+  }
+}
+2026-11-15T18:21:40.016122159+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:22:04.902201453+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 24857.043188996613}
+2026-11-15T18:22:05.099113560+00:00 capture begin u-VSCR-m266-a1
+2026-11-15T18:22:05.118319330+00:00 capture end u-VSCR-m266-a1 exit=0 17ms
+2026-11-15T18:22:05.122161396+00:00 tcase-add begin u-VSCR-m266-a1
+2026-11-15T18:22:05.178931934+00:00 tcase-add end u-VSCR-m266-a1 exit=0 55ms
+2026-11-15T18:22:05.182090325+00:00 exemuta begin mutant=266
+2026-11-15T18:22:05.501536850+00:00 exemuta end mutant=266 exit=0 317ms
+2026-11-15T18:22:05.642566035+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-11-15T18:22:04.989783602+00:00",
+  "end_time": "2026-11-15T18:22:05.505091363+00:00",
+  "generation_ms": 24857.043188996613,
+  "execution_ms": 317.40876799449325,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m266-a1",
+  "scenario": {
+    "id": "u-VSCR-m266-a1",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            -1
+          ],
+          "day": [
+            -1
+          ],
+          "year": [
+            -1
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "The mutant rewrites the day assignment inside getmmddyy from *day = dateinfo->tm_mday to *day = dateinfo->tm_mon (the get_on statement). The only caller in the program, dispatch, invokes getmmddyy(0, 0, &curyear) with a NULL day pointer, so the mutated statement is skipped and stdout would be identical; therefore getmmddyy must be called directly with a non-NULL day array to reach the mutation. Passing three one-element int arrays lets the guards (if (month), if (day), if (year)) all be true, so the mutated statement executes and writes through the day pointer. getmmddyy is void and its array arguments are reported on the return channel: the original stores tm_mday (range 1..31) into day, while the mutant stores tm_mon (range 0..11). These values differ on every date except the rare ones where the day-of-month equals the zero-based month index, so the reported day array distinguishes original from mutant on the return channel, while month (tm_mon+1) and year (tm_year) remain identical in both versions.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3279,
+    "output": 3482,
+    "total": 6761,
+    "cached": 0,
+    "reasoning": 3290,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.00049185,
+    "output": 0.001741,
+    "total": 0.00223285,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-11-15T18:22:05.644756560+00:00 rollback begin mutant=266 scenario=u-VSCR-m266-a1
+2026-11-15T18:22:05.647166369+00:00 tcase-delete begin index=1
+2026-11-15T18:22:05.671464276+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:22:05.673035448+00:00 rollback exemuta begin mutant=266
+2026-11-15T18:22:05.699231485+00:00 rollback exemuta end mutant=266 exit=0
+2026-11-15T18:22:05.702461024+00:00 {"rollback": {"scenario_id": "u-VSCR-m266-a1", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m266-a1.scenario.json", "scenarios/u-VSCR-m266-a1.steps", "golden/u-VSCR-m266-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 266, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:22:05.703902996+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:22:36.852551008+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 31119.92119200295}
+2026-11-15T18:22:37.047421144+00:00 capture begin u-VSCR-m266-a2
+2026-11-15T18:22:37.065862359+00:00 capture end u-VSCR-m266-a2 exit=0 17ms
+2026-11-15T18:22:37.069405259+00:00 tcase-add begin u-VSCR-m266-a2
+2026-11-15T18:22:37.127534614+00:00 tcase-add end u-VSCR-m266-a2 exit=0 57ms
+2026-11-15T18:22:37.130760651+00:00 exemuta begin mutant=266
+2026-11-15T18:22:37.453335622+00:00 exemuta end mutant=266 exit=0 321ms
+2026-11-15T18:22:37.597451088+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:22:36.938948388+00:00",
+  "end_time": "2026-11-15T18:22:37.457055266+00:00",
+  "generation_ms": 31119.92119200295,
+  "execution_ms": 320.5374740064144,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m266-a2",
+  "scenario": {
+    "id": "u-VSCR-m266-a2",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "The mutant assigns the zero-based month to day instead of the day of the month, so observing the output arrays distinguishes it whenever those values differ.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3392,
+    "output": 2365,
+    "total": 5757,
+    "cached": 0,
+    "reasoning": 2293,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.000423925,
+    "output": 0.0011825,
+    "total": 0.001606425,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": true
+}
+2026-11-15T18:22:37.599315662+00:00 rollback begin mutant=266 scenario=u-VSCR-m266-a2
+2026-11-15T18:22:37.601685435+00:00 tcase-delete begin index=1
+2026-11-15T18:22:37.626519627+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:22:37.628267013+00:00 rollback exemuta begin mutant=266
+2026-11-15T18:22:37.656161059+00:00 rollback exemuta end mutant=266 exit=0
+2026-11-15T18:22:37.659729194+00:00 {"rollback": {"scenario_id": "u-VSCR-m266-a2", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m266-a2.scenario.json", "scenarios/u-VSCR-m266-a2.steps", "golden/u-VSCR-m266-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 266, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:22:37.661730338+00:00 {"equivalence": true, "mutant": 266, "model": "openai/gpt-6-luna"}
+2026-11-15T18:22:42.902624666+00:00 [u-VSCR] marked EQUIVALENT mutant 266
+2026-11-15T18:22:42.904456281+00:00 [u-VSCR] target=267 remaining=12
+2026-11-15T18:22:43.016799275+00:00 [u-VSCR] inspect begin mutant=267
+2026-11-15T18:22:43.022057873+00:00
+{
+  "inspection": {
+    "mutant_id": 267,
+    "detected_function": "getmmddyy",
+    "get_on": "((* day) = (dateinfo->tm_year)) ;",
+    "operator": "u-VSCR"
+  }
+}
+2026-11-15T18:22:43.023542603+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:24:59.928457933+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 136877.3207400227}
+2026-11-15T18:25:00.157519933+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-11-15T18:25:00.023103494+00:00",
+  "end_time": "2026-11-15T18:25:00.025376107+00:00",
+  "generation_ms": 136877.3207400227,
+  "execution_ms": 0.0,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m267-a1",
+  "scenario": {
+    "id": "u-VSCR-m267-a1",
+    "steps": [
+      {
+        "call": "scenario_new_int",
+        "args": {
+          "n": 7
+        },
+        "bind": "daybuf"
+      },
+      {
+        "call": "scenario_new_int",
+        "args": {
+          "n": 1
+        },
+        "bind": "scratch"
+      },
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": "@scratch",
+          "day": "@daybuf",
+          "year": "@scratch"
+        }
+      },
+      {
+        "call": "genweek",
+        "args": {
+          "week": "@daybuf",
+          "weeknum": 1,
+          "startday": 1,
+          "daysinweek": 7,
+          "numdays": 31
+        }
+      }
+    ],
+    "observe": [
+      "return",
+      "stdout",
+      "stderr"
+    ]
+  },
+  "proteum_tcase_index": null,
+  "rationality": "The mutant replaces '*day = dateinfo->tm_mday' with '*day = dateinfo->tm_year'. Calling getmmddyy with a non-NULL day buffer makes the original store today's day-of-month (1-31) while the mutant stores tm_year (years since 1900, which is >= 100 for any modern run), so the stored values can never coincide. The same bound buffer is then passed to genweek as week[]: genweek prints week[0] with %2d on stdout and, being a void function taking one array, also reports the array on the return channel, so the original (e.g. 15) and the mutant (e.g. 125) produce visibly different output. month and year share a separate scratch int so the year write cannot clobber the day slot, and weeknum=1 keeps THESPLIT false so the only differing text is the day value itself.",
+  "validation": {
+    "original_runner_exit_code": null,
+    "original_runner_ok": false,
+    "tcase_add_ok": false,
+    "exemuta_exec_ok": false
+  },
+  "outcome": {
+    "target_life": null,
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3279,
+    "output": 14248,
+    "total": 17527,
+    "cached": 0,
+    "reasoning": 13908,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.000354132,
+    "output": 0.0049868,
+    "total": 0.005340932,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": false,
+  "runner_output_tail": "steps[0]: call 'scenario_new_int' is not in scenario_dispatch.c\nsteps[1]: call 'scenario_new_int' is not in scenario_dispatch.c"
+}
+2026-11-15T18:25:00.159388871+00:00 rollback begin mutant=267 scenario=u-VSCR-m267-a1
+2026-11-15T18:25:00.161589477+00:00 rollback exemuta begin mutant=267
+2026-11-15T18:25:00.188820568+00:00 rollback exemuta end mutant=267 exit=0
+2026-11-15T18:25:00.192348115+00:00 {"rollback": {"scenario_id": "u-VSCR-m267-a1", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 267, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:25:00.194130757+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:25:19.566297064+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 19341.5812170133}
+2026-11-15T18:25:19.786266903+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:25:19.654999474+00:00",
+  "end_time": "2026-11-15T18:25:19.656977490+00:00",
+  "generation_ms": 19341.5812170133,
+  "execution_ms": 0.0,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m267-a2",
+  "scenario": {
+    "id": "u-VSCR-m267-a2",
+    "steps": [
+      {
+        "call": "scenario_new_int",
+        "args": {
+          "n": 7
+        },
+        "bind": "daybuf"
+      },
+      {
+        "call": "scenario_new_int",
+        "args": {
+          "n": 1
+        },
+        "bind": "monthbuf"
+      },
+      {
+        "call": "scenario_new_int",
+        "args": {
+          "n": 1
+        },
+        "bind": "yearbuf"
+      },
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": "@monthbuf",
+          "day": "@daybuf",
+          "year": "@yearbuf"
+        }
+      },
+      {
+        "call": "genweek",
+        "args": {
+          "week": "@daybuf",
+          "weeknum": 1,
+          "startday": 1,
+          "daysinweek": 7,
+          "numdays": 31
+        }
+      }
+    ],
+    "observe": [
+      "stdout"
+    ]
+  },
+  "proteum_tcase_index": null,
+  "rationality": "genweek prints the first nonzero week entry. The original stores the current day of the month in daybuf[0], while the mutant stores tm_year there, so their printed output differs.",
+  "validation": {
+    "original_runner_exit_code": null,
+    "original_runner_ok": false,
+    "tcase_add_ok": false,
+    "exemuta_exec_ok": false
+  },
+  "outcome": {
+    "target_life": null,
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3492,
+    "output": 1591,
+    "total": 5083,
+    "cached": 0,
+    "reasoning": 1418,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.000436425,
+    "output": 0.0007955,
+    "total": 0.001231925,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": false,
+  "runner_output_tail": "steps[0]: call 'scenario_new_int' is not in scenario_dispatch.c\nsteps[1]: call 'scenario_new_int' is not in scenario_dispatch.c\nsteps[2]: call 'scenario_new_int' is not in scenario_dispatch.c"
+}
+2026-11-15T18:25:19.788355137+00:00 rollback begin mutant=267 scenario=u-VSCR-m267-a2
+2026-11-15T18:25:19.790605377+00:00 rollback exemuta begin mutant=267
+2026-11-15T18:25:19.818124710+00:00 rollback exemuta end mutant=267 exit=0
+2026-11-15T18:25:19.821563430+00:00 {"rollback": {"scenario_id": "u-VSCR-m267-a2", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 267, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:25:19.823235530+00:00 {"equivalence": true, "mutant": 267, "model": "openai/gpt-6-luna"}
+2026-11-15T18:25:26.244131803+00:00 [u-VSCR] marked EQUIVALENT mutant 267
+2026-11-15T18:25:26.246101141+00:00 [u-VSCR] target=268 remaining=11
+2026-11-15T18:25:26.363801378+00:00 [u-VSCR] inspect begin mutant=268
+2026-11-15T18:25:26.369417131+00:00
+{
+  "inspection": {
+    "mutant_id": 268,
+    "detected_function": "getmmddyy",
+    "get_on": "((* day) = (dateinfo->tm_wday)) ;",
+    "operator": "u-VSCR"
+  }
+}
+2026-11-15T18:25:26.371077648+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:25:33.595068424+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 7195.218416978605}
+2026-11-15T18:25:33.797795684+00:00 capture begin u-VSCR-m268-a1
+2026-11-15T18:25:33.818052026+00:00 capture end u-VSCR-m268-a1 exit=0 18ms
+2026-11-15T18:25:33.821729200+00:00 tcase-add begin u-VSCR-m268-a1
+2026-11-15T18:25:33.880984592+00:00 tcase-add end u-VSCR-m268-a1 exit=0 57ms
+2026-11-15T18:25:33.884319398+00:00 exemuta begin mutant=268
+2026-11-15T18:25:34.214129947+00:00 exemuta end mutant=268 exit=0 328ms
+2026-11-15T18:25:34.362170935+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-11-15T18:25:33.684012161+00:00",
+  "end_time": "2026-11-15T18:25:34.217615252+00:00",
+  "generation_ms": 7195.218416978605,
+  "execution_ms": 327.6712129591033,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m268-a1",
+  "scenario": {
+    "id": "u-VSCR-m268-a1",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        }
+      },
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return",
+      "stdout",
+      "stderr"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "The mutant replaces the assignment *day = dateinfo->tm_mday with *day = dateinfo->tm_wday. Calling getmmddyy with a non-NULL day pointer makes the original store the day of month (1-31) while the mutant stores the weekday (0-6) into the day array. These values differ for almost every possible current date, so the returned day array contents will differ between original and mutant on the return channel. Calling it twice just confirms the divergence is stable.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3298,
+    "output": 529,
+    "total": 3827,
+    "cached": 17,
+    "reasoning": 340,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.00019737,
+    "output": 0.0001587,
+    "total": 0.00035607,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-11-15T18:25:34.364175201+00:00 rollback begin mutant=268 scenario=u-VSCR-m268-a1
+2026-11-15T18:25:34.366661294+00:00 tcase-delete begin index=1
+2026-11-15T18:25:34.391693508+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:25:34.393488507+00:00 rollback exemuta begin mutant=268
+2026-11-15T18:25:34.422239986+00:00 rollback exemuta end mutant=268 exit=0
+2026-11-15T18:25:34.425778771+00:00 {"rollback": {"scenario_id": "u-VSCR-m268-a1", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m268-a1.scenario.json", "scenarios/u-VSCR-m268-a1.steps", "golden/u-VSCR-m268-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 268, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:25:34.427522524+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:25:56.738513054+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 22280.563861015253}
+2026-11-15T18:25:56.935405735+00:00 capture begin u-VSCR-m268-a2
+2026-11-15T18:25:56.954169578+00:00 capture end u-VSCR-m268-a2 exit=0 17ms
+2026-11-15T18:25:56.957738748+00:00 tcase-add begin u-VSCR-m268-a2
+2026-11-15T18:25:57.015795073+00:00 tcase-add end u-VSCR-m268-a2 exit=0 56ms
+2026-11-15T18:25:57.019043272+00:00 exemuta begin mutant=268
+2026-11-15T18:25:57.345320315+00:00 exemuta end mutant=268 exit=0 324ms
+2026-11-15T18:25:57.489004384+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:25:56.826112771+00:00",
+  "end_time": "2026-11-15T18:25:57.348794727+00:00",
+  "generation_ms": 22280.563861015253,
+  "execution_ms": 324.3868069839664,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m268-a2",
+  "scenario": {
+    "id": "u-VSCR-m268-a2",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            99
+          ],
+          "year": [
+            0
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "The mutant writes tm_wday to day, while the original writes tm_mday; observing the output arrays should expose the differing day value.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3431,
+    "output": 1882,
+    "total": 5313,
+    "cached": 0,
+    "reasoning": 1811,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.0004288,
+    "output": 0.000941,
+    "total": 0.0013698,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": true
+}
+2026-11-15T18:25:57.490975257+00:00 rollback begin mutant=268 scenario=u-VSCR-m268-a2
+2026-11-15T18:25:57.493492878+00:00 tcase-delete begin index=1
+2026-11-15T18:25:57.518139553+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:25:57.519897889+00:00 rollback exemuta begin mutant=268
+2026-11-15T18:25:57.547481205+00:00 rollback exemuta end mutant=268 exit=0
+2026-11-15T18:25:57.551254588+00:00 {"rollback": {"scenario_id": "u-VSCR-m268-a2", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m268-a2.scenario.json", "scenarios/u-VSCR-m268-a2.steps", "golden/u-VSCR-m268-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 268, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:25:57.553168870+00:00 {"equivalence": true, "mutant": 268, "model": "openai/gpt-6-luna"}
+2026-11-15T18:26:04.194113159+00:00 [u-VSCR] marked EQUIVALENT mutant 268
+2026-11-15T18:26:04.195833288+00:00 [u-VSCR] target=269 remaining=10
+2026-11-15T18:26:04.314645233+00:00 [u-VSCR] inspect begin mutant=269
+2026-11-15T18:26:04.320749206+00:00
+{
+  "inspection": {
+    "mutant_id": 269,
+    "detected_function": "getmmddyy",
+    "get_on": "((* day) = (dateinfo->tm_yday)) ;",
+    "operator": "u-VSCR"
+  }
+}
+2026-11-15T18:26:04.322262300+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:26:09.328796396+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 4976.176328957081}
+2026-11-15T18:26:09.527557162+00:00 capture begin u-VSCR-m269-a1
+2026-11-15T18:26:09.546039970+00:00 capture end u-VSCR-m269-a1 exit=0 17ms
+2026-11-15T18:26:09.549420045+00:00 tcase-add begin u-VSCR-m269-a1
+2026-11-15T18:26:09.605807199+00:00 tcase-add end u-VSCR-m269-a1 exit=0 55ms
+2026-11-15T18:26:09.608825276+00:00 exemuta begin mutant=269
+2026-11-15T18:26:09.932864455+00:00 exemuta end mutant=269 exit=0 322ms
+2026-11-15T18:26:10.075320274+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-11-15T18:26:09.416933849+00:00",
+  "end_time": "2026-11-15T18:26:09.936453994+00:00",
+  "generation_ms": 4976.176328957081,
+  "execution_ms": 321.95417198818177,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m269-a1",
+  "scenario": {
+    "id": "u-VSCR-m269-a1",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        },
+        "bind": "res"
+      }
+    ],
+    "observe": [
+      "return",
+      "stdout",
+      "stderr"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "The mutant replaces *day = dateinfo->tm_mday with *day = dateinfo->tm_yday. Calling getmmddyy with a day output array makes the mutant store the zero-based day-of-year while the original stores the day-of-month; these values always differ (e.g., in January tm_yday = tm_mday - 1, and later months differ by even more). Observing the return channel, which reports the array contents written by this void function, will show the differing day value between original and mutant.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3282,
+    "output": 680,
+    "total": 3962,
+    "cached": 0,
+    "reasoning": 510,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.0004923,
+    "output": 0.00034,
+    "total": 0.0008323,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-11-15T18:26:10.077395002+00:00 rollback begin mutant=269 scenario=u-VSCR-m269-a1
+2026-11-15T18:26:10.079694844+00:00 tcase-delete begin index=1
+2026-11-15T18:26:10.104342398+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:26:10.106094510+00:00 rollback exemuta begin mutant=269
+2026-11-15T18:26:10.134098386+00:00 rollback exemuta end mutant=269 exit=0
+2026-11-15T18:26:10.137781942+00:00 {"rollback": {"scenario_id": "u-VSCR-m269-a1", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m269-a1.scenario.json", "scenarios/u-VSCR-m269-a1.steps", "golden/u-VSCR-m269-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 269, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:26:10.139602738+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:26:22.132472909+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 11963.225368002895}
+2026-11-15T18:26:22.332443457+00:00 capture begin u-VSCR-m269-a2
+2026-11-15T18:26:22.351860348+00:00 capture end u-VSCR-m269-a2 exit=0 18ms
+2026-11-15T18:26:22.355543706+00:00 tcase-add begin u-VSCR-m269-a2
+2026-11-15T18:26:22.413097267+00:00 tcase-add end u-VSCR-m269-a2 exit=0 56ms
+2026-11-15T18:26:22.416224285+00:00 exemuta begin mutant=269
+2026-11-15T18:26:22.741307241+00:00 exemuta end mutant=269 exit=0 323ms
+2026-11-15T18:26:22.887644273+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:26:22.219874358+00:00",
+  "end_time": "2026-11-15T18:26:22.744598601+00:00",
+  "generation_ms": 11963.225368002895,
+  "execution_ms": 323.10812297509983,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m269-a2",
+  "scenario": {
+    "id": "u-VSCR-m269-a2",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [],
+          "day": [
+            0
+          ],
+          "year": []
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "Leave only the day output buffer nonempty so its value is observable. The original stores the day of the month, while the mutant stores the zero-based day of the year; these values differ.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3405,
+    "output": 826,
+    "total": 4231,
+    "cached": 0,
+    "reasoning": 747,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.00042555,
+    "output": 0.000413,
+    "total": 0.00083855,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": true
+}
+2026-11-15T18:26:22.889650697+00:00 rollback begin mutant=269 scenario=u-VSCR-m269-a2
+2026-11-15T18:26:22.891817279+00:00 tcase-delete begin index=1
+2026-11-15T18:26:22.915882686+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:26:22.917525560+00:00 rollback exemuta begin mutant=269
+2026-11-15T18:26:22.944320045+00:00 rollback exemuta end mutant=269 exit=0
+2026-11-15T18:26:22.947720751+00:00 {"rollback": {"scenario_id": "u-VSCR-m269-a2", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m269-a2.scenario.json", "scenarios/u-VSCR-m269-a2.steps", "golden/u-VSCR-m269-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 269, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:26:22.949543140+00:00 {"equivalence": true, "mutant": 269, "model": "openai/gpt-6-luna"}
+2026-11-15T18:26:30.711662127+00:00 [u-VSCR] marked EQUIVALENT mutant 269
+2026-11-15T18:26:30.713733510+00:00 [u-VSCR] target=270 remaining=9
+2026-11-15T18:26:30.834770482+00:00 [u-VSCR] inspect begin mutant=270
+2026-11-15T18:26:30.840865022+00:00
+{
+  "inspection": {
+    "mutant_id": 270,
+    "detected_function": "getmmddyy",
+    "get_on": "((* year) = (dateinfo->tm_sec)) ;",
+    "operator": "u-VSCR"
+  }
+}
+2026-11-15T18:26:30.842793185+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:26:52.647656000+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 21769.6997129824}
+2026-11-15T18:26:52.848204299+00:00 capture begin u-VSCR-m270-a1
+2026-11-15T18:26:52.867409545+00:00 capture end u-VSCR-m270-a1 exit=0 18ms
+2026-11-15T18:26:52.871176775+00:00 tcase-add begin u-VSCR-m270-a1
+2026-11-15T18:26:52.931233234+00:00 tcase-add end u-VSCR-m270-a1 exit=0 58ms
+2026-11-15T18:26:52.934447075+00:00 exemuta begin mutant=270
+2026-11-15T18:26:53.257743329+00:00 exemuta end mutant=270 exit=0 321ms
+2026-11-15T18:26:53.404518999+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-11-15T18:26:52.729264533+00:00",
+  "end_time": "2026-11-15T18:26:53.261283758+00:00",
+  "generation_ms": 21769.6997129824,
+  "execution_ms": 321.3046499877237,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m270-a1",
+  "scenario": {
+    "id": "u-VSCR-m270-a1",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        }
+      },
+      {
+        "call": "dispatch",
+        "args": {
+          "argc": 1,
+          "argv": ""
+        }
+      }
+    ],
+    "observe": [
+      "return",
+      "stdout"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "The mutant replaces '*year = dateinfo->tm_year' with '*year = dateinfo->tm_sec'. Step 1 calls getmmddyy with a non-NULL year array, so the original stores tm_year (>= 125 for any modern run date) while the mutant stores tm_sec, which is always in [0, 60]; the written array contents are reported on the return channel and can never coincide. Step 2 (dispatch with no arguments) feeds the same value into curyear and adds 1900: the original prints twelve months of the current year (2025+), while the mutant prints twelve months of some year in 1900-1960, so the calendars on stdout differ as well. Either observation alone kills the mutant.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3279,
+    "output": 3203,
+    "total": 6482,
+    "cached": 0,
+    "reasoning": 2948,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.00039348,
+    "output": 0.0012812,
+    "total": 0.00167468,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-11-15T18:26:53.406476914+00:00 rollback begin mutant=270 scenario=u-VSCR-m270-a1
+2026-11-15T18:26:53.408868703+00:00 tcase-delete begin index=1
+2026-11-15T18:26:53.433516398+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:26:53.435252482+00:00 rollback exemuta begin mutant=270
+2026-11-15T18:26:53.462722726+00:00 rollback exemuta end mutant=270 exit=0
+2026-11-15T18:26:53.466195456+00:00 {"rollback": {"scenario_id": "u-VSCR-m270-a1", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m270-a1.scenario.json", "scenarios/u-VSCR-m270-a1.steps", "golden/u-VSCR-m270-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 270, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:26:53.467843689+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:27:03.803758483+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 10306.47700902773}
+2026-11-15T18:27:03.997971733+00:00 capture begin u-VSCR-m270-a2
+2026-11-15T18:27:04.016846478+00:00 capture end u-VSCR-m270-a2 exit=0 17ms
+2026-11-15T18:27:04.020420755+00:00 tcase-add begin u-VSCR-m270-a2
+2026-11-15T18:27:04.077316998+00:00 tcase-add end u-VSCR-m270-a2 exit=0 55ms
+2026-11-15T18:27:04.080542884+00:00 exemuta begin mutant=270
+2026-11-15T18:27:04.403050554+00:00 exemuta end mutant=270 exit=0 320ms
+2026-11-15T18:27:04.546767647+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:27:03.888953217+00:00",
+  "end_time": "2026-11-15T18:27:04.406524713+00:00",
+  "generation_ms": 10306.47700902773,
+  "execution_ms": 320.4690029961057,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m270-a2",
+  "scenario": {
+    "id": "u-VSCR-m270-a2",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [],
+          "day": [],
+          "year": [
+            0
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "With only the year array active, the call exposes the written value on the return channel. The original writes tm_year, while the mutant writes tm_sec; these values differ for the current date.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3416,
+    "output": 763,
+    "total": 4179,
+    "cached": 0,
+    "reasoning": 683,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.000426925,
+    "output": 0.0003815,
+    "total": 0.000808425,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": true
+}
+2026-11-15T18:27:04.548654476+00:00 rollback begin mutant=270 scenario=u-VSCR-m270-a2
+2026-11-15T18:27:04.550978319+00:00 tcase-delete begin index=1
+2026-11-15T18:27:04.575566104+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:27:04.577294528+00:00 rollback exemuta begin mutant=270
+2026-11-15T18:27:04.604512818+00:00 rollback exemuta end mutant=270 exit=0
+2026-11-15T18:27:04.608186478+00:00 {"rollback": {"scenario_id": "u-VSCR-m270-a2", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m270-a2.scenario.json", "scenarios/u-VSCR-m270-a2.steps", "golden/u-VSCR-m270-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 270, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:27:04.610118313+00:00 {"equivalence": true, "mutant": 270, "model": "openai/gpt-6-luna"}
+2026-11-15T18:27:16.204216258+00:00 [u-VSCR] marked EQUIVALENT mutant 270
+2026-11-15T18:27:16.206255512+00:00 [u-VSCR] target=271 remaining=8
+2026-11-15T18:27:16.321138361+00:00 [u-VSCR] inspect begin mutant=271
+2026-11-15T18:27:16.326507615+00:00
+{
+  "inspection": {
+    "mutant_id": 271,
+    "detected_function": "getmmddyy",
+    "get_on": "((* year) = (dateinfo->tm_min)) ;",
+    "operator": "u-VSCR"
+  }
+}
+2026-11-15T18:27:16.328185299+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:27:28.344054964+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 11987.103575025685}
+2026-11-15T18:27:28.541544940+00:00 capture begin u-VSCR-m271-a1
+2026-11-15T18:27:28.560319484+00:00 capture end u-VSCR-m271-a1 exit=0 17ms
+2026-11-15T18:27:28.564086674+00:00 tcase-add begin u-VSCR-m271-a1
+2026-11-15T18:27:28.622830466+00:00 tcase-add end u-VSCR-m271-a1 exit=0 57ms
+2026-11-15T18:27:28.625905405+00:00 exemuta begin mutant=271
+2026-11-15T18:27:28.947888283+00:00 exemuta end mutant=271 exit=0 320ms
+2026-11-15T18:27:29.094238955+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-11-15T18:27:28.431908146+00:00",
+  "end_time": "2026-11-15T18:27:28.951181045+00:00",
+  "generation_ms": 11987.103575025685,
+  "execution_ms": 320.07380796130747,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m271-a1",
+  "scenario": {
+    "id": "u-VSCR-m271-a1",
+    "steps": [
+      {
+        "call": "dispatch",
+        "args": {
+          "argc": 1,
+          "argv": "pcal"
+        }
+      }
+    ],
+    "observe": [
+      "return",
+      "stdout",
+      "stderr"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "Calling dispatch with argc=1 skips the argument-parsing loop (so the char[] argv is never dereferenced) and directly executes getmmddyy(0, 0, &curyear), which reaches the mutated statement with a non-NULL year pointer. In the original, *year = dateinfo->tm_year (e.g., 125), so after 'curyear += 1900' the output header prints the current year (e.g., 2025) and genmonth renders that year's twelve month calendars. In the mutant, *year = dateinfo->tm_min (0-59), so curyear becomes 1900-1959, yielding an entirely different year header and different calendar layouts (leap-year pattern, start weekdays) on stdout. Since tm_min <= 59 can never equal tm_year (~125 at present), the original and mutant outputs on stdout necessarily differ, killing the mutant.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3280,
+    "output": 2677,
+    "total": 5957,
+    "cached": 0,
+    "reasoning": 2441,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.000492,
+    "output": 0.0013385,
+    "total": 0.0018305,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-11-15T18:27:29.096311014+00:00 rollback begin mutant=271 scenario=u-VSCR-m271-a1
+2026-11-15T18:27:29.098731415+00:00 tcase-delete begin index=1
+2026-11-15T18:27:29.123296613+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:27:29.125163217+00:00 rollback exemuta begin mutant=271
+2026-11-15T18:27:29.153190206+00:00 rollback exemuta end mutant=271 exit=0
+2026-11-15T18:27:29.156563673+00:00 {"rollback": {"scenario_id": "u-VSCR-m271-a1", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m271-a1.scenario.json", "scenarios/u-VSCR-m271-a1.steps", "golden/u-VSCR-m271-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 271, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:27:29.158302901+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:27:35.246366298+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 6058.999934990425}
+2026-11-15T18:27:35.445597823+00:00 capture begin u-VSCR-m271-a2
+2026-11-15T18:27:35.464878538+00:00 capture end u-VSCR-m271-a2 exit=0 18ms
+2026-11-15T18:27:35.468540254+00:00 tcase-add begin u-VSCR-m271-a2
+2026-11-15T18:27:35.526156761+00:00 tcase-add end u-VSCR-m271-a2 exit=0 56ms
+2026-11-15T18:27:35.529153012+00:00 exemuta begin mutant=271
+2026-11-15T18:27:35.893187011+00:00 exemuta end mutant=271 exit=0 362ms
+2026-11-15T18:27:36.041687663+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:27:35.334904143+00:00",
+  "end_time": "2026-11-15T18:27:35.897224489+00:00",
+  "generation_ms": 6058.999934990425,
+  "execution_ms": 361.80910299299285,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m271-a2",
+  "scenario": {
+    "id": "u-VSCR-m271-a2",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "A non-null year pointer reaches the mutated assignment. The original stores tm_year (years since 1900), while the mutant stores tm_min, so the returned output arrays differ.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3390,
+    "output": 414,
+    "total": 3804,
+    "cached": 0,
+    "reasoning": 335,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.000423675,
+    "output": 0.000207,
+    "total": 0.000630675,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": true
+}
+2026-11-15T18:27:36.043513068+00:00 rollback begin mutant=271 scenario=u-VSCR-m271-a2
+2026-11-15T18:27:36.045893691+00:00 tcase-delete begin index=1
+2026-11-15T18:27:36.070488576+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:27:36.072163186+00:00 rollback exemuta begin mutant=271
+2026-11-15T18:27:36.099834366+00:00 rollback exemuta end mutant=271 exit=0
+2026-11-15T18:27:36.103644723+00:00 {"rollback": {"scenario_id": "u-VSCR-m271-a2", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m271-a2.scenario.json", "scenarios/u-VSCR-m271-a2.steps", "golden/u-VSCR-m271-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 271, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:27:36.105462962+00:00 {"equivalence": true, "mutant": 271, "model": "openai/gpt-6-luna"}
+2026-11-15T18:27:44.244604969+00:00 [u-VSCR] marked EQUIVALENT mutant 271
+2026-11-15T18:27:44.246501607+00:00 [u-VSCR] target=272 remaining=7
+2026-11-15T18:27:44.364280222+00:00 [u-VSCR] inspect begin mutant=272
+2026-11-15T18:27:44.370274322+00:00
+{
+  "inspection": {
+    "mutant_id": 272,
+    "detected_function": "getmmddyy",
+    "get_on": "((* year) = (dateinfo->tm_hour)) ;",
+    "operator": "u-VSCR"
+  }
+}
+2026-11-15T18:27:44.371967254+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:28:09.755641098+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 25354.8337679822}
+2026-11-15T18:28:09.950238392+00:00 capture begin u-VSCR-m272-a1
+2026-11-15T18:28:09.969514847+00:00 capture end u-VSCR-m272-a1 exit=0 17ms
+2026-11-15T18:28:09.973015725+00:00 tcase-add begin u-VSCR-m272-a1
+2026-11-15T18:28:10.032944940+00:00 tcase-add end u-VSCR-m272-a1 exit=0 58ms
+2026-11-15T18:28:10.036343773+00:00 exemuta begin mutant=272
+2026-11-15T18:28:10.356902997+00:00 exemuta end mutant=272 exit=0 318ms
+2026-11-15T18:28:10.505820722+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-11-15T18:28:09.842894813+00:00",
+  "end_time": "2026-11-15T18:28:10.360622831+00:00",
+  "generation_ms": 25354.8337679822,
+  "execution_ms": 318.45183699624613,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m272-a1",
+  "scenario": {
+    "id": "u-VSCR-m272-a1",
+    "steps": [
+      {
+        "call": "dispatch",
+        "args": {
+          "argc": 1,
+          "argv": "pcal"
+        }
+      }
+    ],
+    "observe": [
+      "return",
+      "stdout",
+      "stderr"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "dispatch begins with getmmddyy(0, 0, &curyear), passing a non-NULL year pointer, which executes the mutated statement (*year = dateinfo->tm_hour) instead of the original (*year = dateinfo->tm_year). The mutant therefore stores the current hour (0-23) as the years-since-1900 value, so after 'curyear += 1900' it produces a year in 1900-1923, while the original produces the real current year (e.g., 2025). That year is printed in every month header ('%-4d') and drives jan1, isleapyear, and dayofweek, so all twelve generated month calendars differ on stdout between original and mutant. With argc=1 the argument-parsing loop never runs, so the call proceeds straight to the calendar printing and terminates normally.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3280,
+    "output": 2863,
+    "total": 6143,
+    "cached": 0,
+    "reasoning": 2615,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.00035424,
+    "output": 0.00100205,
+    "total": 0.00135629,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-11-15T18:28:10.507773805+00:00 rollback begin mutant=272 scenario=u-VSCR-m272-a1
+2026-11-15T18:28:10.510226568+00:00 tcase-delete begin index=1
+2026-11-15T18:28:10.535114983+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:28:10.536916551+00:00 rollback exemuta begin mutant=272
+2026-11-15T18:28:10.565708287+00:00 rollback exemuta end mutant=272 exit=0
+2026-11-15T18:28:10.569281912+00:00 {"rollback": {"scenario_id": "u-VSCR-m272-a1", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m272-a1.scenario.json", "scenarios/u-VSCR-m272-a1.steps", "golden/u-VSCR-m272-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 272, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:28:10.571041188+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:28:16.310349289+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 5709.1775520239025}
+2026-11-15T18:28:16.505265862+00:00 capture begin u-VSCR-m272-a2
+2026-11-15T18:28:16.523681749+00:00 capture end u-VSCR-m272-a2 exit=0 17ms
+2026-11-15T18:28:16.527124942+00:00 tcase-add begin u-VSCR-m272-a2
+2026-11-15T18:28:16.584252161+00:00 tcase-add end u-VSCR-m272-a2 exit=0 55ms
+2026-11-15T18:28:16.587170723+00:00 exemuta begin mutant=272
+2026-11-15T18:28:16.908011649+00:00 exemuta end mutant=272 exit=0 319ms
+2026-11-15T18:28:17.045264835+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:28:16.397032430+00:00",
+  "end_time": "2026-11-15T18:28:16.911500501+00:00",
+  "generation_ms": 5709.1775520239025,
+  "execution_ms": 318.6786089790985,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m272-a2",
+  "scenario": {
+    "id": "u-VSCR-m272-a2",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": 0,
+          "day": 0,
+          "year": [
+            0
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "Only the year pointer is non-null, so the return channel exposes its updated value. The original writes tm_year, while the mutant writes tm_hour; these values differ.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3390,
+    "output": 412,
+    "total": 3802,
+    "cached": 0,
+    "reasoning": 335,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.000423675,
+    "output": 0.000206,
+    "total": 0.000629675,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": true
+}
+2026-11-15T18:28:17.047315465+00:00 rollback begin mutant=272 scenario=u-VSCR-m272-a2
+2026-11-15T18:28:17.049791232+00:00 tcase-delete begin index=1
+2026-11-15T18:28:17.073775929+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:28:17.075499745+00:00 rollback exemuta begin mutant=272
+2026-11-15T18:28:17.101498685+00:00 rollback exemuta end mutant=272 exit=0
+2026-11-15T18:28:17.104849205+00:00 {"rollback": {"scenario_id": "u-VSCR-m272-a2", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m272-a2.scenario.json", "scenarios/u-VSCR-m272-a2.steps", "golden/u-VSCR-m272-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 272, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:28:17.106724011+00:00 {"equivalence": true, "mutant": 272, "model": "openai/gpt-6-luna"}
+2026-11-15T18:28:26.839906458+00:00 [u-VSCR] marked EQUIVALENT mutant 272
+2026-11-15T18:28:26.841922314+00:00 [u-VSCR] target=273 remaining=6
+2026-11-15T18:28:26.958993797+00:00 [u-VSCR] inspect begin mutant=273
+2026-11-15T18:28:26.965089721+00:00
+{
+  "inspection": {
+    "mutant_id": 273,
+    "detected_function": "getmmddyy",
+    "get_on": "((* year) = (dateinfo->tm_gmtoff)) ;",
+    "operator": "u-VSCR"
+  }
+}
+2026-11-15T18:28:26.966673804+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:29:12.720496166+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 45724.510539963376}
+2026-11-15T18:29:12.920357445+00:00 capture begin u-VSCR-m273-a1
+2026-11-15T18:29:12.940686096+00:00 capture end u-VSCR-m273-a1 exit=0 19ms
+2026-11-15T18:29:12.944669759+00:00 tcase-add begin u-VSCR-m273-a1
+2026-11-15T18:29:13.003196097+00:00 tcase-add end u-VSCR-m273-a1 exit=0 56ms
+2026-11-15T18:29:13.006509272+00:00 exemuta begin mutant=273
+2026-11-15T18:29:13.332589386+00:00 exemuta end mutant=273 exit=0 324ms
+2026-11-15T18:29:13.479424317+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-11-15T18:29:12.809674509+00:00",
+  "end_time": "2026-11-15T18:29:13.336099304+00:00",
+  "generation_ms": 45724.510539963376,
+  "execution_ms": 324.0367189864628,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m273-a1",
+  "scenario": {
+    "id": "u-VSCR-m273-a1",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        }
+      },
+      {
+        "call": "dispatch",
+        "args": {
+          "argc": 1,
+          "argv": "pcal"
+        }
+      }
+    ],
+    "observe": [
+      "return",
+      "stdout"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "The mutant swaps the year assignment: original stores dateinfo->tm_year (years since 1900, e.g. 125) while the mutant stores dateinfo->tm_gmtoff (UTC offset in seconds, e.g. 0 or -18000). Step 1 calls getmmddyy with a non-NULL year array, which reaches the mutated statement 'if (year) *year = ...'; the year array reported on the return channel therefore holds tm_year in the original but tm_gmtoff in the mutant, and these values can never coincide for any real timezone. Step 2 gives an independent witness through a caller: dispatch(1, ...) invokes getmmddyy(0, 0, &curyear) and prints curyear+1900 in every month header before generating the calendars. The original prints the current year (e.g. 2025) with its calendar layout, whereas the mutant prints 1900+tm_gmtoff (e.g. 1900 or a negative year), changing both the printed year and the day-of-week layout computed by jan1/dayofweek, so stdout differs as well.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3284,
+    "output": 5898,
+    "total": 9182,
+    "cached": 0,
+    "reasoning": 5556,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.00039408,
+    "output": 0.0023592,
+    "total": 0.00275328,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-11-15T18:29:13.481383690+00:00 rollback begin mutant=273 scenario=u-VSCR-m273-a1
+2026-11-15T18:29:13.483816498+00:00 tcase-delete begin index=1
+2026-11-15T18:29:13.508616555+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:29:13.510490320+00:00 rollback exemuta begin mutant=273
+2026-11-15T18:29:13.538194235+00:00 rollback exemuta end mutant=273 exit=0
+2026-11-15T18:29:13.541700249+00:00 {"rollback": {"scenario_id": "u-VSCR-m273-a1", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m273-a1.scenario.json", "scenarios/u-VSCR-m273-a1.steps", "golden/u-VSCR-m273-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 273, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:29:13.543286135+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:29:36.286596072+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 22714.218148961663}
+2026-11-15T18:29:36.480529623+00:00 capture begin u-VSCR-m273-a2
+2026-11-15T18:29:36.499049087+00:00 capture end u-VSCR-m273-a2 exit=0 17ms
+2026-11-15T18:29:36.502483552+00:00 tcase-add begin u-VSCR-m273-a2
+2026-11-15T18:29:36.560502587+00:00 tcase-add end u-VSCR-m273-a2 exit=0 56ms
+2026-11-15T18:29:36.563419278+00:00 exemuta begin mutant=273
+2026-11-15T18:29:36.884410397+00:00 exemuta end mutant=273 exit=0 319ms
+2026-11-15T18:29:37.034709004+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:29:36.372772143+00:00",
+  "end_time": "2026-11-15T18:29:36.887550250+00:00",
+  "generation_ms": 22714.218148961663,
+  "execution_ms": 319.31757199345157,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m273-a2",
+  "scenario": {
+    "id": "u-VSCR-m273-a2",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [],
+          "day": [],
+          "year": [
+            0
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "Leave month and day unset so the only output array is year; its value differs between tm_year and tm_gmtoff.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3424,
+    "output": 2019,
+    "total": 5443,
+    "cached": 0,
+    "reasoning": 1952,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.000427925,
+    "output": 0.0010095,
+    "total": 0.001437425,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": true
+}
+2026-11-15T18:29:37.036687669+00:00 rollback begin mutant=273 scenario=u-VSCR-m273-a2
+2026-11-15T18:29:37.039010450+00:00 tcase-delete begin index=1
+2026-11-15T18:29:37.063935206+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:29:37.065809487+00:00 rollback exemuta begin mutant=273
+2026-11-15T18:29:37.094289297+00:00 rollback exemuta end mutant=273 exit=0
+2026-11-15T18:29:37.097958336+00:00 {"rollback": {"scenario_id": "u-VSCR-m273-a2", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m273-a2.scenario.json", "scenarios/u-VSCR-m273-a2.steps", "golden/u-VSCR-m273-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 273, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:29:37.099978913+00:00 {"equivalence": true, "mutant": 273, "model": "openai/gpt-6-luna"}
+2026-11-15T18:29:45.287420270+00:00 [u-VSCR] marked EQUIVALENT mutant 273
+2026-11-15T18:29:45.289389934+00:00 [u-VSCR] target=274 remaining=5
+2026-11-15T18:29:45.409035693+00:00 [u-VSCR] inspect begin mutant=274
+2026-11-15T18:29:45.414464733+00:00
+{
+  "inspection": {
+    "mutant_id": 274,
+    "detected_function": "getmmddyy",
+    "get_on": "((* year) = (dateinfo->tm_mday)) ;",
+    "operator": "u-VSCR"
+  }
+}
+2026-11-15T18:29:45.415992351+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:31:20.858362015+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 95413.56687596999}
+2026-11-15T18:31:21.052743412+00:00 capture begin u-VSCR-m274-a1
+2026-11-15T18:31:21.071793705+00:00 capture end u-VSCR-m274-a1 exit=0 17ms
+2026-11-15T18:31:21.075346334+00:00 tcase-add begin u-VSCR-m274-a1
+2026-11-15T18:31:21.134822608+00:00 tcase-add end u-VSCR-m274-a1 exit=0 57ms
+2026-11-15T18:31:21.137965296+00:00 exemuta begin mutant=274
+2026-11-15T18:31:21.464180676+00:00 exemuta end mutant=274 exit=0 324ms
+2026-11-15T18:31:21.610885854+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-11-15T18:31:20.943890215+00:00",
+  "end_time": "2026-11-15T18:31:21.467702070+00:00",
+  "generation_ms": 95413.56687596999,
+  "execution_ms": 324.1491629742086,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m274-a1",
+  "scenario": {
+    "id": "u-VSCR-m274-a1",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        }
+      },
+      {
+        "call": "dispatch",
+        "args": {
+          "argc": 1,
+          "argv": "pcal"
+        }
+      }
+    ],
+    "observe": [
+      "return",
+      "stdout"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "The mutant replaces *year = dateinfo->tm_year with *year = dateinfo->tm_mday in getmmddyy. Step 1 calls getmmddyy with writable buffers for all three out-params: the year buffer receives tm_year (e.g. 125, years since 1900) in the original but tm_mday (1-31) in the mutant, a guaranteed difference on the return channel since out-arrays are reported there. Step 2 calls dispatch with argc=1 so the argument-parsing loop is skipped and byebye/exit never fires; dispatch internally calls getmmddyy(0, 0, &curyear), adds 1900, and prints twelve monthly calendars. The original prints the current year (>= 2024) in the headers, while the mutant prints 1900 + day-of-month (at most 1931), so the year headers and the resulting calendar layouts on stdout necessarily differ, killing the mutant even if the direct array reporting in step 1 is unavailable.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3282,
+    "output": 8383,
+    "total": 11665,
+    "cached": 0,
+    "reasoning": 8067,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.00039384,
+    "output": 0.0025149,
+    "total": 0.00290874,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-11-15T18:31:21.612830720+00:00 rollback begin mutant=274 scenario=u-VSCR-m274-a1
+2026-11-15T18:31:21.615207819+00:00 tcase-delete begin index=1
+2026-11-15T18:31:21.640013217+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:31:21.641796333+00:00 rollback exemuta begin mutant=274
+2026-11-15T18:31:21.670233115+00:00 rollback exemuta end mutant=274 exit=0
+2026-11-15T18:31:21.673970908+00:00 {"rollback": {"scenario_id": "u-VSCR-m274-a1", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m274-a1.scenario.json", "scenarios/u-VSCR-m274-a1.steps", "golden/u-VSCR-m274-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 274, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:31:21.675760408+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:31:45.207075599+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 23501.664341019932}
+2026-11-15T18:31:45.393528484+00:00 capture begin u-VSCR-m274-a2
+2026-11-15T18:31:45.414059366+00:00 capture end u-VSCR-m274-a2 exit=0 19ms
+2026-11-15T18:31:45.417660358+00:00 tcase-add begin u-VSCR-m274-a2
+2026-11-15T18:31:45.477122763+00:00 tcase-add end u-VSCR-m274-a2 exit=0 58ms
+2026-11-15T18:31:45.480254189+00:00 exemuta begin mutant=274
+2026-11-15T18:31:45.804144896+00:00 exemuta end mutant=274 exit=0 322ms
+2026-11-15T18:31:45.937684027+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:31:45.284022288+00:00",
+  "end_time": "2026-11-15T18:31:45.807273389+00:00",
+  "generation_ms": 23501.664341019932,
+  "execution_ms": 322.24858697736636,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m274-a2",
+  "scenario": {
+    "id": "u-VSCR-m274-a2",
+    "steps": [
+      {
+        "call": "dispatch",
+        "args": {
+          "argc": 1,
+          "argv": "pcal"
+        }
+      }
+    ],
+    "observe": [
+      "stdout"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "dispatch calls getmmddyy to set the calendar year. The original uses tm_year, while the mutant uses tm_mday, so the printed year and calendar differ.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3420,
+    "output": 2138,
+    "total": 5558,
+    "cached": 0,
+    "reasoning": 2068,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.000427425,
+    "output": 0.001069,
+    "total": 0.001496425,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": true
+}
+2026-11-15T18:31:45.939415988+00:00 rollback begin mutant=274 scenario=u-VSCR-m274-a2
+2026-11-15T18:31:45.941750321+00:00 tcase-delete begin index=1
+2026-11-15T18:31:45.965849712+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:31:45.967535022+00:00 rollback exemuta begin mutant=274
+2026-11-15T18:31:45.993528644+00:00 rollback exemuta end mutant=274 exit=0
+2026-11-15T18:31:45.996646737+00:00 {"rollback": {"scenario_id": "u-VSCR-m274-a2", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m274-a2.scenario.json", "scenarios/u-VSCR-m274-a2.steps", "golden/u-VSCR-m274-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 274, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:31:45.998471601+00:00 {"equivalence": true, "mutant": 274, "model": "openai/gpt-6-luna"}
+2026-11-15T18:31:54.289108410+00:00 [u-VSCR] marked EQUIVALENT mutant 274
+2026-11-15T18:31:54.291216894+00:00 [u-VSCR] target=275 remaining=4
+2026-11-15T18:31:54.401996826+00:00 [u-VSCR] inspect begin mutant=275
+2026-11-15T18:31:54.407658175+00:00
+{
+  "inspection": {
+    "mutant_id": 275,
+    "detected_function": "getmmddyy",
+    "get_on": "((* year) = (dateinfo->tm_isdst)) ;",
+    "operator": "u-VSCR"
+  }
+}
+2026-11-15T18:31:54.409183194+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:32:09.374353172+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 14936.123578983825}
+2026-11-15T18:32:09.571194303+00:00 capture begin u-VSCR-m275-a1
+2026-11-15T18:32:09.590368362+00:00 capture end u-VSCR-m275-a1 exit=0 18ms
+2026-11-15T18:32:09.593764564+00:00 tcase-add begin u-VSCR-m275-a1
+2026-11-15T18:32:09.653387430+00:00 tcase-add end u-VSCR-m275-a1 exit=0 58ms
+2026-11-15T18:32:09.656900235+00:00 exemuta begin mutant=275
+2026-11-15T18:32:09.994269983+00:00 exemuta end mutant=275 exit=0 335ms
+2026-11-15T18:32:10.141915527+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-11-15T18:32:09.462778080+00:00",
+  "end_time": "2026-11-15T18:32:09.997757563+00:00",
+  "generation_ms": 14936.123578983825,
+  "execution_ms": 335.2411060477607,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m275-a1",
+  "scenario": {
+    "id": "u-VSCR-m275-a1",
+    "steps": [
+      {
+        "call": "dispatch",
+        "args": {
+          "argc": 1,
+          "argv": "pcal"
+        }
+      }
+    ],
+    "observe": [
+      "return",
+      "stdout",
+      "stderr"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "dispatch with argc=1 skips argument parsing and calls getmmddyy(0, 0, &curyear), which executes the mutated year assignment with a non-NULL year pointer. In the original, *year = tm_year (years since 1900, e.g. 125), so after 'curyear += 1900' the calendars are generated for the current year (e.g. 2025). In the mutant, *year = tm_isdst, which is only -1, 0, or 1, so curyear becomes 1899-1901. The year printed in each month header and every calendar layout (jan1 and dayofweek both depend on the year) differ, so the stdout of the original and the mutant diverge.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3282,
+    "output": 3348,
+    "total": 6630,
+    "cached": 0,
+    "reasoning": 3125,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.0004923,
+    "output": 0.001674,
+    "total": 0.0021663,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-11-15T18:32:10.143834088+00:00 rollback begin mutant=275 scenario=u-VSCR-m275-a1
+2026-11-15T18:32:10.146141561+00:00 tcase-delete begin index=1
+2026-11-15T18:32:10.170940358+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:32:10.172759627+00:00 rollback exemuta begin mutant=275
+2026-11-15T18:32:10.200480205+00:00 rollback exemuta end mutant=275 exit=0
+2026-11-15T18:32:10.203908487+00:00 {"rollback": {"scenario_id": "u-VSCR-m275-a1", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m275-a1.scenario.json", "scenarios/u-VSCR-m275-a1.steps", "golden/u-VSCR-m275-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 275, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:32:10.205574754+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:32:18.735617012+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 8499.915464024525}
+2026-11-15T18:32:18.936641136+00:00 capture begin u-VSCR-m275-a2
+2026-11-15T18:32:18.954566456+00:00 capture end u-VSCR-m275-a2 exit=0 16ms
+2026-11-15T18:32:18.958200892+00:00 tcase-add begin u-VSCR-m275-a2
+2026-11-15T18:32:19.015365582+00:00 tcase-add end u-VSCR-m275-a2 exit=0 55ms
+2026-11-15T18:32:19.018700719+00:00 exemuta begin mutant=275
+2026-11-15T18:32:19.348645320+00:00 exemuta end mutant=275 exit=0 328ms
+2026-11-15T18:32:19.497342273+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:32:18.823470649+00:00",
+  "end_time": "2026-11-15T18:32:19.352075976+00:00",
+  "generation_ms": 8499.915464024525,
+  "execution_ms": 327.81595905544236,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m275-a2",
+  "scenario": {
+    "id": "u-VSCR-m275-a2",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "The original stores the current year\u2019s tm_year value in year; the mutant stores tm_isdst instead. Observing the output arrays should expose the differing year value.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3392,
+    "output": 528,
+    "total": 3920,
+    "cached": 0,
+    "reasoning": 452,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.000423925,
+    "output": 0.000264,
+    "total": 0.000687925,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": true
+}
+2026-11-15T18:32:19.499302384+00:00 rollback begin mutant=275 scenario=u-VSCR-m275-a2
+2026-11-15T18:32:19.501618159+00:00 tcase-delete begin index=1
+2026-11-15T18:32:19.526549336+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:32:19.528460510+00:00 rollback exemuta begin mutant=275
+2026-11-15T18:32:19.556370515+00:00 rollback exemuta end mutant=275 exit=0
+2026-11-15T18:32:19.559860595+00:00 {"rollback": {"scenario_id": "u-VSCR-m275-a2", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m275-a2.scenario.json", "scenarios/u-VSCR-m275-a2.steps", "golden/u-VSCR-m275-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 275, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:32:19.561651215+00:00 {"equivalence": true, "mutant": 275, "model": "openai/gpt-6-luna"}
+2026-11-15T18:32:29.855915937+00:00 [u-VSCR] marked EQUIVALENT mutant 275
+2026-11-15T18:32:29.857959095+00:00 [u-VSCR] target=276 remaining=3
+2026-11-15T18:32:29.988599438+00:00 [u-VSCR] inspect begin mutant=276
+2026-11-15T18:32:29.994012836+00:00
+{
+  "inspection": {
+    "mutant_id": 276,
+    "detected_function": "getmmddyy",
+    "get_on": "((* year) = (dateinfo->tm_mon)) ;",
+    "operator": "u-VSCR"
+  }
+}
+2026-11-15T18:32:29.995583231+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:32:37.738634175+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 7715.27690399671}
+2026-11-15T18:32:37.935829719+00:00 capture begin u-VSCR-m276-a1
+2026-11-15T18:32:37.954275340+00:00 capture end u-VSCR-m276-a1 exit=0 17ms
+2026-11-15T18:32:37.957906274+00:00 tcase-add begin u-VSCR-m276-a1
+2026-11-15T18:32:38.016297214+00:00 tcase-add end u-VSCR-m276-a1 exit=0 57ms
+2026-11-15T18:32:38.019359047+00:00 exemuta begin mutant=276
+2026-11-15T18:32:38.316535791+00:00 exemuta end mutant=276 exit=0 295ms
+2026-11-15T18:32:38.463058138+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-11-15T18:32:37.826733436+00:00",
+  "end_time": "2026-11-15T18:32:38.319760786+00:00",
+  "generation_ms": 7715.27690399671,
+  "execution_ms": 295.24210799718276,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m276-a1",
+  "scenario": {
+    "id": "u-VSCR-m276-a1",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        }
+      },
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return",
+      "stdout",
+      "stderr"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "The mutant replaces *year = dateinfo->tm_year with *year = dateinfo->tm_mon. Calling getmmddyy with a non-NULL year pointer makes the original write tm_year (e.g., 125) while the mutant writes tm_mon (0-11), which always differ, so the returned year array differs on the return channel.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3297,
+    "output": 371,
+    "total": 3668,
+    "cached": 17,
+    "reasoning": 212,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.00019731,
+    "output": 0.0001113,
+    "total": 0.00030861,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-11-15T18:32:38.464970173+00:00 rollback begin mutant=276 scenario=u-VSCR-m276-a1
+2026-11-15T18:32:38.467460617+00:00 tcase-delete begin index=1
+2026-11-15T18:32:38.492249565+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:32:38.493942607+00:00 rollback exemuta begin mutant=276
+2026-11-15T18:32:38.521444812+00:00 rollback exemuta end mutant=276 exit=0
+2026-11-15T18:32:38.525013871+00:00 {"rollback": {"scenario_id": "u-VSCR-m276-a1", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m276-a1.scenario.json", "scenarios/u-VSCR-m276-a1.steps", "golden/u-VSCR-m276-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 276, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:32:38.526707544+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:32:53.001008442+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 14438.303692033514}
+2026-11-15T18:32:53.201428381+00:00 capture begin u-VSCR-m276-a2
+2026-11-15T18:32:53.220230070+00:00 capture end u-VSCR-m276-a2 exit=0 17ms
+2026-11-15T18:32:53.223795082+00:00 tcase-add begin u-VSCR-m276-a2
+2026-11-15T18:32:53.282444272+00:00 tcase-add end u-VSCR-m276-a2 exit=0 57ms
+2026-11-15T18:32:53.285863541+00:00 exemuta begin mutant=276
+2026-11-15T18:32:53.610952688+00:00 exemuta end mutant=276 exit=0 323ms
+2026-11-15T18:32:53.757854558+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:32:53.089978646+00:00",
+  "end_time": "2026-11-15T18:32:53.614173959+00:00",
+  "generation_ms": 14438.303692033514,
+  "execution_ms": 323.4663950279355,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m276-a2",
+  "scenario": {
+    "id": "u-VSCR-m276-a2",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [],
+          "day": [],
+          "year": [
+            0
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "With only the year array provided, the return channel exposes the value written through it. The original writes tm_year, while the mutant writes tm_mon, so the values differ.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3430,
+    "output": 1005,
+    "total": 4435,
+    "cached": 0,
+    "reasoning": 929,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.000428675,
+    "output": 0.0005025,
+    "total": 0.000931175,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": true
+}
+2026-11-15T18:32:53.759900366+00:00 rollback begin mutant=276 scenario=u-VSCR-m276-a2
+2026-11-15T18:32:53.762274777+00:00 tcase-delete begin index=1
+2026-11-15T18:32:53.787161178+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:32:53.788967104+00:00 rollback exemuta begin mutant=276
+2026-11-15T18:32:53.817219861+00:00 rollback exemuta end mutant=276 exit=0
+2026-11-15T18:32:53.821297030+00:00 {"rollback": {"scenario_id": "u-VSCR-m276-a2", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m276-a2.scenario.json", "scenarios/u-VSCR-m276-a2.steps", "golden/u-VSCR-m276-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 276, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:32:53.823275450+00:00 {"equivalence": true, "mutant": 276, "model": "openai/gpt-6-luna"}
+2026-11-15T18:32:58.722746393+00:00 [u-VSCR] marked EQUIVALENT mutant 276
+2026-11-15T18:32:58.724501396+00:00 [u-VSCR] target=277 remaining=2
+2026-11-15T18:32:58.848575686+00:00 [u-VSCR] inspect begin mutant=277
+2026-11-15T18:32:58.854311476+00:00
+{
+  "inspection": {
+    "mutant_id": 277,
+    "detected_function": "getmmddyy",
+    "get_on": "((* year) = (dateinfo->tm_wday)) ;",
+    "operator": "u-VSCR"
+  }
+}
+2026-11-15T18:32:58.855908382+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:33:07.869973752+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 8985.059214988723}
+2026-11-15T18:33:08.067289188+00:00 capture begin u-VSCR-m277-a1
+2026-11-15T18:33:08.086165513+00:00 capture end u-VSCR-m277-a1 exit=0 17ms
+2026-11-15T18:33:08.089799361+00:00 tcase-add begin u-VSCR-m277-a1
+2026-11-15T18:33:08.148486022+00:00 tcase-add end u-VSCR-m277-a1 exit=0 57ms
+2026-11-15T18:33:08.151588777+00:00 exemuta begin mutant=277
+2026-11-15T18:33:08.478529767+00:00 exemuta end mutant=277 exit=0 325ms
+2026-11-15T18:33:08.628249725+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-11-15T18:33:07.957938989+00:00",
+  "end_time": "2026-11-15T18:33:08.482115255+00:00",
+  "generation_ms": 8985.059214988723,
+  "execution_ms": 324.8261469998397,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m277-a1",
+  "scenario": {
+    "id": "u-VSCR-m277-a1",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "The mutant replaces *year = dateinfo->tm_year with *year = dateinfo->tm_wday. Calling getmmddyy with a non-null year pointer makes the original write tm_year (years since 1900, roughly 125) while the mutant writes tm_wday (0-6). These values can never coincide, so the year array reported on the return channel will differ between original and mutant.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3299,
+    "output": 514,
+    "total": 3813,
+    "cached": 17,
+    "reasoning": 380,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.00019743,
+    "output": 0.0001542,
+    "total": 0.00035163,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-11-15T18:33:08.630535560+00:00 rollback begin mutant=277 scenario=u-VSCR-m277-a1
+2026-11-15T18:33:08.633043747+00:00 tcase-delete begin index=1
+2026-11-15T18:33:08.657416000+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:33:08.659095916+00:00 rollback exemuta begin mutant=277
+2026-11-15T18:33:08.686103756+00:00 rollback exemuta end mutant=277 exit=0
+2026-11-15T18:33:08.689420432+00:00 {"rollback": {"scenario_id": "u-VSCR-m277-a1", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m277-a1.scenario.json", "scenarios/u-VSCR-m277-a1.steps", "golden/u-VSCR-m277-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 277, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:33:08.690884812+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:33:14.910571735+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 6189.17687702924}
+2026-11-15T18:33:15.107951459+00:00 capture begin u-VSCR-m277-a2
+2026-11-15T18:33:15.127425294+00:00 capture end u-VSCR-m277-a2 exit=0 18ms
+2026-11-15T18:33:15.130979698+00:00 tcase-add begin u-VSCR-m277-a2
+2026-11-15T18:33:15.191009975+00:00 tcase-add end u-VSCR-m277-a2 exit=0 58ms
+2026-11-15T18:33:15.194158414+00:00 exemuta begin mutant=277
+2026-11-15T18:33:15.517140608+00:00 exemuta end mutant=277 exit=0 321ms
+2026-11-15T18:33:15.668264582+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:33:14.998586378+00:00",
+  "end_time": "2026-11-15T18:33:15.520787646+00:00",
+  "generation_ms": 6189.17687702924,
+  "execution_ms": 320.8527709939517,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m277-a2",
+  "scenario": {
+    "id": "u-VSCR-m277-a2",
+    "steps": [
+      {
+        "call": "dispatch",
+        "args": {
+          "argc": 1,
+          "argv": ""
+        }
+      }
+    ],
+    "observe": [
+      "stdout"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "dispatch calls getmmddyy and prints calendars using the returned year. The mutant substitutes the current weekday for tm_year, so it prints a calendar for 1900\u20131906 instead of the current year.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3395,
+    "output": 510,
+    "total": 3905,
+    "cached": 0,
+    "reasoning": 433,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.0004243,
+    "output": 0.000255,
+    "total": 0.0006793,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": true
+}
+2026-11-15T18:33:15.670391263+00:00 rollback begin mutant=277 scenario=u-VSCR-m277-a2
+2026-11-15T18:33:15.672816017+00:00 tcase-delete begin index=1
+2026-11-15T18:33:15.696857611+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:33:15.698615140+00:00 rollback exemuta begin mutant=277
+2026-11-15T18:33:15.724950879+00:00 rollback exemuta end mutant=277 exit=0
+2026-11-15T18:33:15.728222817+00:00 {"rollback": {"scenario_id": "u-VSCR-m277-a2", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m277-a2.scenario.json", "scenarios/u-VSCR-m277-a2.steps", "golden/u-VSCR-m277-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 277, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:33:15.729921106+00:00 {"equivalence": true, "mutant": 277, "model": "openai/gpt-6-luna"}
+2026-11-15T18:33:22.891373617+00:00 [u-VSCR] marked EQUIVALENT mutant 277
+2026-11-15T18:33:22.893265088+00:00 [u-VSCR] target=278 remaining=1
+2026-11-15T18:33:23.015689040+00:00 [u-VSCR] inspect begin mutant=278
+2026-11-15T18:33:23.021591435+00:00
+{
+  "inspection": {
+    "mutant_id": 278,
+    "detected_function": "getmmddyy",
+    "get_on": "((* year) = (dateinfo->tm_yday)) ;",
+    "operator": "u-VSCR"
+  }
+}
+2026-11-15T18:33:23.023224292+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-11-15T18:33:57.102397504+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 34049.5136550162}
+2026-11-15T18:33:57.301317856+00:00 capture begin u-VSCR-m278-a1
+2026-11-15T18:33:57.321084726+00:00 capture end u-VSCR-m278-a1 exit=0 18ms
+2026-11-15T18:33:57.324744564+00:00 tcase-add begin u-VSCR-m278-a1
+2026-11-15T18:33:57.384457059+00:00 tcase-add end u-VSCR-m278-a1 exit=0 58ms
+2026-11-15T18:33:57.387628341+00:00 exemuta begin mutant=278
+2026-11-15T18:33:57.711122951+00:00 exemuta end mutant=278 exit=0 322ms
+2026-11-15T18:33:57.858513666+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-11-15T18:33:57.191032787+00:00",
+  "end_time": "2026-11-15T18:33:57.714246431+00:00",
+  "generation_ms": 34049.5136550162,
+  "execution_ms": 321.54913898557425,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m278-a1",
+  "scenario": {
+    "id": "u-VSCR-m278-a1",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "month": [
+            0
+          ],
+          "day": [
+            0
+          ],
+          "year": [
+            0
+          ]
+        }
+      },
+      {
+        "call": "dispatch",
+        "args": {
+          "argc": 1,
+          "argv": "pcal"
+        }
+      }
+    ],
+    "observe": [
+      "return",
+      "stdout"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "Mutant 278 replaces '*year = dateinfo->tm_year' with '*year = dateinfo->tm_yday' in getmmddyy, so any non-NULL year pointer receives the day-of-year (0..365) instead of years-since-1900. Step 1 calls getmmddyy directly with a non-NULL year array so the harness can expose the written year value on the return channel (original writes tm_year, e.g. 125; mutant writes tm_yday). Step 2 calls dispatch with argc=1 so no byebye path runs; dispatch internally executes getmmddyy(0,0,&curyear) and then does curyear += 1900 before printing twelve month calendars. The original prints headers and grids for the real current year (tm_year+1900), while the mutant prints calendars for tm_yday+1900 (a year in 1900..2265), changing both the '%-4d' year in each header and every jan1/dayofweek/isleapyear-dependent grid on stdout. The outputs differ on stdout (and possibly on the return channel from step 1) for every date except the rare day where tm_yday == tm_year.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3282,
+    "output": 5320,
+    "total": 8602,
+    "cached": 0,
+    "reasoning": 4959,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.0004923,
+    "output": 0.00266,
+    "total": 0.0031523,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-11-15T18:33:57.860390480+00:00 rollback begin mutant=278 scenario=u-VSCR-m278-a1
+2026-11-15T18:33:57.862754313+00:00 tcase-delete begin index=1
+2026-11-15T18:33:57.887421382+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:33:57.889229390+00:00 rollback exemuta begin mutant=278
+2026-11-15T18:33:57.917371196+00:00 rollback exemuta end mutant=278 exit=0
+2026-11-15T18:33:57.920893688+00:00 {"rollback": {"scenario_id": "u-VSCR-m278-a1", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m278-a1.scenario.json", "scenarios/u-VSCR-m278-a1.steps", "golden/u-VSCR-m278-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 278, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:33:57.922695773+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-11-15T18:34:11.538794719+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 13585.594131029211}
+2026-11-15T18:34:11.733845646+00:00 capture begin u-VSCR-m278-a2
+2026-11-15T18:34:11.752480425+00:00 capture end u-VSCR-m278-a2 exit=0 17ms
+2026-11-15T18:34:11.755954741+00:00 tcase-add begin u-VSCR-m278-a2
+2026-11-15T18:34:11.814415713+00:00 tcase-add end u-VSCR-m278-a2 exit=0 56ms
+2026-11-15T18:34:11.817535512+00:00 exemuta begin mutant=278
+2026-11-15T18:34:12.144647859+00:00 exemuta end mutant=278 exit=0 325ms
+2026-11-15T18:34:12.281890670+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-11-15T18:34:11.625398638+00:00",
+  "end_time": "2026-11-15T18:34:12.148064369+00:00",
+  "generation_ms": 13585.594131029211,
+  "execution_ms": 325.25693404022604,
+  "function_under_testing": "getmmddyy",
+  "scenario_id": "u-VSCR-m278-a2",
+  "scenario": {
+    "id": "u-VSCR-m278-a2",
+    "steps": [
+      {
+        "call": "getmmddyy",
+        "args": {
+          "year": [
+            0
+          ]
+        }
+      }
+    ],
+    "observe": [
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 1,
+  "rationality": "With month and day left null, the sole output array exposes the year value: the original writes tm_year, while the mutant writes tm_yday.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 3420,
+    "output": 1230,
+    "total": 4650,
+    "cached": 0,
+    "reasoning": 1165,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.000427425,
+    "output": 0.000615,
+    "total": 0.001042425,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": true
+}
+2026-11-15T18:34:12.283690766+00:00 rollback begin mutant=278 scenario=u-VSCR-m278-a2
+2026-11-15T18:34:12.285996635+00:00 tcase-delete begin index=1
+2026-11-15T18:34:12.310049126+00:00 tcase-delete end index=1 exit=0
+2026-11-15T18:34:12.311797956+00:00 rollback exemuta begin mutant=278
+2026-11-15T18:34:12.337655300+00:00 rollback exemuta end mutant=278 exit=0
+2026-11-15T18:34:12.340722479+00:00 {"rollback": {"scenario_id": "u-VSCR-m278-a2", "testset_removed": ["testset.txt", "testset_u-VSCR.txt"], "files_removed": ["scenarios/u-VSCR-m278-a2.scenario.json", "scenarios/u-VSCR-m278-a2.steps", "golden/u-VSCR-m278-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 1, "exemuta_exec_ok": true, "mutant_id": 278, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-11-15T18:34:12.342432143+00:00 {"equivalence": true, "mutant": 278, "model": "openai/gpt-6-luna"}
+2026-11-15T18:34:20.950554671+00:00 [u-VSCR] marked EQUIVALENT mutant 278
+2026-11-15T18:34:20.952686448+00:00 {"operator": "u-VSCR", "processed_targets": 27, "remaining_alive": 0, "llm_gen_models": ["z-ai/glm-5.3-flash", "openai/gpt-6-luna"], "status_json": "/home/auri/insync/Documents/LaTeX/unpublished/mtd-cunit/programs-v1/pcal/mutants/u-VSCR_execution_status.json"}

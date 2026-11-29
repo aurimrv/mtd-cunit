@@ -3,35 +3,60 @@
   "program": "print_tokens2",
   "operator": "u-OBSA",
   "session": "S_print_tokens2",
-  "max_iterations": 5,
-  "llm_name": "composer-mutation-directed-v1",
-  "created_at": "2026-10-18T23:48:44.338776255+01:00",
-  "updated_at": "2026-10-18T23:50:07.360610220+01:00",
+  "llm_gen_models": [
+    "z-ai/glm-5.3-flash",
+    "openai/gpt-6-luna"
+  ],
+  "max_attempts": 2,
+  "llm_equiv_model": "openai/gpt-6-luna",
+  "created_at": "2026-11-14T13:32:43.228150448+00:00",
+  "updated_at": "2026-11-14T14:07:10.817389111+00:00",
   "mutants": [
     {
       "mutant_number": 3587,
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "is_char_constant",
-      "test_case_number": 5,
-      "rationality_summary": "Get on: `( (((* str) == '#') && ((* __ctype_b_loc())[((int) (* (str + 1))) ] <<= ((unsigned short int) _ISalpha) )) )`. Operator `u-OBSA` in function `is_char_constant`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): \"int is_char_constant(token str)\\n{\\n  if @\\n((*str)=='#' && ((*__ctype_b_loc ())[(int) ((*(str+1)))] & (unsigned short int) _ISalpha))@\\n\\n     return(1);\\n  else\\n     return(0);\\n}\". After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T23:48:44.479714070+01:00",
-      "end_time": "2026-10-18T23:48:57.821259887+01:00",
-      "duration_ms": 13341.545,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OBSA-m3587-a2",
+      "rationality_summary": "The mutation changes the character-classification test into a left-shift assignment (`<<=`), rather than testing whether the next character has the alphabetic flag. For the tried inputs `#0` and `#1`, the original check should reject the character, so the mutant can return the same result; `print_token(\"#0\")` can therefore also produce the same stdout. The scenarios tried those inputs through `is_char_constant` and `print_token`, and neither distinguished the mutant. This is only a possible equivalence for those observations: an alphabetic character after `#` may expose a different return value. The assignment may also modify the ctype classification data, so later calls could behave differently.",
+      "initial_time": "2026-11-14T13:32:43.367949821+00:00",
+      "end_time": "2026-11-14T13:34:37.464151325+00:00",
+      "generation_ms": 103433.365,
+      "execution_ms": 494.75,
+      "duration_ms": 103928.115,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-18T23:48:44.595411264+01:00",
-          "end_time": "2026-10-18T23:48:53.759204060+01:00",
+          "start_time": "2026-11-14T13:34:22.213256468+00:00",
+          "end_time": "2026-11-14T13:34:22.892613789+00:00",
+          "generation_ms": 98711.4,
+          "execution_ms": 471.945,
           "function_under_testing": "is_char_constant",
-          "test_case_number": 1,
-          "proteum_tcase_index": 1,
-          "csv_values": {
-            "str": "#a_m4",
-            "expected_output": "1"
+          "scenario_id": "u-OBSA-m3587-a1",
+          "scenario": {
+            "id": "u-OBSA-m3587-a1",
+            "steps": [
+              {
+                "call": "print_token",
+                "args": {
+                  "tok": "#0"
+                }
+              },
+              {
+                "call": "is_char_constant",
+                "args": {
+                  "str": "#1"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (((* str) == '#') && ((* __ctype_b_loc())[((int) (* (str + 1))) ] <<= ((unsigned short int) _ISalpha) )) )`. Chose function `is_char_constant` from build-view. Iteration 1: synthesized NEW inputs {'str': '#a_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant rewrites is_char_constant's test as ((*str=='#') && ((*__ctype_b_loc())[(int)str[1]] <<= _ISalpha)). The compound shift yields the shifted table entry, which is nonzero for any character whose ctype entry has low-order bits set (digits, punctuation), even though isalpha is false for them. Step 1 reaches the get-on through the real path: print_token('#0') calls token_type, which calls is_char_constant with str[0]=='#', so the shift executes. Original: isalpha('0') is false, token_type returns error, and print_token writes error,\"#0\". Mutant: table['0'] is 0xD003; shifting left by _ISalpha (0x400) moves its low six bits (0x03) to 0x0C00, nonzero, so it returns TRUE, token_type returns char_constant, and print_token writes character,\"0\". Stdout therefore differs between original and mutant. Step 2 calls is_char_constant('#1') directly: the original returns 0 while the mutant returns 1 (table['1'] shift is nonzero), so the return channel differs too. Using different digits ('0' then '1') keeps the mutant's persistent ctype-table corruption from masking the second observation.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -44,31 +69,46 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3919,
+            "output": 20550,
+            "total": 24469,
+            "cached": 0,
+            "reasoning": 20224,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00047028,
+            "output": 0.007809,
+            "total": 0.00827928,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 9163.793
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 99183.345
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-18T23:48:54.047086785+01:00",
-          "end_time": "2026-10-18T23:48:54.651374329+01:00",
+          "start_time": "2026-11-14T13:34:27.909004524+00:00",
+          "end_time": "2026-11-14T13:34:28.139580132+00:00",
+          "generation_ms": 4721.965,
+          "execution_ms": 22.805,
           "function_under_testing": "is_char_constant",
-          "test_case_number": 2,
-          "proteum_tcase_index": 2,
-          "csv_values": {
-            "str": "#a_m1",
-            "expected_output": "1"
+          "scenario_id": "u-OBSA-m3587-a2",
+          "scenario": {
+            "id": "u-OBSA-m3587-a2",
+            "steps": [
+              {
+                "call": "is_char_constant",
+                "args": {
+                  "str": "#0"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (((* str) == '#') && ((* __ctype_b_loc())[((int) (* (str + 1))) ] <<= ((unsigned short int) _ISalpha) )) )`. Chose function `is_char_constant` from build-view. Iteration 2: synthesized NEW inputs {'str': '#a_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The original rejects #0 because 0 is not alphabetic; the mutant's <<= assignment makes the condition true.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -81,141 +121,52 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 4049,
+            "output": 259,
+            "total": 4308,
+            "cached": 0,
+            "reasoning": 202,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00050605,
+            "output": 0.0001295,
+            "total": 0.00063555,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 604.288
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T23:48:54.917378467+01:00",
-          "end_time": "2026-10-18T23:48:55.549442225+01:00",
-          "function_under_testing": "is_char_constant",
-          "test_case_number": 3,
-          "proteum_tcase_index": 3,
-          "csv_values": {
-            "str": "#a_m2",
-            "expected_output": "1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((* str) == '#') && ((* __ctype_b_loc())[((int) (* (str + 1))) ] <<= ((unsigned short int) _ISalpha) )) )`. Chose function `is_char_constant` from build-view. Iteration 3: synthesized NEW inputs {'str': '#a_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Anomalous",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 632.064
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T23:48:55.822983585+01:00",
-          "end_time": "2026-10-18T23:48:56.492028756+01:00",
-          "function_under_testing": "is_char_constant",
-          "test_case_number": 4,
-          "proteum_tcase_index": 4,
-          "csv_values": {
-            "str": "#a_m3",
-            "expected_output": "1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((* str) == '#') && ((* __ctype_b_loc())[((int) (* (str + 1))) ] <<= ((unsigned short int) _ISalpha) )) )`. Chose function `is_char_constant` from build-view. Iteration 4: synthesized NEW inputs {'str': '#a_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Anomalous",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 669.045
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T23:48:56.772101691+01:00",
-          "end_time": "2026-10-18T23:48:57.484229847+01:00",
-          "function_under_testing": "is_char_constant",
-          "test_case_number": 5,
-          "proteum_tcase_index": 5,
-          "csv_values": {
-            "str": "#a_m15",
-            "expected_output": "1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((* str) == '#') && ((* __ctype_b_loc())[((int) (* (str + 1))) ] <<= ((unsigned short int) _ISalpha) )) )`. Chose function `is_char_constant` from build-view. Iteration 5: synthesized NEW inputs {'str': '#a_m15'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Anomalous",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 712.1279999999999
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 4744.77
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9897.0,
+        "output": 21453.0,
+        "total": 31350.0,
+        "cached": 0.0,
+        "reasoning": 20922.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00121738,
+        "output": 0.0082605,
+        "total": 0.00947788,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 1929,
+          "output": 644,
+          "total": 2573,
+          "cached": 0,
+          "reasoning": 496,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.00024105,
+          "output": 0.000322,
+          "total": 0.00056305,
+          "source": "provider"
+        }
       }
     },
     {
@@ -223,25 +174,39 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "is_char_constant",
-      "test_case_number": 10,
-      "rationality_summary": "Get on: `( (((* str) == '#') && ((* __ctype_b_loc())[((int) (* (str + 1))) ] >>= ((unsigned short int) _ISalpha) )) )`. Operator `u-OBSA` in function `is_char_constant`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): \"int is_char_constant(token str)\\n{\\n  if @\\n((*str)=='#' && ((*__ctype_b_loc ())[(int) ((*(str+1)))] & (unsigned short int) _ISalpha))@\\n\\n     return(1);\\n  else\\n     return(0);\\n}\". After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T23:48:58.011472808+01:00",
-      "end_time": "2026-10-18T23:49:02.678963658+01:00",
-      "duration_ms": 4667.491,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OBSA-m3588-a2",
+      "rationality_summary": "The mutant replaces the character-class test after `#` with a right-shift assignment (`>>=`) on the ctype mask, rather than merely checking the intended classification. The leading-`#` check is unchanged, and for the tested inputs the resulting condition did not change the observed return value. The runner tried `#1` and `#a`, observing only the return value; neither distinguished the mutant, and no stdout or stderr was observed. This makes the mutant a possible equivalent for the exercised scenarios, not proof that it is equivalent for all inputs. Other characters, locales, or the shift operation’s behavior could still expose a difference.",
+      "initial_time": "2026-11-14T13:34:37.671842847+00:00",
+      "end_time": "2026-11-14T13:35:28.910947413+00:00",
+      "generation_ms": 33720.977,
+      "execution_ms": 484.715,
+      "duration_ms": 34205.692,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-18T23:48:58.133492046+01:00",
-          "end_time": "2026-10-18T23:48:58.736905630+01:00",
+          "start_time": "2026-11-14T13:34:57.637580600+00:00",
+          "end_time": "2026-11-14T13:34:58.311959268+00:00",
+          "generation_ms": 19817.698,
+          "execution_ms": 461.702,
           "function_under_testing": "is_char_constant",
-          "test_case_number": 6,
-          "proteum_tcase_index": 6,
-          "csv_values": {
-            "str": "#a_m4",
-            "expected_output": "1"
+          "scenario_id": "u-OBSA-m3588-a1",
+          "scenario": {
+            "id": "u-OBSA-m3588-a1",
+            "steps": [
+              {
+                "call": "is_char_constant",
+                "args": {
+                  "str": "#1"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (((* str) == '#') && ((* __ctype_b_loc())[((int) (* (str + 1))) ] >>= ((unsigned short int) _ISalpha) )) )`. Chose function `is_char_constant` from build-view. Iteration 1: synthesized NEW inputs {'str': '#a_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant replaces isalpha(*(str+1)) with a shift-assignment on the ctype table entry for str[1]: table[str[1]] >>= _ISalpha. Calling is_char_constant with the string \"#1\" makes *str=='#' true, so the mutated condition is evaluated. For the digit '1', the original checks isalpha('1') which is false, so the original returns 0. The mutant shifts the ctype table entry for '1' (which is nonzero, containing digit/graph/print/alnum bits) by _ISalpha; the shift count 1024 reduces to 0 modulo the machine word, leaving the entry nonzero, so the condition is true and the mutant returns 1. Thus original returns 0 while mutant returns 1 on the return channel, killing the mutant.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -254,31 +219,46 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3936,
+            "output": 1851,
+            "total": 5787,
+            "cached": 17,
+            "reasoning": 1650,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00023565,
+            "output": 0.0005553,
+            "total": 0.00079095,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 603.413
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 20279.4
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-18T23:48:59.002754872+01:00",
-          "end_time": "2026-10-18T23:48:59.595019937+01:00",
+          "start_time": "2026-11-14T13:35:12.515038122+00:00",
+          "end_time": "2026-11-14T13:35:12.778959990+00:00",
+          "generation_ms": 13903.279,
+          "execution_ms": 23.013,
           "function_under_testing": "is_char_constant",
-          "test_case_number": 7,
-          "proteum_tcase_index": 7,
-          "csv_values": {
-            "str": "#a_m1",
-            "expected_output": "1"
+          "scenario_id": "u-OBSA-m3588-a2",
+          "scenario": {
+            "id": "u-OBSA-m3588-a2",
+            "steps": [
+              {
+                "call": "is_char_constant",
+                "args": {
+                  "str": "#a"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (((* str) == '#') && ((* __ctype_b_loc())[((int) (* (str + 1))) ] >>= ((unsigned short int) _ISalpha) )) )`. Chose function `is_char_constant` from build-view. Iteration 2: synthesized NEW inputs {'str': '#a_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The character after # is alphabetic, so the original function returns true. This reaches the mutant condition and exposes its shifted ctype test, which can evaluate differently.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -291,141 +271,52 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 4029,
+            "output": 1011,
+            "total": 5040,
+            "cached": 0,
+            "reasoning": 944,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00050355,
+            "output": 0.0005055,
+            "total": 0.00100905,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 592.265
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T23:48:59.869563488+01:00",
-          "end_time": "2026-10-18T23:49:00.542981565+01:00",
-          "function_under_testing": "is_char_constant",
-          "test_case_number": 8,
-          "proteum_tcase_index": 8,
-          "csv_values": {
-            "str": "#a_m2",
-            "expected_output": "1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((* str) == '#') && ((* __ctype_b_loc())[((int) (* (str + 1))) ] >>= ((unsigned short int) _ISalpha) )) )`. Chose function `is_char_constant` from build-view. Iteration 3: synthesized NEW inputs {'str': '#a_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Anomalous",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 673.418
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T23:49:00.808475448+01:00",
-          "end_time": "2026-10-18T23:49:01.433078258+01:00",
-          "function_under_testing": "is_char_constant",
-          "test_case_number": 9,
-          "proteum_tcase_index": 9,
-          "csv_values": {
-            "str": "#a_m3",
-            "expected_output": "1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((* str) == '#') && ((* __ctype_b_loc())[((int) (* (str + 1))) ] >>= ((unsigned short int) _ISalpha) )) )`. Chose function `is_char_constant` from build-view. Iteration 4: synthesized NEW inputs {'str': '#a_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Anomalous",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 624.6030000000001
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T23:49:01.715108726+01:00",
-          "end_time": "2026-10-18T23:49:02.328794590+01:00",
-          "function_under_testing": "is_char_constant",
-          "test_case_number": 10,
-          "proteum_tcase_index": 10,
-          "csv_values": {
-            "str": "#a_m15",
-            "expected_output": "1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((* str) == '#') && ((* __ctype_b_loc())[((int) (* (str + 1))) ] >>= ((unsigned short int) _ISalpha) )) )`. Chose function `is_char_constant` from build-view. Iteration 5: synthesized NEW inputs {'str': '#a_m15'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Anomalous",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 613.6859999999999
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 13926.292
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9874.0,
+        "output": 4180.0,
+        "total": 14054.0,
+        "cached": 17.0,
+        "reasoning": 3775.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0009777499999999999,
+        "output": 0.0017198,
+        "total": 0.00269755,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 1909,
+          "output": 1318,
+          "total": 3227,
+          "cached": 0,
+          "reasoning": 1181,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.00023855,
+          "output": 0.000659,
+          "total": 0.00089755,
+          "source": "provider"
+        }
       }
     },
     {
@@ -433,25 +324,45 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "is_num_constant",
-      "test_case_number": 5,
-      "rationality_summary": "Get on: `( ((* __ctype_b_loc())[((int) (* str)) ] <<= ((unsigned short int) _ISdigit) ) )`. Operator `u-OBSA` in function `is_num_constant`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): \"int is_num_constant(token str)\\n{\\n  int i=1;\\n  if @\\n( ((*__ctype_b_loc ())[(int) ((*str))] & (unsigned short int) _ISdigit))@\\n\\n    {\\n    while ( *(str+i) != '\\\\0' )\\n      {\\n       if(((*__ctype_b_loc ())[(int) ((*(str+i)))] & (unsigned short int) _ISdigit))\\n         i++;\\n       else\\n         return(0);\\n      }\\n    return(1);\\n    }\\n  else\\n   return(0);\\n}\". After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T23:49:02.879609386+01:00",
-      "end_time": "2026-10-18T23:49:15.760667762+01:00",
-      "duration_ms": 12881.057999999999,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OBSA-m3793-a2",
+      "rationality_summary": "The mutant changes the initial digit test in `is_num_constant` from a bitwise `&` to a compound left shift (`<<=`), which also writes to the ctype-table entry. For the tested inputs (`\"a\"`, `\"1\"`, and `\"\\u0001\"`), the runner observed the same return values as the original; these direct calls produce no stdout or stderr to distinguish them. The scenarios therefore did not expose a difference in the function’s return behaviour. However, the shift count is the `_ISdigit` bitmask value, making the operation undefined in C, and it may alter shared ctype data or behave differently across compilers and platforms. So the mutant may be equivalent under these scenarios, but that does not establish equivalence generally.",
+      "initial_time": "2026-11-14T13:35:29.120717893+00:00",
+      "end_time": "2026-11-14T13:39:15.532223599+00:00",
+      "generation_ms": 214607.992,
+      "execution_ms": 470.574,
+      "duration_ms": 215078.566,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-18T23:49:03.007797251+01:00",
-          "end_time": "2026-10-18T23:49:11.734640286+01:00",
+          "start_time": "2026-11-14T13:38:35.137971033+00:00",
+          "end_time": "2026-11-14T13:38:35.797054181+00:00",
+          "generation_ms": 185886.186,
+          "execution_ms": 448.256,
           "function_under_testing": "is_num_constant",
-          "test_case_number": 1,
-          "proteum_tcase_index": 11,
-          "csv_values": {
-            "str": "a_m4",
-            "expected_output": "0"
+          "scenario_id": "u-OBSA-m3793-a1",
+          "scenario": {
+            "id": "u-OBSA-m3793-a1",
+            "steps": [
+              {
+                "call": "is_num_constant",
+                "args": {
+                  "str": "a"
+                }
+              },
+              {
+                "call": "is_num_constant",
+                "args": {
+                  "str": "1"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* str)) ] <<= ((unsigned short int) _ISdigit) ) )`. Chose function `is_num_constant` from build-view. Iteration 1: synthesized NEW inputs {'str': 'a_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "Both calls directly evaluate the mutated condition in is_num_constant. The mutant replaces the digit test (ctype_entry & _ISdigit) with (ctype_entry <<= _ISdigit), so the branch decides on the shifted table entry rather than the digit bit. With str=\"a\": the original's isdigit('a') is false and returns 0, while the mutant's condition evaluates to the nonzero ctype entry for 'a' (the shift by 2048 masks to a no-op on x86), so it enters the loop, finds no non-digit, and returns 1. With str=\"1\": the original returns 1, whereas a mutant whose out-of-range constant shift folds to 0 takes the false branch and returns 0. The pair of calls forces a difference on the return channel under either evaluation of the undefined shift, and any write fault to the ctype table would also diverge from the original.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -464,31 +375,46 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3972,
+            "output": 19465,
+            "total": 23437,
+            "cached": 0,
+            "reasoning": 19226,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00047664,
+            "output": 0.0058395,
+            "total": 0.00631614,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 8726.843
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 186334.442
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-18T23:49:12.004768635+01:00",
-          "end_time": "2026-10-18T23:49:12.764608608+01:00",
+          "start_time": "2026-11-14T13:39:04.812396009+00:00",
+          "end_time": "2026-11-14T13:39:05.034855919+00:00",
+          "generation_ms": 28721.806,
+          "execution_ms": 22.318,
           "function_under_testing": "is_num_constant",
-          "test_case_number": 2,
-          "proteum_tcase_index": 12,
-          "csv_values": {
-            "str": "a_m1",
-            "expected_output": "0"
+          "scenario_id": "u-OBSA-m3793-a2",
+          "scenario": {
+            "id": "u-OBSA-m3793-a2",
+            "steps": [
+              {
+                "call": "is_num_constant",
+                "args": {
+                  "str": "\u0001"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* str)) ] <<= ((unsigned short int) _ISdigit) ) )`. Chose function `is_num_constant` from build-view. Iteration 2: synthesized NEW inputs {'str': 'a_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "A control character is not a numeric constant, so the original returns false. The mutant shifts the ctype flags for that character and uses the modified flags as its condition, which can make the condition true.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -501,141 +427,52 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 4100,
+            "output": 2590,
+            "total": 6690,
+            "cached": 0,
+            "reasoning": 2513,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000512425,
+            "output": 0.001295,
+            "total": 0.001807425,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 759.8399999999999
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T23:49:13.042924588+01:00",
-          "end_time": "2026-10-18T23:49:13.638087795+01:00",
-          "function_under_testing": "is_num_constant",
-          "test_case_number": 3,
-          "proteum_tcase_index": 13,
-          "csv_values": {
-            "str": "a_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* str)) ] <<= ((unsigned short int) _ISdigit) ) )`. Chose function `is_num_constant` from build-view. Iteration 3: synthesized NEW inputs {'str': 'a_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Anomalous",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 595.163
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T23:49:13.906759803+01:00",
-          "end_time": "2026-10-18T23:49:14.517997246+01:00",
-          "function_under_testing": "is_num_constant",
-          "test_case_number": 4,
-          "proteum_tcase_index": 14,
-          "csv_values": {
-            "str": "a_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* str)) ] <<= ((unsigned short int) _ISdigit) ) )`. Chose function `is_num_constant` from build-view. Iteration 4: synthesized NEW inputs {'str': 'a_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Anomalous",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 611.2379999999999
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T23:49:14.799924217+01:00",
-          "end_time": "2026-10-18T23:49:15.422458291+01:00",
-          "function_under_testing": "is_num_constant",
-          "test_case_number": 5,
-          "proteum_tcase_index": 15,
-          "csv_values": {
-            "str": "a_m15",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* str)) ] <<= ((unsigned short int) _ISdigit) ) )`. Chose function `is_num_constant` from build-view. Iteration 5: synthesized NEW inputs {'str': 'a_m15'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Anomalous",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 622.534
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 28744.124
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 10054.0,
+        "output": 22589.0,
+        "total": 32643.0,
+        "cached": 0.0,
+        "reasoning": 22111.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00123674,
+        "output": 0.0074015,
+        "total": 0.00863824,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 1982,
+          "output": 534,
+          "total": 2516,
+          "cached": 0,
+          "reasoning": 372,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000247675,
+          "output": 0.000267,
+          "total": 0.000514675,
+          "source": "provider"
+        }
       }
     },
     {
@@ -643,25 +480,45 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "is_num_constant",
-      "test_case_number": 10,
-      "rationality_summary": "Get on: `( ((* __ctype_b_loc())[((int) (* str)) ] >>= ((unsigned short int) _ISdigit) ) )`. Operator `u-OBSA` in function `is_num_constant`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): \"int is_num_constant(token str)\\n{\\n  int i=1;\\n  if @\\n( ((*__ctype_b_loc ())[(int) ((*str))] & (unsigned short int) _ISdigit))@\\n\\n    {\\n    while ( *(str+i) != '\\\\0' )\\n      {\\n       if(((*__ctype_b_loc ())[(int) ((*(str+i)))] & (unsigned short int) _ISdigit))\\n         i++;\\n       else\\n         return(0);\\n      }\\n    return(1);\\n    }\\n  else\\n   return(0);\\n}\". After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T23:49:15.960097445+01:00",
-      "end_time": "2026-10-18T23:49:20.538907628+01:00",
-      "duration_ms": 4578.8099999999995,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OBSA-m3794-a2",
+      "rationality_summary": "The mutation changes the first-character digit check from a bitwise `& _ISdigit` test to a right shift by `_ISdigit` (`Get on: ... >>= ...`); the later characters are still checked with the original test. The scenarios tried a mixed token (`\"a1\"`), an uppercase-letter start (`\"Q7\"`), and an all-digit token (`\"123\"`), observing only the return value; no stdout or stderr was observed. Those return values did not distinguish the mutant from the original in the runner, so it may appear equivalent for these cases. However, the shift count is platform-dependent and can invoke undefined behavior in C, so other inputs or compiler/runtime settings could expose a difference.",
+      "initial_time": "2026-11-14T13:39:15.741085463+00:00",
+      "end_time": "2026-11-14T13:41:12.299959572+00:00",
+      "generation_ms": 106956.508,
+      "execution_ms": 581.904,
+      "duration_ms": 107538.412,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-18T23:49:16.081493974+01:00",
-          "end_time": "2026-10-18T23:49:16.699254909+01:00",
+          "start_time": "2026-11-14T13:40:27.009254776+00:00",
+          "end_time": "2026-11-14T13:40:27.792064497+00:00",
+          "generation_ms": 71128.656,
+          "execution_ms": 559.733,
           "function_under_testing": "is_num_constant",
-          "test_case_number": 6,
-          "proteum_tcase_index": 16,
-          "csv_values": {
-            "str": "a_m4",
-            "expected_output": "0"
+          "scenario_id": "u-OBSA-m3794-a1",
+          "scenario": {
+            "id": "u-OBSA-m3794-a1",
+            "steps": [
+              {
+                "call": "is_num_constant",
+                "args": {
+                  "str": "a1"
+                }
+              },
+              {
+                "call": "is_num_constant",
+                "args": {
+                  "str": "123"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* str)) ] >>= ((unsigned short int) _ISdigit) ) )`. Chose function `is_num_constant` from build-view. Iteration 1: synthesized NEW inputs {'str': 'a_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant replaces the guard isdigit(*str) (a bitwise AND of the ctype table entry with _ISdigit = 0x800) with table[*str] >>= 0x800. At runtime the shift count 2048 on an int-promoted value masks to 0 (2048 mod 32 = 0), so the mutated condition evaluates to table[*str] != 0, which is true for every classified character, not just digits. Step 1 calls is_num_constant(\"a1\"): the original returns 0 because 'a' is not a digit, while the mutant takes the true branch, scans the remaining digits, and returns 1 - the return channel differs. Step 2 calls is_num_constant(\"123\") as a guard against a compiler that constant-folds the oversized shift to 0: then the mutant always returns 0 while the original returns 1. Under either possible behavior of the mutated shift, the observed return sequence differs from the original, so the mutant is killed.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -674,31 +531,46 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3972,
+            "output": 11875,
+            "total": 15847,
+            "cached": 0,
+            "reasoning": 11606,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00047664,
+            "output": 0.0045125,
+            "total": 0.00498914,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 617.761
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 71688.389
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-18T23:49:16.972691762+01:00",
-          "end_time": "2026-10-18T23:49:17.575792470+01:00",
+          "start_time": "2026-11-14T13:41:03.924234347+00:00",
+          "end_time": "2026-11-14T13:41:04.158153422+00:00",
+          "generation_ms": 35827.852,
+          "execution_ms": 22.171,
           "function_under_testing": "is_num_constant",
-          "test_case_number": 7,
-          "proteum_tcase_index": 17,
-          "csv_values": {
-            "str": "a_m1",
-            "expected_output": "0"
+          "scenario_id": "u-OBSA-m3794-a2",
+          "scenario": {
+            "id": "u-OBSA-m3794-a2",
+            "steps": [
+              {
+                "call": "is_num_constant",
+                "args": {
+                  "str": "Q7"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* str)) ] >>= ((unsigned short int) _ISdigit) ) )`. Chose function `is_num_constant` from build-view. Iteration 2: synthesized NEW inputs {'str': 'a_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The original rejects Q7 because its first character is not a digit. The mutant’s altered ctype test can accept the alphabetic prefix, after which the remaining digit passes the loop, producing a different return value.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -711,141 +583,52 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 4101,
+            "output": 2987,
+            "total": 7088,
+            "cached": 0,
+            "reasoning": 2910,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00051255,
+            "output": 0.0014935,
+            "total": 0.00200605,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 603.101
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T23:49:17.835836512+01:00",
-          "end_time": "2026-10-18T23:49:18.430610417+01:00",
-          "function_under_testing": "is_num_constant",
-          "test_case_number": 8,
-          "proteum_tcase_index": 18,
-          "csv_values": {
-            "str": "a_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* str)) ] >>= ((unsigned short int) _ISdigit) ) )`. Chose function `is_num_constant` from build-view. Iteration 3: synthesized NEW inputs {'str': 'a_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Anomalous",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 594.774
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T23:49:18.703435696+01:00",
-          "end_time": "2026-10-18T23:49:19.305513704+01:00",
-          "function_under_testing": "is_num_constant",
-          "test_case_number": 9,
-          "proteum_tcase_index": 19,
-          "csv_values": {
-            "str": "a_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* str)) ] >>= ((unsigned short int) _ISdigit) ) )`. Chose function `is_num_constant` from build-view. Iteration 4: synthesized NEW inputs {'str': 'a_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Anomalous",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 602.078
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T23:49:19.596258378+01:00",
-          "end_time": "2026-10-18T23:49:20.188007131+01:00",
-          "function_under_testing": "is_num_constant",
-          "test_case_number": 10,
-          "proteum_tcase_index": 20,
-          "csv_values": {
-            "str": "a_m15",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* str)) ] >>= ((unsigned short int) _ISdigit) ) )`. Chose function `is_num_constant` from build-view. Iteration 5: synthesized NEW inputs {'str': 'a_m15'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Anomalous",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 591.749
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 35850.023
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 10055.0,
+        "output": 15446.0,
+        "total": 25501.0,
+        "cached": 0.0,
+        "reasoning": 14949.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.001236865,
+        "output": 0.006298,
+        "total": 0.007534865000000001,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 1982,
+          "output": 584,
+          "total": 2566,
+          "cached": 0,
+          "reasoning": 433,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000247675,
+          "output": 0.000292,
+          "total": 0.000539675,
+          "source": "provider"
+        }
       }
     },
     {
@@ -853,25 +636,45 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "is_num_constant",
-      "test_case_number": 15,
-      "rationality_summary": "Get on: `( ((* __ctype_b_loc())[((int) (* (str + i))) ] <<= ((unsigned short int) _ISdigit) ) )`. Operator `u-OBSA` in function `is_num_constant`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): \"int is_num_constant(token str)\\n{\\n  int i=1;\\n  if ( ((*__ctype_b_loc ())[(int) ((*str))] & (unsigned short int) _ISdigit))\\n    {\\n    while ( *(str+i) != '\\\\0' )\\n      {\\n       if@\\n(((*__ctype_b_loc ())[(int) ((*(str+i)))] & (unsigned short int) _ISdigit))@\\n\\n         i++;\\n       else\\n         return(0);\\n      }\\n    return(1);\\n    }\\n  else\\n   return(0);\\n}\". After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T23:49:20.733493872+01:00",
-      "end_time": "2026-10-18T23:49:25.319699454+01:00",
-      "duration_ms": 4586.206,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OBSA-m3795-a2",
+      "rationality_summary": "The mutant changes the digit test in `is_num_constant` from a bitwise AND (`& _ISdigit`) to a left shift-assignment (`<<= _ISdigit`) on the character-classification table entry. On the scenario runner, that operation may behave like a zero-bit shift, leaving the entry—and thus the truth value of the test—unchanged, so the return values can match the original. The scenarios tried `\"1a\"` followed by `\"12\"`, and `\"11\"` followed by `\"1\"`; neither produced a differing return value. These checks observed only returns, and the function does not itself print to stdout or stderr. Residual doubt remains because the shift count is at least the width of the table entry, which is undefined behavior in C, and the assignment may alter shared classification state on other platforms or builds.",
+      "initial_time": "2026-11-14T13:41:12.512947701+00:00",
+      "end_time": "2026-11-14T13:43:44.576953327+00:00",
+      "generation_ms": 140907.327,
+      "execution_ms": 490.533,
+      "duration_ms": 141397.86,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-18T23:49:20.862858115+01:00",
-          "end_time": "2026-10-18T23:49:21.528093449+01:00",
+          "start_time": "2026-11-14T13:42:58.056063332+00:00",
+          "end_time": "2026-11-14T13:42:58.735438018+00:00",
+          "generation_ms": 105403.98,
+          "execution_ms": 468.358,
           "function_under_testing": "is_num_constant",
-          "test_case_number": 11,
-          "proteum_tcase_index": 21,
-          "csv_values": {
-            "str": "a_m4",
-            "expected_output": "0"
+          "scenario_id": "u-OBSA-m3795-a1",
+          "scenario": {
+            "id": "u-OBSA-m3795-a1",
+            "steps": [
+              {
+                "call": "is_num_constant",
+                "args": {
+                  "str": "1a"
+                }
+              },
+              {
+                "call": "is_num_constant",
+                "args": {
+                  "str": "12"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* (str + i))) ] <<= ((unsigned short int) _ISdigit) ) )`. Chose function `is_num_constant` from build-view. Iteration 1: synthesized NEW inputs {'str': 'a_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant replaces the in-loop digit test isdigit(*(str+i)) - a bitwise AND of the ctype table entry with _ISdigit (2048) - with an assignment entry <<= 2048. Shift counts are effectively truncated (2048 mod 32 = 0), so the mutated condition evaluates to the whole ctype table entry rather than just the digit bit, making it truthy for any character carrying any ctype flag, not only digits. Step 1 calls is_num_constant on '1a': the unchanged first-character digit test passes for '1', so the loop body runs at i=1 and the mutated condition is evaluated on 'a' (get-on reached). The original returns 0 because 'a' is not a digit, while the mutant's shifted entry for 'a' is nonzero, so the loop continues to the string terminator and returns 1 - the return channel differs (0 vs 1), killing the mutant. Step 2 calls is_num_constant on '12', which also executes the mutated condition and covers the alternative compilation where the oversized shift folds to plain 0: there the mutant returns 0 for '12' while the original returns 1, so a difference on the return channel is guaranteed under either shift semantics.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -879,36 +682,57 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": "Anomalous",
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3974,
+            "output": 21134,
+            "total": 25108,
+            "cached": 0,
+            "reasoning": 20797,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00047688,
+            "output": 0.00803092,
+            "total": 0.0085078,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 665.235
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 105872.338
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-18T23:49:21.791331508+01:00",
-          "end_time": "2026-10-18T23:49:22.379862943+01:00",
+          "start_time": "2026-11-14T13:43:34.536022635+00:00",
+          "end_time": "2026-11-14T13:43:34.759978002+00:00",
+          "generation_ms": 35503.347,
+          "execution_ms": 22.175,
           "function_under_testing": "is_num_constant",
-          "test_case_number": 12,
-          "proteum_tcase_index": 22,
-          "csv_values": {
-            "str": "a_m1",
-            "expected_output": "0"
+          "scenario_id": "u-OBSA-m3795-a2",
+          "scenario": {
+            "id": "u-OBSA-m3795-a2",
+            "steps": [
+              {
+                "call": "is_num_constant",
+                "args": {
+                  "str": "11"
+                }
+              },
+              {
+                "call": "is_num_constant",
+                "args": {
+                  "str": "1"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* (str + i))) ] <<= ((unsigned short int) _ISdigit) ) )`. Chose function `is_num_constant` from build-view. Iteration 2: synthesized NEW inputs {'str': 'a_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The first call reaches the mutated digit test on the second '1'. If the shift assignment changes the ctype entry, the second call tests that altered entry as its initial digit; the original leaves it unchanged and recognizes \"1\" as numeric.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -916,146 +740,57 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": "Anomalous",
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 4104,
+            "output": 2942,
+            "total": 7046,
+            "cached": 0,
+            "reasoning": 2847,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000512925,
+            "output": 0.001471,
+            "total": 0.001983925,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 588.5310000000001
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T23:49:22.675616925+01:00",
-          "end_time": "2026-10-18T23:49:23.265162942+01:00",
-          "function_under_testing": "is_num_constant",
-          "test_case_number": 13,
-          "proteum_tcase_index": 23,
-          "csv_values": {
-            "str": "a_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* (str + i))) ] <<= ((unsigned short int) _ISdigit) ) )`. Chose function `is_num_constant` from build-view. Iteration 3: synthesized NEW inputs {'str': 'a_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 589.546
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T23:49:23.535088527+01:00",
-          "end_time": "2026-10-18T23:49:24.137335896+01:00",
-          "function_under_testing": "is_num_constant",
-          "test_case_number": 14,
-          "proteum_tcase_index": 24,
-          "csv_values": {
-            "str": "a_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* (str + i))) ] <<= ((unsigned short int) _ISdigit) ) )`. Chose function `is_num_constant` from build-view. Iteration 4: synthesized NEW inputs {'str': 'a_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 602.247
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T23:49:24.393170185+01:00",
-          "end_time": "2026-10-18T23:49:24.983654832+01:00",
-          "function_under_testing": "is_num_constant",
-          "test_case_number": 15,
-          "proteum_tcase_index": 25,
-          "csv_values": {
-            "str": "a_m15",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* (str + i))) ] <<= ((unsigned short int) _ISdigit) ) )`. Chose function `is_num_constant` from build-view. Iteration 5: synthesized NEW inputs {'str': 'a_m15'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 590.484
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 35525.522
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 10080.0,
+        "output": 24634.0,
+        "total": 34714.0,
+        "cached": 0.0,
+        "reasoning": 24026.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00123998,
+        "output": 0.00978092,
+        "total": 0.0110209,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2002,
+          "output": 558,
+          "total": 2560,
+          "cached": 0,
+          "reasoning": 382,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000250175,
+          "output": 0.000279,
+          "total": 0.000529175,
+          "source": "provider"
+        }
       }
     },
     {
@@ -1063,25 +798,45 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "is_num_constant",
-      "test_case_number": 20,
-      "rationality_summary": "Get on: `( ((* __ctype_b_loc())[((int) (* (str + i))) ] >>= ((unsigned short int) _ISdigit) ) )`. Operator `u-OBSA` in function `is_num_constant`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): \"int is_num_constant(token str)\\n{\\n  int i=1;\\n  if ( ((*__ctype_b_loc ())[(int) ((*str))] & (unsigned short int) _ISdigit))\\n    {\\n    while ( *(str+i) != '\\\\0' )\\n      {\\n       if@\\n(((*__ctype_b_loc ())[(int) ((*(str+i)))] & (unsigned short int) _ISdigit))@\\n\\n         i++;\\n       else\\n         return(0);\\n      }\\n    return(1);\\n    }\\n  else\\n   return(0);\\n}\". After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T23:49:25.517969038+01:00",
-      "end_time": "2026-10-18T23:49:30.215212239+01:00",
-      "duration_ms": 4697.243,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OBSA-m3796-a2",
+      "rationality_summary": "The mutant changes the digit test from a bitwise-AND (`& _ISdigit`) to a compound right shift (`>>= _ISdigit`), which also writes to the ctype-table entry. The tested cases, `\"1a\"` and `\"123\"`, did not produce a return-value difference under the scenario runner; stdout and stderr were not observed. The results may match because of how the platform evaluates this shift and the resulting condition. However, the shift count is unusually large and its behavior is not portable, and modifying the ctype table may affect later checks. So the mutant appears equivalent in these scenarios, but broader inputs or another compiler/runtime could expose a difference.",
+      "initial_time": "2026-11-14T13:43:44.796018637+00:00",
+      "end_time": "2026-11-14T13:47:36.377235728+00:00",
+      "generation_ms": 219270.5,
+      "execution_ms": 492.537,
+      "duration_ms": 219763.037,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-18T23:49:25.646478115+01:00",
-          "end_time": "2026-10-18T23:49:26.244045955+01:00",
+          "start_time": "2026-11-14T13:46:48.692038590+00:00",
+          "end_time": "2026-11-14T13:46:49.373862803+00:00",
+          "generation_ms": 183761.163,
+          "execution_ms": 469.89,
           "function_under_testing": "is_num_constant",
-          "test_case_number": 16,
-          "proteum_tcase_index": 26,
-          "csv_values": {
-            "str": "a_m4",
-            "expected_output": "0"
+          "scenario_id": "u-OBSA-m3796-a1",
+          "scenario": {
+            "id": "u-OBSA-m3796-a1",
+            "steps": [
+              {
+                "call": "is_num_constant",
+                "args": {
+                  "str": "1a"
+                }
+              },
+              {
+                "call": "is_num_constant",
+                "args": {
+                  "str": "123"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* (str + i))) ] >>= ((unsigned short int) _ISdigit) ) )`. Chose function `is_num_constant` from build-view. Iteration 1: synthesized NEW inputs {'str': 'a_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The mutation replaces the loop's digit test, ctype_table[c] & _ISdigit, with a shift-assignment, ctype_table[c] >>= _ISdigit, so the loop condition no longer tests the digit bit but the truthiness of the shifted table entry (and writes back to the ctype table). Step 1 calls is_num_constant with '1a': the leading '1' passes the unmutated initial digit check, so the loop runs and the mutated condition is reached at i=1. The original sees 'a' is not a digit and returns 0, while the mutant's condition evaluates the (nonzero) ctype table entry for 'a' as true, walks to the end-of-string character and returns 1 — a difference on the return channel. Step 2 calls is_num_constant with '123' to cover the alternative shift-count implementation: the original returns 1, while if the shift collapses the table entry to zero the mutant's loop fails on '2' and returns 0. Under either shift semantics one of the two observed return values differs, killing the mutant.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -1089,36 +844,51 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": "Anomalous",
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3974,
+            "output": 20897,
+            "total": 24871,
+            "cached": 0,
+            "reasoning": 20591,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000429192,
+            "output": 0.00731395,
+            "total": 0.007743142,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 597.567
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 184231.053
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-18T23:49:26.510224320+01:00",
-          "end_time": "2026-10-18T23:49:27.144526125+01:00",
+          "start_time": "2026-11-14T13:47:25.181648148+00:00",
+          "end_time": "2026-11-14T13:47:25.447616024+00:00",
+          "generation_ms": 35509.337,
+          "execution_ms": 22.647,
           "function_under_testing": "is_num_constant",
-          "test_case_number": 17,
-          "proteum_tcase_index": 27,
-          "csv_values": {
-            "str": "a_m1",
-            "expected_output": "0"
+          "scenario_id": "u-OBSA-m3796-a2",
+          "scenario": {
+            "id": "u-OBSA-m3796-a2",
+            "steps": [
+              {
+                "call": "is_num_constant",
+                "args": {
+                  "str": "1a"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* (str + i))) ] >>= ((unsigned short int) _ISdigit) ) )`. Chose function `is_num_constant` from build-view. Iteration 2: synthesized NEW inputs {'str': 'a_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The original rejects the non-digit suffix, while the mutant's shifted ctype mask may treat the alphabetic character as a digit.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -1126,146 +896,57 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": "Anomalous",
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 4104,
+            "output": 2905,
+            "total": 7009,
+            "cached": 0,
+            "reasoning": 2845,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000512925,
+            "output": 0.0014525,
+            "total": 0.001965425,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 634.302
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T23:49:27.416754102+01:00",
-          "end_time": "2026-10-18T23:49:28.017104902+01:00",
-          "function_under_testing": "is_num_constant",
-          "test_case_number": 18,
-          "proteum_tcase_index": 28,
-          "csv_values": {
-            "str": "a_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* (str + i))) ] >>= ((unsigned short int) _ISdigit) ) )`. Chose function `is_num_constant` from build-view. Iteration 3: synthesized NEW inputs {'str': 'a_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 600.35
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T23:49:28.327084395+01:00",
-          "end_time": "2026-10-18T23:49:28.936584860+01:00",
-          "function_under_testing": "is_num_constant",
-          "test_case_number": 19,
-          "proteum_tcase_index": 29,
-          "csv_values": {
-            "str": "a_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* (str + i))) ] >>= ((unsigned short int) _ISdigit) ) )`. Chose function `is_num_constant` from build-view. Iteration 4: synthesized NEW inputs {'str': 'a_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 609.5
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T23:49:29.220487223+01:00",
-          "end_time": "2026-10-18T23:49:29.862245846+01:00",
-          "function_under_testing": "is_num_constant",
-          "test_case_number": 20,
-          "proteum_tcase_index": 30,
-          "csv_values": {
-            "str": "a_m15",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* (str + i))) ] >>= ((unsigned short int) _ISdigit) ) )`. Chose function `is_num_constant` from build-view. Iteration 5: synthesized NEW inputs {'str': 'a_m15'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 641.758
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 35531.984
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 10063.0,
+        "output": 24605.0,
+        "total": 34668.0,
+        "cached": 0.0,
+        "reasoning": 24096.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.001190167,
+        "output": 0.00916795,
+        "total": 0.010358117,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 1985,
+          "output": 803,
+          "total": 2788,
+          "cached": 0,
+          "reasoning": 660,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.00024805,
+          "output": 0.0004015,
+          "total": 0.00064955,
+          "source": "provider"
+        }
       }
     },
     {
@@ -1273,62 +954,39 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "is_identifier",
-      "test_case_number": 5,
-      "rationality_summary": "Get on: `( ((* __ctype_b_loc())[((int) (* str)) ] <<= ((unsigned short int) _ISalpha) ) )`. Operator `u-OBSA` in function `is_identifier`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): \"int is_identifier(token str)\\n{\\n  int i=1;\\n  if @\\n( ((*__ctype_b_loc ())[(int) ((*str))] & (unsigned short int) _ISalpha) )@\\n\\n     {\\n        while( *(str+i) !='\\\\0' )\\n           {\\n            if(((*__ctype_b_loc ())[(int) ((*(str+i)))] & (unsigned short int) _ISalpha) || ((*__ctype_b_loc ())[(int) ((*(str+i)))] & (unsigned short int) _ISdigit))\\n               i++;\\n            else\\n               ret\". After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T23:49:30.415941900+01:00",
-      "end_time": "2026-10-18T23:49:43.312151571+01:00",
-      "duration_ms": 12896.21,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OBSA-m4327-a2",
+      "rationality_summary": "The mutation changes the first-character test from checking the `_ISalpha` bit with `&` to shifting the ctype-table entry with `<<=`. For `\"aa\"`, both versions return true, so their return values match in the tested case. The scenario runner tried only `is_identifier(\"aa\")` and observed the return value; the original runner succeeded, but the mutant was not killed. The shift assignment may also modify the ctype-table entry, and its result can be truthy for characters that are not alphabetic, so other inputs or later calls may differ. Since no broader character cases or repeated calls were tried, equivalence remains uncertain.",
+      "initial_time": "2026-11-14T13:47:36.577503350+00:00",
+      "end_time": "2026-11-14T13:56:50.270350039+00:00",
+      "generation_ms": 544965.729,
+      "execution_ms": 453.085,
+      "duration_ms": 545418.814,
+      "number_of_iterations": 1,
       "attempts": [
         {
-          "iteration": 1,
-          "start_time": "2026-10-18T23:49:30.531732319+01:00",
-          "end_time": "2026-10-18T23:49:39.487504386+01:00",
-          "function_under_testing": "is_identifier",
-          "test_case_number": 1,
-          "proteum_tcase_index": 31,
-          "csv_values": {
-            "str": "1abc_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* str)) ] <<= ((unsigned short int) _ISalpha) ) )`. Chose function `is_identifier` from build-view. Iteration 1: synthesized NEW inputs {'str': '1abc_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Anomalous",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 8955.771999999999
-        },
-        {
           "iteration": 2,
-          "start_time": "2026-10-18T23:49:39.758406757+01:00",
-          "end_time": "2026-10-18T23:49:40.351652813+01:00",
+          "start_time": "2026-11-14T13:56:41.687763557+00:00",
+          "end_time": "2026-11-14T13:56:42.342797826+00:00",
+          "generation_ms": 10072.459,
+          "execution_ms": 453.085,
           "function_under_testing": "is_identifier",
-          "test_case_number": 2,
-          "proteum_tcase_index": 32,
-          "csv_values": {
-            "str": "1abc_m1",
-            "expected_output": "0"
+          "scenario_id": "u-OBSA-m4327-a2",
+          "scenario": {
+            "id": "u-OBSA-m4327-a2",
+            "steps": [
+              {
+                "call": "is_identifier",
+                "args": {
+                  "str": "aa"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* str)) ] <<= ((unsigned short int) _ISalpha) ) )`. Chose function `is_identifier` from build-view. Iteration 2: synthesized NEW inputs {'str': '1abc_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant shifts and writes the ctype flags for the first 'a'. The following 'a' is then no longer recognized as alphabetic, so the mutant rejects the string while the original accepts it.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -1341,141 +999,52 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 4074,
+            "output": 778,
+            "total": 4852,
+            "cached": 0,
+            "reasoning": 705,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000509175,
+            "output": 0.000389,
+            "total": 0.000898175,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 593.2460000000001
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T23:49:40.619378919+01:00",
-          "end_time": "2026-10-18T23:49:41.215160287+01:00",
-          "function_under_testing": "is_identifier",
-          "test_case_number": 3,
-          "proteum_tcase_index": 33,
-          "csv_values": {
-            "str": "1abc_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* str)) ] <<= ((unsigned short int) _ISalpha) ) )`. Chose function `is_identifier` from build-view. Iteration 3: synthesized NEW inputs {'str': '1abc_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Anomalous",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 595.782
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T23:49:41.477094253+01:00",
-          "end_time": "2026-10-18T23:49:42.071064525+01:00",
-          "function_under_testing": "is_identifier",
-          "test_case_number": 4,
-          "proteum_tcase_index": 34,
-          "csv_values": {
-            "str": "1abc_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* str)) ] <<= ((unsigned short int) _ISalpha) ) )`. Chose function `is_identifier` from build-view. Iteration 4: synthesized NEW inputs {'str': '1abc_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Anomalous",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 593.97
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T23:49:42.345036295+01:00",
-          "end_time": "2026-10-18T23:49:42.940094995+01:00",
-          "function_under_testing": "is_identifier",
-          "test_case_number": 5,
-          "proteum_tcase_index": 35,
-          "csv_values": {
-            "str": "1abc_m15",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* str)) ] <<= ((unsigned short int) _ISalpha) ) )`. Chose function `is_identifier` from build-view. Iteration 5: synthesized NEW inputs {'str': '1abc_m15'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Anomalous",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 595.058
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 10525.544
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 6026.0,
+        "output": 1380.0,
+        "total": 7406.0,
+        "cached": 0.0,
+        "reasoning": 1168.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0007530999999999999,
+        "output": 0.0006900000000000001,
+        "total": 0.0014431000000000001,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 1952,
+          "output": 602,
+          "total": 2554,
+          "cached": 0,
+          "reasoning": 463,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000243925,
+          "output": 0.000301,
+          "total": 0.000544925,
+          "source": "provider"
+        }
       }
     },
     {
@@ -1483,25 +1052,39 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "is_identifier",
-      "test_case_number": 10,
-      "rationality_summary": "Get on: `( ((* __ctype_b_loc())[((int) (* str)) ] >>= ((unsigned short int) _ISalpha) ) )`. Operator `u-OBSA` in function `is_identifier`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): \"int is_identifier(token str)\\n{\\n  int i=1;\\n  if @\\n( ((*__ctype_b_loc ())[(int) ((*str))] & (unsigned short int) _ISalpha) )@\\n\\n     {\\n        while( *(str+i) !='\\\\0' )\\n           {\\n            if(((*__ctype_b_loc ())[(int) ((*(str+i)))] & (unsigned short int) _ISalpha) || ((*__ctype_b_loc ())[(int) ((*(str+i)))] & (unsigned short int) _ISdigit))\\n               i++;\\n            else\\n               ret\". After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T23:49:43.520354632+01:00",
-      "end_time": "2026-10-18T23:49:48.064082477+01:00",
-      "duration_ms": 4543.728,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OBSA-m4328-a2",
+      "rationality_summary": "The `Get on:` mutation replaces the initial `_ISalpha` bit-mask test with a right-shift assignment on the ctype table entry, so it both changes the test and may modify shared classification data. In the runner, the tested inputs `\"1\"` and `\"a\"` produced no return-value difference from the original; this can happen because the shift count is out of range and its behavior is undefined, making the result compiler- and platform-dependent. The scenarios observed only `return`, and `is_identifier` itself does not print, so stdout and stderr provide no evidence of a difference here. This is only a possible equivalent: the mutation’s undefined behavior and table side effect could produce different results for other inputs or execution environments.",
+      "initial_time": "2026-11-14T13:56:50.486989318+00:00",
+      "end_time": "2026-11-14T13:57:21.608091300+00:00",
+      "generation_ms": 17857.332,
+      "execution_ms": 480.779,
+      "duration_ms": 18338.111,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-18T23:49:43.641396292+01:00",
-          "end_time": "2026-10-18T23:49:44.236031065+01:00",
+          "start_time": "2026-11-14T13:57:04.074441325+00:00",
+          "end_time": "2026-11-14T13:57:04.735926119+00:00",
+          "generation_ms": 13453.595,
+          "execution_ms": 458.499,
           "function_under_testing": "is_identifier",
-          "test_case_number": 6,
-          "proteum_tcase_index": 36,
-          "csv_values": {
-            "str": "1abc_m4",
-            "expected_output": "0"
+          "scenario_id": "u-OBSA-m4328-a1",
+          "scenario": {
+            "id": "u-OBSA-m4328-a1",
+            "steps": [
+              {
+                "call": "is_identifier",
+                "args": {
+                  "str": "1"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* str)) ] >>= ((unsigned short int) _ISalpha) ) )`. Chose function `is_identifier` from build-view. Iteration 1: synthesized NEW inputs {'str': '1abc_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant replaces isalpha(*str) with ((*__ctype_b_loc())[*str] >>= _ISalpha), which evaluates the ctype table entry itself as the condition. For the string \"1\", the original isalpha('1') is false so is_identifier returns 0, but the ctype table entry for '1' is nonzero (digit/xdigit/print/graph bits), so the mutated condition is true and the function falls into the loop and returns 1. The two versions therefore differ on the return channel (0 vs 1), killing the mutant; as a bonus the shift also corrupts the table entry for subsequent calls.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -1514,31 +1097,46 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3997,
+            "output": 3818,
+            "total": 7815,
+            "cached": 0,
+            "reasoning": 3656,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00047964,
+            "output": 0.001909,
+            "total": 0.00238864,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 594.635
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 13912.094
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-18T23:49:44.508381197+01:00",
-          "end_time": "2026-10-18T23:49:45.092368760+01:00",
+          "start_time": "2026-11-14T13:57:09.440157985+00:00",
+          "end_time": "2026-11-14T13:57:09.663120959+00:00",
+          "generation_ms": 4403.737,
+          "execution_ms": 22.28,
           "function_under_testing": "is_identifier",
-          "test_case_number": 7,
-          "proteum_tcase_index": 37,
-          "csv_values": {
-            "str": "1abc_m1",
-            "expected_output": "0"
+          "scenario_id": "u-OBSA-m4328-a2",
+          "scenario": {
+            "id": "u-OBSA-m4328-a2",
+            "steps": [
+              {
+                "call": "is_identifier",
+                "args": {
+                  "str": "a"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* str)) ] >>= ((unsigned short int) _ISalpha) ) )`. Chose function `is_identifier` from build-view. Iteration 2: synthesized NEW inputs {'str': '1abc_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "For an alphabetic first character, the original is_identifier returns true. The mutant shifts the ctype table entry instead of testing the alpha bit, making the condition false.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -1551,141 +1149,52 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 4106,
+            "output": 293,
+            "total": 4399,
+            "cached": 0,
+            "reasoning": 227,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000513175,
+            "output": 0.0001465,
+            "total": 0.000659675,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 583.9870000000001
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T23:49:45.355860113+01:00",
-          "end_time": "2026-10-18T23:49:45.956251917+01:00",
-          "function_under_testing": "is_identifier",
-          "test_case_number": 8,
-          "proteum_tcase_index": 38,
-          "csv_values": {
-            "str": "1abc_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* str)) ] >>= ((unsigned short int) _ISalpha) ) )`. Chose function `is_identifier` from build-view. Iteration 3: synthesized NEW inputs {'str': '1abc_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Anomalous",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 600.391
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T23:49:46.225527089+01:00",
-          "end_time": "2026-10-18T23:49:46.813062019+01:00",
-          "function_under_testing": "is_identifier",
-          "test_case_number": 9,
-          "proteum_tcase_index": 39,
-          "csv_values": {
-            "str": "1abc_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* str)) ] >>= ((unsigned short int) _ISalpha) ) )`. Chose function `is_identifier` from build-view. Iteration 4: synthesized NEW inputs {'str': '1abc_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Anomalous",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 587.5350000000001
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T23:49:47.118678950+01:00",
-          "end_time": "2026-10-18T23:49:47.718002020+01:00",
-          "function_under_testing": "is_identifier",
-          "test_case_number": 10,
-          "proteum_tcase_index": 40,
-          "csv_values": {
-            "str": "1abc_m15",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((* __ctype_b_loc())[((int) (* str)) ] >>= ((unsigned short int) _ISalpha) ) )`. Chose function `is_identifier` from build-view. Iteration 5: synthesized NEW inputs {'str': '1abc_m15'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Anomalous",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 599.324
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 4426.017
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 10088.0,
+        "output": 5085.0,
+        "total": 15173.0,
+        "cached": 0.0,
+        "reasoning": 4704.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.001240865,
+        "output": 0.0025425,
+        "total": 0.003783365,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 1985,
+          "output": 974,
+          "total": 2959,
+          "cached": 0,
+          "reasoning": 821,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.00024805,
+          "output": 0.000487,
+          "total": 0.00073505,
+          "source": "provider"
+        }
       }
     },
     {
@@ -1693,25 +1202,47 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "is_identifier",
-      "test_case_number": 15,
-      "rationality_summary": "Get on: `( (((* __ctype_b_loc())[((int) (* (str + i))) ] <<= ((unsigned short int) _ISalpha) ) || ((* __ctype_b_loc())[((int) (* (str + i))) ] & ((unsigned short int) _ISdigit) )) )`. Operator `u-OBSA` in function `is_identifier`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): \"int is_identifier(token str)\\n{\\n  int i=1;\\n  if ( ((*__ctype_b_loc ())[(int) ((*str))] & (unsigned short int) _ISalpha) )\\n     {\\n        while( *(str+i) !='\\\\0' )\\n           {\\n            if@\\n(((*__ctype_b_loc ())[(int) ((*(str+i)))] & (unsigned short int) _ISalpha) || ((*__ctype_b_loc ())[(int) ((*(str+i)))] & (unsigned short int) _ISdigit))@\\n\\n               i++;\\n            else\\n               ret\". After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T23:49:48.263669922+01:00",
-      "end_time": "2026-10-18T23:49:52.881952335+01:00",
-      "duration_ms": 4618.283,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OBSA-m4329-a2",
+      "rationality_summary": "The `u-OBSA` mutation changes the later-character alpha check from a bitwise `&` into a left-shift assignment (`<<=`), while leaving the digit check as an `&`. On the attempted inputs, the changed check still appears to accept letters and reject `+` and `_`, so the return values can match the original. The scenarios tried `a+` and `ab` together, then `a_`; the original runner was valid, but neither scenario distinguished the mutant. This is only a possible equivalent: the shift assignment has unusual, potentially undefined behavior, and other character values or execution environments may produce different results.",
+      "initial_time": "2026-11-14T13:57:21.825465767+00:00",
+      "end_time": "2026-11-14T14:00:42.627795513+00:00",
+      "generation_ms": 191327.8,
+      "execution_ms": 490.624,
+      "duration_ms": 191818.424,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-18T23:49:48.389756075+01:00",
-          "end_time": "2026-10-18T23:49:48.981116794+01:00",
+          "start_time": "2026-11-14T13:59:45.907081778+00:00",
+          "end_time": "2026-11-14T13:59:46.577868780+00:00",
+          "generation_ms": 143949.649,
+          "execution_ms": 467.686,
           "function_under_testing": "is_identifier",
-          "test_case_number": 11,
-          "proteum_tcase_index": 41,
-          "csv_values": {
-            "str": "1abc_m4",
-            "expected_output": "0"
+          "scenario_id": "u-OBSA-m4329-a1",
+          "scenario": {
+            "id": "u-OBSA-m4329-a1",
+            "steps": [
+              {
+                "call": "is_identifier",
+                "args": {
+                  "str": "a+"
+                }
+              },
+              {
+                "call": "is_identifier",
+                "args": {
+                  "str": "ab"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (((* __ctype_b_loc())[((int) (* (str + i))) ] <<= ((unsigned short int) _ISalpha) ) || ((* __ctype_b_loc())[((int) (* (str + i))) ] & ((unsigned short int) _ISdigit) )) )`. Chose function `is_identifier` from build-view. Iteration 1: synthesized NEW inputs {'str': '1abc_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "get_on is the while-loop condition inside is_identifier. The original tests isalpha(c)||isdigit(c) for every character after the first; the mutant replaces it with (ctype[c] <<= _ISalpha) || (ctype[c] & _ISdigit), a self-shift of the global ctype table entry whose value and side effect differ from a plain alpha test. Step 1 calls is_identifier with 'a+': the original returns 0 because '+' is not alnum, while the mutant's shifted entry keeps a nonzero value, so it accepts '+' and returns 1 - a difference on the return channel. Step 2 calls is_identifier with 'ab': if the undefined shift by 1024 (>= int width) is folded to 0 by the compiler, the mutant zeroes ctype['b'], the condition becomes false, and it returns 0 while the original returns 1 - again a return-channel difference. Together the two calls kill the mutant however the undefined shift compiles.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -1719,36 +1250,51 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": "Anomalous",
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 4032,
+            "output": 20123,
+            "total": 24155,
+            "cached": 0,
+            "reasoning": 19859,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0006048,
+            "output": 0.0100615,
+            "total": 0.0106663,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 591.36
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 144417.335
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-18T23:49:49.266526782+01:00",
-          "end_time": "2026-10-18T23:49:49.860549686+01:00",
+          "start_time": "2026-11-14T14:00:34.258134290+00:00",
+          "end_time": "2026-11-14T14:00:34.481240631+00:00",
+          "generation_ms": 47378.151,
+          "execution_ms": 22.938,
           "function_under_testing": "is_identifier",
-          "test_case_number": 12,
-          "proteum_tcase_index": 42,
-          "csv_values": {
-            "str": "1abc_m1",
-            "expected_output": "0"
+          "scenario_id": "u-OBSA-m4329-a2",
+          "scenario": {
+            "id": "u-OBSA-m4329-a2",
+            "steps": [
+              {
+                "call": "is_identifier",
+                "args": {
+                  "str": "a_"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (((* __ctype_b_loc())[((int) (* (str + i))) ] <<= ((unsigned short int) _ISalpha) ) || ((* __ctype_b_loc())[((int) (* (str + i))) ] & ((unsigned short int) _ISdigit) )) )`. Chose function `is_identifier` from build-view. Iteration 2: synthesized NEW inputs {'str': '1abc_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The original rejects an underscore after the initial letter. The mutant shifts the ctype table entry for the underscore in place, which can make its loop condition accept this otherwise-invalid character.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -1756,146 +1302,57 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": "Anomalous",
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 4165,
+            "output": 3820,
+            "total": 7985,
+            "cached": 0,
+            "reasoning": 3751,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00052055,
+            "output": 0.00191,
+            "total": 0.00243055,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 594.0229999999999
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T23:49:50.132245244+01:00",
-          "end_time": "2026-10-18T23:49:50.767312963+01:00",
-          "function_under_testing": "is_identifier",
-          "test_case_number": 13,
-          "proteum_tcase_index": 43,
-          "csv_values": {
-            "str": "1abc_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((* __ctype_b_loc())[((int) (* (str + i))) ] <<= ((unsigned short int) _ISalpha) ) || ((* __ctype_b_loc())[((int) (* (str + i))) ] & ((unsigned short int) _ISdigit) )) )`. Chose function `is_identifier` from build-view. Iteration 3: synthesized NEW inputs {'str': '1abc_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 635.067
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T23:49:51.047273041+01:00",
-          "end_time": "2026-10-18T23:49:51.643395842+01:00",
-          "function_under_testing": "is_identifier",
-          "test_case_number": 14,
-          "proteum_tcase_index": 44,
-          "csv_values": {
-            "str": "1abc_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((* __ctype_b_loc())[((int) (* (str + i))) ] <<= ((unsigned short int) _ISalpha) ) || ((* __ctype_b_loc())[((int) (* (str + i))) ] & ((unsigned short int) _ISdigit) )) )`. Chose function `is_identifier` from build-view. Iteration 4: synthesized NEW inputs {'str': '1abc_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 596.1220000000001
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T23:49:51.917258994+01:00",
-          "end_time": "2026-10-18T23:49:52.535020876+01:00",
-          "function_under_testing": "is_identifier",
-          "test_case_number": 15,
-          "proteum_tcase_index": 45,
-          "csv_values": {
-            "str": "1abc_m15",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((* __ctype_b_loc())[((int) (* (str + i))) ] <<= ((unsigned short int) _ISalpha) ) || ((* __ctype_b_loc())[((int) (* (str + i))) ] & ((unsigned short int) _ISdigit) )) )`. Chose function `is_identifier` from build-view. Iteration 5: synthesized NEW inputs {'str': '1abc_m15'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 617.7620000000001
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 47401.089
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 10242.0,
+        "output": 24370.0,
+        "total": 34612.0,
+        "cached": 0.0,
+        "reasoning": 23900.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0013809,
+        "output": 0.012185,
+        "total": 0.0135659,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2045,
+          "output": 427,
+          "total": 2472,
+          "cached": 0,
+          "reasoning": 290,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.00025555,
+          "output": 0.0002135,
+          "total": 0.00046905,
+          "source": "provider"
+        }
       }
     },
     {
@@ -1903,25 +1360,45 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "is_identifier",
-      "test_case_number": 20,
-      "rationality_summary": "Get on: `( (((* __ctype_b_loc())[((int) (* (str + i))) ] >>= ((unsigned short int) _ISalpha) ) || ((* __ctype_b_loc())[((int) (* (str + i))) ] & ((unsigned short int) _ISdigit) )) )`. Operator `u-OBSA` in function `is_identifier`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): \"int is_identifier(token str)\\n{\\n  int i=1;\\n  if ( ((*__ctype_b_loc ())[(int) ((*str))] & (unsigned short int) _ISalpha) )\\n     {\\n        while( *(str+i) !='\\\\0' )\\n           {\\n            if@\\n(((*__ctype_b_loc ())[(int) ((*(str+i)))] & (unsigned short int) _ISalpha) || ((*__ctype_b_loc ())[(int) ((*(str+i)))] & (unsigned short int) _ISdigit))@\\n\\n               i++;\\n            else\\n               ret\". After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T23:49:53.081011927+01:00",
-      "end_time": "2026-10-18T23:49:57.740571488+01:00",
-      "duration_ms": 4659.5599999999995,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OBSA-m4330-a2",
+      "rationality_summary": "In `is_identifier`, **Get on** replaces the alphabetic bitmask test for each character after the first with a right shift by `_ISalpha`; the digit test is unchanged. The shift count may be undefined or target-dependent, yet on the tested platform it may still yield a nonzero value for letters, making valid identifiers behave like the original. The invalid `abc-` can still be rejected by both versions, while `abc9x` and `ab` may be accepted by both. The runner tried `abc-` and `abc9x`, then `ab`, observing only return values and finding no mismatch; stdout and stderr were not observed. This is only a possible equivalence: untested characters, locale, or compiler behavior around the shift could expose a difference.",
+      "initial_time": "2026-11-14T14:00:42.853132120+00:00",
+      "end_time": "2026-11-14T14:02:04.636235158+00:00",
+      "generation_ms": 67593.3,
+      "execution_ms": 506.931,
+      "duration_ms": 68100.231,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-18T23:49:53.205034879+01:00",
-          "end_time": "2026-10-18T23:49:53.809488979+01:00",
+          "start_time": "2026-11-14T14:01:02.813566250+00:00",
+          "end_time": "2026-11-14T14:01:03.514699371+00:00",
+          "generation_ms": 19816.499,
+          "execution_ms": 484.601,
           "function_under_testing": "is_identifier",
-          "test_case_number": 16,
-          "proteum_tcase_index": 46,
-          "csv_values": {
-            "str": "1abc_m4",
-            "expected_output": "0"
+          "scenario_id": "u-OBSA-m4330-a1",
+          "scenario": {
+            "id": "u-OBSA-m4330-a1",
+            "steps": [
+              {
+                "call": "is_identifier",
+                "args": {
+                  "str": "abc-"
+                }
+              },
+              {
+                "call": "is_identifier",
+                "args": {
+                  "str": "abc9x"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (((* __ctype_b_loc())[((int) (* (str + i))) ] >>= ((unsigned short int) _ISalpha) ) || ((* __ctype_b_loc())[((int) (* (str + i))) ] & ((unsigned short int) _ISdigit) )) )`. Chose function `is_identifier` from build-view. Iteration 1: synthesized NEW inputs {'str': '1abc_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant replaces the per-character check with ((*__ctype_b_loc())[c] >>= _ISalpha) || ((*__ctype_b_loc())[c] & _ISdigit). _ISalpha is 1024, and shifting an int by 1024 is effectively a no-op (count masked to 5 bits), so the alpha test degenerates to 'ctype table entry is nonzero', which is true for any classified character such as punctuation '-'. Thus for the token \"abc-\" the original is_identifier returns 0 (the '-' fails isalpha/isdigit), while the mutant returns 1. The second call with \"abc9x\" confirms normal alphanumeric tokens still return 1 in both, isolating the divergence to the punctuation case on the return channel.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -1929,36 +1406,51 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": "Anomalous",
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 4049,
+            "output": 1337,
+            "total": 5386,
+            "cached": 17,
+            "reasoning": 1127,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00024243,
+            "output": 0.0004011,
+            "total": 0.00064353,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 604.4540000000001
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 20301.1
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-18T23:49:54.116838311+01:00",
-          "end_time": "2026-10-18T23:49:54.727342314+01:00",
+          "start_time": "2026-11-14T14:01:51.585921409+00:00",
+          "end_time": "2026-11-14T14:01:51.808446313+00:00",
+          "generation_ms": 47776.801,
+          "execution_ms": 22.33,
           "function_under_testing": "is_identifier",
-          "test_case_number": 17,
-          "proteum_tcase_index": 47,
-          "csv_values": {
-            "str": "1abc_m1",
-            "expected_output": "0"
+          "scenario_id": "u-OBSA-m4330-a2",
+          "scenario": {
+            "id": "u-OBSA-m4330-a2",
+            "steps": [
+              {
+                "call": "is_identifier",
+                "args": {
+                  "str": "ab"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (((* __ctype_b_loc())[((int) (* (str + i))) ] >>= ((unsigned short int) _ISalpha) ) || ((* __ctype_b_loc())[((int) (* (str + i))) ] & ((unsigned short int) _ISdigit) )) )`. Chose function `is_identifier` from build-view. Iteration 2: synthesized NEW inputs {'str': '1abc_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The original accepts this two-letter identifier, while the mutant applies the shifted ctype test to the second character.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -1966,146 +1458,57 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": "Anomalous",
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 4162,
+            "output": 3378,
+            "total": 7540,
+            "cached": 0,
+            "reasoning": 3324,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000520175,
+            "output": 0.001689,
+            "total": 0.002209175,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 610.504
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T23:49:55.002687278+01:00",
-          "end_time": "2026-10-18T23:49:55.602718115+01:00",
-          "function_under_testing": "is_identifier",
-          "test_case_number": 18,
-          "proteum_tcase_index": 48,
-          "csv_values": {
-            "str": "1abc_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((* __ctype_b_loc())[((int) (* (str + i))) ] >>= ((unsigned short int) _ISalpha) ) || ((* __ctype_b_loc())[((int) (* (str + i))) ] & ((unsigned short int) _ISdigit) )) )`. Chose function `is_identifier` from build-view. Iteration 3: synthesized NEW inputs {'str': '1abc_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 600.031
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T23:49:55.880273406+01:00",
-          "end_time": "2026-10-18T23:49:56.462020180+01:00",
-          "function_under_testing": "is_identifier",
-          "test_case_number": 19,
-          "proteum_tcase_index": 49,
-          "csv_values": {
-            "str": "1abc_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((* __ctype_b_loc())[((int) (* (str + i))) ] >>= ((unsigned short int) _ISalpha) ) || ((* __ctype_b_loc())[((int) (* (str + i))) ] & ((unsigned short int) _ISdigit) )) )`. Chose function `is_identifier` from build-view. Iteration 4: synthesized NEW inputs {'str': '1abc_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 581.7470000000001
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T23:49:56.734223424+01:00",
-          "end_time": "2026-10-18T23:49:57.378075941+01:00",
-          "function_under_testing": "is_identifier",
-          "test_case_number": 20,
-          "proteum_tcase_index": 50,
-          "csv_values": {
-            "str": "1abc_m15",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((* __ctype_b_loc())[((int) (* (str + i))) ] >>= ((unsigned short int) _ISalpha) ) || ((* __ctype_b_loc())[((int) (* (str + i))) ] & ((unsigned short int) _ISdigit) )) )`. Chose function `is_identifier` from build-view. Iteration 5: synthesized NEW inputs {'str': '1abc_m15'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 643.852
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 47799.131
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 10252.0,
+        "output": 5662.0,
+        "total": 15914.0,
+        "cached": 17.0,
+        "reasoning": 5233.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.001017655,
+        "output": 0.0025636,
+        "total": 0.0035812549999999998,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2041,
+          "output": 947,
+          "total": 2988,
+          "cached": 0,
+          "reasoning": 782,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.00025505,
+          "output": 0.0004735,
+          "total": 0.00072855,
+          "source": "provider"
+        }
       }
     },
     {
@@ -2113,25 +1516,46 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "is_identifier",
-      "test_case_number": 25,
-      "rationality_summary": "Get on: `( (((* __ctype_b_loc())[((int) (* (str + i))) ] & ((unsigned short int) _ISalpha) ) || ((* __ctype_b_loc())[((int) (* (str + i))) ] <<= ((unsigned short int) _ISdigit) )) )`. Operator `u-OBSA` in function `is_identifier`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): \"int is_identifier(token str)\\n{\\n  int i=1;\\n  if ( ((*__ctype_b_loc ())[(int) ((*str))] & (unsigned short int) _ISalpha) )\\n     {\\n        while( *(str+i) !='\\\\0' )\\n           {\\n            if@\\n(((*__ctype_b_loc ())[(int) ((*(str+i)))] & (unsigned short int) _ISalpha) || ((*__ctype_b_loc ())[(int) ((*(str+i)))] & (unsigned short int) _ISdigit))@\\n\\n               i++;\\n            else\\n               ret\". After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T23:49:57.964932420+01:00",
-      "end_time": "2026-10-18T23:50:02.610375260+01:00",
-      "duration_ms": 4645.443,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OBSA-m4331-a2",
+      "rationality_summary": "The `Get on` change replaces the digit-bit test (`& _ISdigit`) with a left-shift assignment (`<<= _ISdigit`) on the ctype table entry. The mutation is reached only when a character is not alphabetic; on common x86 behavior, the oversized shift count may effectively act like a shift by zero, leaving the entry and truth value unchanged, so return values can match. The runner tried `a_b` followed by `print_token` (observing return and stdout) and `a1` (observing return), without exposing a difference in those observations. This is only a possible equivalent: the shift is undefined behavior in C, and its result or effect on the ctype table may vary by compiler or platform.",
+      "initial_time": "2026-11-14T14:02:04.855475843+00:00",
+      "end_time": "2026-11-14T14:03:07.828881492+00:00",
+      "generation_ms": 48774.343,
+      "execution_ms": 487.404,
+      "duration_ms": 49261.747,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-18T23:49:58.086492035+01:00",
-          "end_time": "2026-10-18T23:49:58.743139427+01:00",
+          "start_time": "2026-11-14T14:02:24.407746183+00:00",
+          "end_time": "2026-11-14T14:02:25.077821615+00:00",
+          "generation_ms": 19417.756,
+          "execution_ms": 465.27,
           "function_under_testing": "is_identifier",
-          "test_case_number": 21,
-          "proteum_tcase_index": 51,
-          "csv_values": {
-            "str": "1abc_m4",
-            "expected_output": "0"
+          "scenario_id": "u-OBSA-m4331-a1",
+          "scenario": {
+            "id": "u-OBSA-m4331-a1",
+            "steps": [
+              {
+                "call": "is_identifier",
+                "args": {
+                  "str": "a_b"
+                }
+              },
+              {
+                "call": "print_token",
+                "args": {
+                  "tok": "a_b"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (((* __ctype_b_loc())[((int) (* (str + i))) ] & ((unsigned short int) _ISalpha) ) || ((* __ctype_b_loc())[((int) (* (str + i))) ] <<= ((unsigned short int) _ISdigit) )) )`. Chose function `is_identifier` from build-view. Iteration 1: synthesized NEW inputs {'str': '1abc_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant's Get-on condition is ((table[c] & _ISalpha) || (table[c] <<= _ISdigit)). For the character '_', the table entry has no alpha bit, but the compound-shift assignment evaluates to a nonzero value (the shift count 2048 masks to an effective 0 on x86, and even otherwise the shifted entry stays nonzero), so the mutant's condition is true for any character with a nonzero table entry, while the original requires isalpha || isdigit. Calling is_identifier(\"a_b\") directly: the original sees '_' as neither alpha nor digit and returns 0, while the mutant accepts '_' and returns 1 - a difference on the return channel. To make the difference observable on stdout as well, print_token(\"a_b\") invokes token_type, which for the original classifies the token as error (printing error,\"a_b\".) while the mutant classifies it as an identifier (printing identifier,\"a_b\".) since the mutant's is_identifier now returns TRUE on the '_' character.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -2139,36 +1563,51 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": "Anomalous",
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 4032,
+            "output": 1680,
+            "total": 5712,
+            "cached": 0,
+            "reasoning": 1430,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000169344,
+            "output": 0.00030912,
+            "total": 0.000478464,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 656.6469999999999
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 19883.026
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-18T23:49:59.052068972+01:00",
-          "end_time": "2026-10-18T23:49:59.654553268+01:00",
+          "start_time": "2026-11-14T14:02:54.739990927+00:00",
+          "end_time": "2026-11-14T14:02:54.964429324+00:00",
+          "generation_ms": 29356.587,
+          "execution_ms": 22.134,
           "function_under_testing": "is_identifier",
-          "test_case_number": 22,
-          "proteum_tcase_index": 52,
-          "csv_values": {
-            "str": "1abc_m1",
-            "expected_output": "0"
+          "scenario_id": "u-OBSA-m4331-a2",
+          "scenario": {
+            "id": "u-OBSA-m4331-a2",
+            "steps": [
+              {
+                "call": "is_identifier",
+                "args": {
+                  "str": "a1"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (((* __ctype_b_loc())[((int) (* (str + i))) ] & ((unsigned short int) _ISalpha) ) || ((* __ctype_b_loc())[((int) (* (str + i))) ] <<= ((unsigned short int) _ISdigit) )) )`. Chose function `is_identifier` from build-view. Iteration 2: synthesized NEW inputs {'str': '1abc_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The original accepts the digit after the initial letter, while the mutant's shifted ctype test can reject it, distinguishing the return values.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -2176,146 +1615,57 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": "Anomalous",
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 4164,
+            "output": 2301,
+            "total": 6465,
+            "cached": 0,
+            "reasoning": 2241,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000520425,
+            "output": 0.0011505,
+            "total": 0.001670925,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 602.485
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T23:49:59.928461153+01:00",
-          "end_time": "2026-10-18T23:50:00.539019395+01:00",
-          "function_under_testing": "is_identifier",
-          "test_case_number": 23,
-          "proteum_tcase_index": 53,
-          "csv_values": {
-            "str": "1abc_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((* __ctype_b_loc())[((int) (* (str + i))) ] & ((unsigned short int) _ISalpha) ) || ((* __ctype_b_loc())[((int) (* (str + i))) ] <<= ((unsigned short int) _ISdigit) )) )`. Chose function `is_identifier` from build-view. Iteration 3: synthesized NEW inputs {'str': '1abc_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 610.558
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T23:50:00.814709317+01:00",
-          "end_time": "2026-10-18T23:50:01.405081267+01:00",
-          "function_under_testing": "is_identifier",
-          "test_case_number": 24,
-          "proteum_tcase_index": 54,
-          "csv_values": {
-            "str": "1abc_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((* __ctype_b_loc())[((int) (* (str + i))) ] & ((unsigned short int) _ISalpha) ) || ((* __ctype_b_loc())[((int) (* (str + i))) ] <<= ((unsigned short int) _ISdigit) )) )`. Chose function `is_identifier` from build-view. Iteration 4: synthesized NEW inputs {'str': '1abc_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 590.372
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T23:50:01.680320817+01:00",
-          "end_time": "2026-10-18T23:50:02.265836982+01:00",
-          "function_under_testing": "is_identifier",
-          "test_case_number": 25,
-          "proteum_tcase_index": 55,
-          "csv_values": {
-            "str": "1abc_m15",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((* __ctype_b_loc())[((int) (* (str + i))) ] & ((unsigned short int) _ISalpha) ) || ((* __ctype_b_loc())[((int) (* (str + i))) ] <<= ((unsigned short int) _ISdigit) )) )`. Chose function `is_identifier` from build-view. Iteration 5: synthesized NEW inputs {'str': '1abc_m15'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 585.5160000000001
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 29378.721
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 10240.0,
+        "output": 4960.0,
+        "total": 15200.0,
+        "cached": 0.0,
+        "reasoning": 4491.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.000945194,
+        "output": 0.0019491200000000001,
+        "total": 0.002894314,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2044,
+          "output": 979,
+          "total": 3023,
+          "cached": 0,
+          "reasoning": 820,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000255425,
+          "output": 0.0004895,
+          "total": 0.000744925,
+          "source": "provider"
+        }
       }
     },
     {
@@ -2323,25 +1673,45 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "is_identifier",
-      "test_case_number": 30,
-      "rationality_summary": "Get on: `( (((* __ctype_b_loc())[((int) (* (str + i))) ] & ((unsigned short int) _ISalpha) ) || ((* __ctype_b_loc())[((int) (* (str + i))) ] >>= ((unsigned short int) _ISdigit) )) )`. Operator `u-OBSA` in function `is_identifier`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): \"int is_identifier(token str)\\n{\\n  int i=1;\\n  if ( ((*__ctype_b_loc ())[(int) ((*str))] & (unsigned short int) _ISalpha) )\\n     {\\n        while( *(str+i) !='\\\\0' )\\n           {\\n            if@\\n(((*__ctype_b_loc ())[(int) ((*(str+i)))] & (unsigned short int) _ISalpha) || ((*__ctype_b_loc ())[(int) ((*(str+i)))] & (unsigned short int) _ISdigit))@\\n\\n               i++;\\n            else\\n               ret\". After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T23:50:02.807876744+01:00",
-      "end_time": "2026-10-18T23:50:07.358854110+01:00",
-      "duration_ms": 4550.978,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OBSA-m4332-a2",
+      "rationality_summary": "The mutation replaces the bitwise digit test with a right-shift assignment on the ctype-table entry, while the initial-character check still requires a letter. Its return value may happen to agree with the original predicate for the characters and platform behavior encountered, though the assignment can also have platform-dependent effects. The return-only scenarios tried `ab-cd`, `a1b`, and `a@`; none distinguished the mutant from the original. No stdout or stderr was observed, and `is_identifier` is not expected to print. Equivalence remains doubtful because other character classes could produce different results, and the shift assignment may have undefined behavior or alter the ctype-table entry.",
+      "initial_time": "2026-11-14T14:03:08.055208941+00:00",
+      "end_time": "2026-11-14T14:07:10.815578394+00:00",
+      "generation_ms": 222095.968,
+      "execution_ms": 558.946,
+      "duration_ms": 222654.914,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-18T23:50:02.937640103+01:00",
-          "end_time": "2026-10-18T23:50:03.517165826+01:00",
+          "start_time": "2026-11-14T14:06:05.024423667+00:00",
+          "end_time": "2026-11-14T14:06:05.801724773+00:00",
+          "generation_ms": 176833.548,
+          "execution_ms": 536.035,
           "function_under_testing": "is_identifier",
-          "test_case_number": 26,
-          "proteum_tcase_index": 56,
-          "csv_values": {
-            "str": "1abc_m4",
-            "expected_output": "0"
+          "scenario_id": "u-OBSA-m4332-a1",
+          "scenario": {
+            "id": "u-OBSA-m4332-a1",
+            "steps": [
+              {
+                "call": "is_identifier",
+                "args": {
+                  "str": "ab-cd"
+                }
+              },
+              {
+                "call": "is_identifier",
+                "args": {
+                  "str": "a1b"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (((* __ctype_b_loc())[((int) (* (str + i))) ] & ((unsigned short int) _ISalpha) ) || ((* __ctype_b_loc())[((int) (* (str + i))) ] >>= ((unsigned short int) _ISdigit) )) )`. Chose function `is_identifier` from build-view. Iteration 1: synthesized NEW inputs {'str': '1abc_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant rewrites the loop test isalpha(c)||isdigit(c) as (ctype[c] & _ISalpha) || (ctype[c] >>= _ISdigit), where _ISdigit is 2048. Calling is_identifier directly reaches this mutated condition (get_on) at every character after the first. Step 1 uses 'ab-cd': the original rejects at '-' (neither alpha nor digit) and returns 0, but the mutant evaluates ctype['-'] >>= 2048; the table entry for '-' is 0xC004 (punct|print|graph), which stays non-zero whether the out-of-range shift masks to 0 on x86 (0xC004) or is taken arithmetically (0xC004>>11 = 0x18), so the mutant accepts '-' and returns 1 - a return-channel difference. Step 2 uses 'a1b' to hedge the alternative compiler folding in which the out-of-range shift yields 0: then the mutant rejects the digit '1' and returns 0 while the original returns 1. Under every plausible shift semantics at least one of the two calls makes the original and the mutant differ on the return channel, and both calls evaluate the mutated expression.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -2349,36 +1719,51 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": "Anomalous",
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 4032,
+            "output": 22072,
+            "total": 26104,
+            "cached": 0,
+            "reasoning": 21731,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0006048,
+            "output": 0.011036,
+            "total": 0.0116408,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 579.525
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 177369.583
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-18T23:50:03.797141512+01:00",
-          "end_time": "2026-10-18T23:50:04.389690743+01:00",
+          "start_time": "2026-11-14T14:06:51.386185287+00:00",
+          "end_time": "2026-11-14T14:06:51.612635891+00:00",
+          "generation_ms": 45262.42,
+          "execution_ms": 22.911,
           "function_under_testing": "is_identifier",
-          "test_case_number": 27,
-          "proteum_tcase_index": 57,
-          "csv_values": {
-            "str": "1abc_m1",
-            "expected_output": "0"
+          "scenario_id": "u-OBSA-m4332-a2",
+          "scenario": {
+            "id": "u-OBSA-m4332-a2",
+            "steps": [
+              {
+                "call": "is_identifier",
+                "args": {
+                  "str": "a@"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (((* __ctype_b_loc())[((int) (* (str + i))) ] & ((unsigned short int) _ISalpha) ) || ((* __ctype_b_loc())[((int) (* (str + i))) ] >>= ((unsigned short int) _ISdigit) )) )`. Chose function `is_identifier` from build-view. Iteration 2: synthesized NEW inputs {'str': '1abc_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The original rejects punctuation after the initial letter, while the mutant's shifted ctype value can remain nonzero and accept it.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -2386,146 +1771,57 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": "Anomalous",
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 4163,
+            "output": 3562,
+            "total": 7725,
+            "cached": 0,
+            "reasoning": 3504,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0005203,
+            "output": 0.001781,
+            "total": 0.0023013,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 592.549
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T23:50:04.659655956+01:00",
-          "end_time": "2026-10-18T23:50:05.275635325+01:00",
-          "function_under_testing": "is_identifier",
-          "test_case_number": 28,
-          "proteum_tcase_index": 58,
-          "csv_values": {
-            "str": "1abc_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((* __ctype_b_loc())[((int) (* (str + i))) ] & ((unsigned short int) _ISalpha) ) || ((* __ctype_b_loc())[((int) (* (str + i))) ] >>= ((unsigned short int) _ISdigit) )) )`. Chose function `is_identifier` from build-view. Iteration 3: synthesized NEW inputs {'str': '1abc_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 615.98
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T23:50:05.538586854+01:00",
-          "end_time": "2026-10-18T23:50:06.126192555+01:00",
-          "function_under_testing": "is_identifier",
-          "test_case_number": 29,
-          "proteum_tcase_index": 59,
-          "csv_values": {
-            "str": "1abc_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((* __ctype_b_loc())[((int) (* (str + i))) ] & ((unsigned short int) _ISalpha) ) || ((* __ctype_b_loc())[((int) (* (str + i))) ] >>= ((unsigned short int) _ISdigit) )) )`. Chose function `is_identifier` from build-view. Iteration 4: synthesized NEW inputs {'str': '1abc_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 587.606
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T23:50:06.402215370+01:00",
-          "end_time": "2026-10-18T23:50:07.000224839+01:00",
-          "function_under_testing": "is_identifier",
-          "test_case_number": 30,
-          "proteum_tcase_index": 60,
-          "csv_values": {
-            "str": "1abc_m15",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((* __ctype_b_loc())[((int) (* (str + i))) ] & ((unsigned short int) _ISalpha) ) || ((* __ctype_b_loc())[((int) (* (str + i))) ] >>= ((unsigned short int) _ISdigit) )) )`. Chose function `is_identifier` from build-view. Iteration 5: synthesized NEW inputs {'str': '1abc_m15'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 598.009
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 45285.331
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 10238.0,
+        "output": 27042.0,
+        "total": 37280.0,
+        "cached": 0.0,
+        "reasoning": 26502.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0013804,
+        "output": 0.013521,
+        "total": 0.0149014,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2043,
+          "output": 1408,
+          "total": 3451,
+          "cached": 0,
+          "reasoning": 1267,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.0002553,
+          "output": 0.000704,
+          "total": 0.0009593,
+          "source": "provider"
+        }
       }
     }
   ]

@@ -3,36 +3,70 @@
   "program": "date-plus",
   "operator": "u-OLNG",
   "session": "S_date-plus",
-  "max_iterations": 5,
-  "llm_name": "composer-mutation-directed-v1",
-  "created_at": "2026-10-19T11:34:03.932872837+01:00",
-  "updated_at": "2026-10-19T11:34:46.451832512+01:00",
+  "llm_gen_models": [
+    "z-ai/glm-5.3-flash",
+    "openai/gpt-6-luna"
+  ],
+  "max_attempts": 2,
+  "llm_equiv_model": "openai/gpt-6-luna",
+  "created_at": "2026-11-13T06:57:45.327626747+00:00",
+  "updated_at": "2026-11-13T07:27:49.034480775+00:00",
   "mutants": [
     {
       "mutant_number": 653,
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 5,
-      "rationality_summary": "Get on: `( (argc && (((((* (* argv)) == '.') || (! ((* (* argv)) == '-'))) || ((* (* argv)) == '+')) || (((* (* argv)) >= '0') && ((* (* argv)) <= '9')))) )`. Operator `u-OLNG` in function `incrdate`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'int incrdate(int argc, char **argv)\\n{\\n static char *unit[] = {\\n  \"sec\", \"min\", \"hour\", \"day\", \"week\", \"mon\", \"year\", \"\"\\n };\\n static int conv[] = {\\n  1, 60, 3600, 86400, 604800, 0, 0\\n };\\n int i;\\n double value;\\n long total;\\n double monthincr = 0.0, yearincr = 0.0;\\n tloc = atol(argv[1]);\\n argc--;\\n argv++;\\n argc--;\\n argv++;\\n value = 0.0;\\n total = 0;\\n while @\\n(argc &&\\n        ((**argv == \\'.\\') ||\\n  (**a'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T11:34:04.052252421+01:00",
-      "end_time": "2026-10-19T11:34:10.766382297+01:00",
-      "duration_ms": 6714.13,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OLNG-m653-a2",
+      "rationality_summary": "The mutant changes the loop test for a leading `-` from “accept it” to “reject it”; because the test is an OR chain, it otherwise accepts any first character other than `-`, not just valid numeric prefixes. For ordinary positive increments, both versions enter the loop and may produce the same return, stdout, and stderr. Negative increments can differ: the original processes them, while the mutant skips them and leaves the date unchanged. The two attempted scenarios used `-1` and ` 1`, but the original runner did not run successfully for either, so they provide no valid comparison. The mutant is only a possible equivalent for a restricted set of valid scenarios that avoid inputs exposing this difference; equivalence remains doubtful.",
+      "initial_time": "2026-11-13T06:57:45.454900124+00:00",
+      "end_time": "2026-11-13T07:02:13.014566204+00:00",
+      "generation_ms": 252756.635,
+      "execution_ms": 0.0,
+      "duration_ms": 252756.635,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-19T11:34:04.580812772+01:00",
-          "end_time": "2026-10-19T11:34:04.953795881+01:00",
+          "start_time": "2026-11-13T07:01:50.725240406+00:00",
+          "end_time": "2026-11-13T07:01:51.405756447+00:00",
+          "generation_ms": 245121.689,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 1,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "0",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
+          "scenario_id": "u-OLNG-m653-a1",
+          "scenario": {
+            "id": "u-OLNG-m653-a1",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": [
+                    "date-plus",
+                    "0",
+                    "-1",
+                    "day"
+                  ]
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": [
+                    "%Z %D"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (argc && (((((* (* argv)) == '.') || (! ((* (* argv)) == '-'))) || ((* (* argv)) == '+')) || (((* (* argv)) >= '0') && ((* (* argv)) <= '9')))) )`. Chose function `incrdate` from build-view. Iteration 1: synthesized NEW inputs {'argc': '0', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "The mutant negates the '-' clause in incrdate's while guard, so a token beginning with '-' no longer satisfies the loop condition. With base time 0 followed by the offset pair '-1 day', the original enters the loop, converts -1 day into -86400 seconds, and sets tloc = -86400 (Dec 31 1969), while the mutant skips the loop entirely and leaves tloc = 0 (Jan 1 1970). printdate with format '%Z %D' then emits '-86400 12/31/69' for the original versus '0 01/01/70' for the mutant, so stdout differs (the %Z field alone is timezone-independent and guaranteed to differ).",
           "validation": {
             "original_runner_exit_code": -11,
             "original_runner_ok": false,
@@ -45,34 +79,65 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2407,
+            "output": 6183,
+            "total": 8590,
+            "cached": 0,
+            "reasoning": 5947,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000279212,
+            "output": 0.000754326,
+            "total": 0.001033538,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 372.983
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 245121.689
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-19T11:34:05.244443452+01:00",
-          "end_time": "2026-10-19T11:34:05.248570925+01:00",
+          "start_time": "2026-11-13T07:01:59.326429853+00:00",
+          "end_time": "2026-11-13T07:02:00.007912082+00:00",
+          "generation_ms": 7634.946,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 2,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "1",
-            "argv": "prog,1000_m1",
-            "expected_output": ""
+          "scenario_id": "u-OLNG-m653-a2",
+          "scenario": {
+            "id": "u-OLNG-m653-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": [
+                    "date-plus",
+                    "0",
+                    " 1",
+                    "day"
+                  ]
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": [
+                    "%Z"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (argc && (((((* (* argv)) == '.') || (! ((* (* argv)) == '-'))) || ((* (* argv)) == '+')) || (((* (* argv)) >= '0') && ((* (* argv)) <= '9')))) )`. Chose function `incrdate` from build-view. Iteration 2: synthesized NEW inputs {'argc': '1', 'argv': 'prog,1000_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "The leading space makes the original loop condition false, so the timestamp remains 0. The mutant accepts the argument because its negated dash check is true; atof(\" 1\") yields 1, so it adds one day and printdate outputs a different timestamp.",
           "validation": {
-            "original_runner_exit_code": 1,
+            "original_runner_exit_code": -11,
             "original_runner_ok": false,
             "tcase_add_ok": false,
             "exemuta_exec_ok": false
@@ -83,150 +148,52 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2538,
+            "output": 530,
+            "total": 3068,
+            "cached": 0,
+            "reasoning": 409,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000317175,
+            "output": 0.000265,
+            "total": 0.000582175,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.127
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T11:34:05.538330717+01:00",
-          "end_time": "2026-10-19T11:34:07.194533381+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 3,
-          "proteum_tcase_index": 1,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (argc && (((((* (* argv)) == '.') || (! ((* (* argv)) == '-'))) || ((* (* argv)) == '+')) || (((* (* argv)) >= '0') && ((* (* argv)) <= '9')))) )`. Chose function `incrdate` from build-view. Iteration 3: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              667
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1656.2030000000002
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T11:34:07.461166729+01:00",
-          "end_time": "2026-10-19T11:34:08.763656417+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 4,
-          "proteum_tcase_index": 2,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (argc && (((((* (* argv)) == '.') || (! ((* (* argv)) == '-'))) || ((* (* argv)) == '+')) || (((* (* argv)) >= '0') && ((* (* argv)) <= '9')))) )`. Chose function `incrdate` from build-view. Iteration 4: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              667
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1302.49
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T11:34:09.033875965+01:00",
-          "end_time": "2026-10-19T11:34:10.340732871+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 5,
-          "proteum_tcase_index": 3,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (argc && (((((* (* argv)) == '.') || (! ((* (* argv)) == '-'))) || ((* (* argv)) == '+')) || (((* (* argv)) >= '0') && ((* (* argv)) <= '9')))) )`. Chose function `incrdate` from build-view. Iteration 5: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              667
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1306.857
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 7634.946
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7314.0,
+        "output": 7265.0,
+        "total": 14579.0,
+        "cached": 0.0,
+        "reasoning": 6754.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.000892437,
+        "output": 0.001295326,
+        "total": 0.002187763,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2369,
+          "output": 552,
+          "total": 2921,
+          "cached": 0,
+          "reasoning": 398,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.00029605,
+          "output": 0.000276,
+          "total": 0.00057205,
+          "source": "provider"
+        }
       }
     },
     {
@@ -234,66 +201,51 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 10,
-      "rationality_summary": "Get on: `( (argc && ((((! ((* (* argv)) == '.')) || ((* (* argv)) == '-')) || ((* (* argv)) == '+')) || (((* (* argv)) >= '0') && ((* (* argv)) <= '9')))) )`. Operator `u-OLNG` in function `incrdate`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'int incrdate(int argc, char **argv)\\n{\\n static char *unit[] = {\\n  \"sec\", \"min\", \"hour\", \"day\", \"week\", \"mon\", \"year\", \"\"\\n };\\n static int conv[] = {\\n  1, 60, 3600, 86400, 604800, 0, 0\\n };\\n int i;\\n double value;\\n long total;\\n double monthincr = 0.0, yearincr = 0.0;\\n tloc = atol(argv[1]);\\n argc--;\\n argv++;\\n argc--;\\n argv++;\\n value = 0.0;\\n total = 0;\\n while @\\n(argc &&\\n        ((**argv == \\'.\\') ||\\n  (**a'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T11:34:10.965927309+01:00",
-      "end_time": "2026-10-19T11:34:18.566168007+01:00",
-      "duration_ms": 7600.241,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OLNG-m654-a2",
+      "rationality_summary": "The `Get on` change negates the test for a leading dot: the loop now rejects `.` but accepts any other first character, rather than accepting only `.`, signs, or digits. For ordinary numeric increments the loop behavior is unchanged, and if no relevant argument is encountered, `incrdate` still returns 0; differences may only appear for dot-leading or other nonnumeric arguments, potentially affecting the date or triggering `missing()` and stderr output. The attempted scenarios included a `.5 day` increment and an `X day` argument, followed by observing `%Z` output. However, the original runner rejected both scenarios, so they provide no valid comparison of return value, stdout, or stderr. The mutant is therefore only a possible equivalent under the available scenario evidence; inputs that reach the changed condition could still distinguish it.",
+      "initial_time": "2026-11-13T07:02:13.220759461+00:00",
+      "end_time": "2026-11-13T07:03:18.121042956+00:00",
+      "generation_ms": 50928.881,
+      "execution_ms": 0.0,
+      "duration_ms": 50928.881,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-19T11:34:11.427610853+01:00",
-          "end_time": "2026-10-19T11:34:12.656577198+01:00",
+          "start_time": "2026-11-13T07:02:50.426008525+00:00",
+          "end_time": "2026-11-13T07:02:51.121478858+00:00",
+          "generation_ms": 37058.981,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 6,
+          "scenario_id": "u-OLNG-m654-a1",
+          "scenario": {
+            "id": "u-OLNG-m654-a1",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": "date+ 1000000000 .5 day"
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": "%Z"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
           "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "0",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (argc && ((((! ((* (* argv)) == '.')) || ((* (* argv)) == '-')) || ((* (* argv)) == '+')) || (((* (* argv)) >= '0') && ((* (* argv)) <= '9')))) )`. Chose function `incrdate` from build-view. Iteration 1: synthesized NEW inputs {'argc': '0', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "rationality": "The mutant's while condition is ((!(c=='.') || c=='-') || c=='+') || digit, which is false exactly when the argument starts with '.' (original condition accepts '.'). Passing the increment '.5 day' makes the original enter the loop, atof('.5')=0.5, multiplied by conv[day]=86400 giving total=43200, so tloc becomes 1000043200. The mutant exits the loop immediately, leaving tloc=1000000000. printdate with format %Z prints the global tloc, so stdout shows 1000043200 for the original versus 1000000000 for the mutant, killing the mutant on the stdout channel.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1228.9669999999999
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-19T11:34:12.924357852+01:00",
-          "end_time": "2026-10-19T11:34:12.928235589+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 7,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "1",
-            "argv": "prog,1000_m1",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (argc && ((((! ((* (* argv)) == '.')) || ((* (* argv)) == '-')) || ((* (* argv)) == '+')) || (((* (* argv)) >= '0') && ((* (* argv)) <= '9')))) )`. Chose function `incrdate` from build-view. Iteration 2: synthesized NEW inputs {'argc': '1', 'argv': 'prog,1000_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 1,
+            "original_runner_exit_code": -11,
             "original_runner_ok": false,
             "tcase_add_ok": false,
             "exemuta_exec_ok": false
@@ -304,152 +256,112 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2426,
+            "output": 1704,
+            "total": 4130,
+            "cached": 17,
+            "reasoning": 1449,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00014505,
+            "output": 0.0005112,
+            "total": 0.00065625,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3.878
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 37058.981
         },
         {
-          "iteration": 3,
-          "start_time": "2026-10-19T11:34:13.210042357+01:00",
-          "end_time": "2026-10-19T11:34:14.663159942+01:00",
+          "iteration": 2,
+          "start_time": "2026-11-13T07:03:05.275190547+00:00",
+          "end_time": "2026-11-13T07:03:05.951470037+00:00",
+          "generation_ms": 13869.9,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 8,
-          "proteum_tcase_index": 4,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (argc && ((((! ((* (* argv)) == '.')) || ((* (* argv)) == '-')) || ((* (* argv)) == '+')) || (((* (* argv)) >= '0') && ((* (* argv)) <= '9')))) )`. Chose function `incrdate` from build-view. Iteration 3: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              667
+          "scenario_id": "u-OLNG-m654-a2",
+          "scenario": {
+            "id": "u-OLNG-m654-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 6,
+                  "argv": "date+ 1000000000 X day 5 sec"
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": "%Z"
+                }
+              }
+            ],
+            "observe": [
+              "stdout"
             ]
           },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1453.117
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T11:34:14.945180549+01:00",
-          "end_time": "2026-10-19T11:34:16.624013483+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 9,
-          "proteum_tcase_index": 5,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (argc && ((((! ((* (* argv)) == '.')) || ((* (* argv)) == '-')) || ((* (* argv)) == '+')) || (((* (* argv)) >= '0') && ((* (* argv)) <= '9')))) )`. Chose function `incrdate` from build-view. Iteration 4: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "The original stops at the nonnumeric X, while the mutant incorrectly enters the loop, consumes X day, then adds 5 seconds. Printing %Z exposes the resulting difference.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": null,
             "target_killed": false,
-            "collateral_kills": [
-              666,
-              667
-            ]
+            "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2535,
+            "output": 899,
+            "total": 3434,
+            "cached": 0,
+            "reasoning": 799,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0003168,
+            "output": 0.0004495,
+            "total": 0.0007663,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1678.833
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T11:34:16.896299731+01:00",
-          "end_time": "2026-10-19T11:34:18.219961505+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 10,
-          "proteum_tcase_index": 6,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (argc && ((((! ((* (* argv)) == '.')) || ((* (* argv)) == '-')) || ((* (* argv)) == '+')) || (((* (* argv)) >= '0') && ((* (* argv)) <= '9')))) )`. Chose function `incrdate` from build-view. Iteration 5: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              666,
-              667
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1323.6619999999998
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 13869.9
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7319.0,
+        "output": 3238.0,
+        "total": 10557.0,
+        "cached": 17.0,
+        "reasoning": 2709.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.000756525,
+        "output": 0.0012782,
+        "total": 0.0020347250000000002,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2358,
+          "output": 635,
+          "total": 2993,
+          "cached": 0,
+          "reasoning": 461,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000294675,
+          "output": 0.0003175,
+          "total": 0.000612175,
+          "source": "provider"
+        }
       }
     },
     {
@@ -457,64 +369,40 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 15,
-      "rationality_summary": "Get on: `( (argc && (((! (((* (* argv)) == '.') || ((* (* argv)) == '-'))) || ((* (* argv)) == '+')) || (((* (* argv)) >= '0') && ((* (* argv)) <= '9')))) )`. Operator `u-OLNG` in function `incrdate`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'int incrdate(int argc, char **argv)\\n{\\n static char *unit[] = {\\n  \"sec\", \"min\", \"hour\", \"day\", \"week\", \"mon\", \"year\", \"\"\\n };\\n static int conv[] = {\\n  1, 60, 3600, 86400, 604800, 0, 0\\n };\\n int i;\\n double value;\\n long total;\\n double monthincr = 0.0, yearincr = 0.0;\\n tloc = atol(argv[1]);\\n argc--;\\n argv++;\\n argc--;\\n argv++;\\n value = 0.0;\\n total = 0;\\n while @\\n(argc &&\\n        ((**argv == \\'.\\') ||\\n  (**a'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T11:34:18.766356797+01:00",
-      "end_time": "2026-10-19T11:34:24.947259184+01:00",
-      "duration_ms": 6180.903,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OLNG-m655-a2",
+      "rationality_summary": "The `while` condition changed from accepting only numeric-looking arguments to accepting almost any first character: the negation now applies only to the `.`/`-` checks, so letters can also enter the loop. For ordinary valid operands beginning with a digit or `+`, the original and mutant take the same path, producing the same return value and observable output. A scenario using `x` was tried, but the original runner failed, so it did not provide a valid comparison; in the mutant, such an argument could be parsed as zero and lead to different processing or a “missing unit” error on stderr. Thus the mutant may appear equivalent if the runner exercises only valid numeric operands, but the broader acceptance change leaves substantial doubt about equivalence.",
+      "initial_time": "2026-11-13T07:03:18.336694715+00:00",
+      "end_time": "2026-11-13T07:05:01.159105298+00:00",
+      "generation_ms": 92642.315,
+      "execution_ms": 0.0,
+      "duration_ms": 92642.315,
+      "number_of_iterations": 1,
       "attempts": [
         {
-          "iteration": 1,
-          "start_time": "2026-10-19T11:34:18.889641452+01:00",
-          "end_time": "2026-10-19T11:34:19.303671496+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 11,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "0",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (argc && (((! (((* (* argv)) == '.') || ((* (* argv)) == '-'))) || ((* (* argv)) == '+')) || (((* (* argv)) >= '0') && ((* (* argv)) <= '9')))) )`. Chose function `incrdate` from build-view. Iteration 1: synthesized NEW inputs {'argc': '0', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": -11,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 414.03000000000003
-        },
-        {
           "iteration": 2,
-          "start_time": "2026-10-19T11:34:19.578764752+01:00",
-          "end_time": "2026-10-19T11:34:19.917213566+01:00",
+          "start_time": "2026-11-13T07:04:51.158039011+00:00",
+          "end_time": "2026-11-13T07:04:51.849073949+00:00",
+          "generation_ms": 21155.479,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 12,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "1",
-            "argv": "prog,1000_m1",
-            "expected_output": "0"
+          "scenario_id": "u-OLNG-m655-a2",
+          "scenario": {
+            "id": "u-OLNG-m655-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 3,
+                  "argv": "date+\\u00000\\u0000x"
+                }
+              }
+            ],
+            "observe": [
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (argc && (((! (((* (* argv)) == '.') || ((* (* argv)) == '-'))) || ((* (* argv)) == '+')) || (((* (* argv)) >= '0') && ((* (* argv)) <= '9')))) )`. Chose function `incrdate` from build-view. Iteration 2: synthesized NEW inputs {'argc': '1', 'argv': 'prog,1000_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "The original skips the final argument because it starts with 'x' and returns normally. The mutant enters the loop, then calls missing() because no unit argument remains, producing a stderr message.",
           "validation": {
             "original_runner_exit_code": -11,
             "original_runner_ok": false,
@@ -527,492 +415,2185 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2467,
+            "output": 1980,
+            "total": 4447,
+            "cached": 0,
+            "reasoning": 1895,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0003083,
+            "output": 0.00099,
+            "total": 0.0012983,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 338.449
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T11:34:20.192081907+01:00",
-          "end_time": "2026-10-19T11:34:21.485333200+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 13,
-          "proteum_tcase_index": 7,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (argc && (((! (((* (* argv)) == '.') || ((* (* argv)) == '-'))) || ((* (* argv)) == '+')) || (((* (* argv)) >= '0') && ((* (* argv)) <= '9')))) )`. Chose function `incrdate` from build-view. Iteration 3: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              666,
-              667
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1293.2520000000002
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T11:34:21.756610242+01:00",
-          "end_time": "2026-10-19T11:34:23.033949651+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 14,
-          "proteum_tcase_index": 8,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (argc && (((! (((* (* argv)) == '.') || ((* (* argv)) == '-'))) || ((* (* argv)) == '+')) || (((* (* argv)) >= '0') && ((* (* argv)) <= '9')))) )`. Chose function `incrdate` from build-view. Iteration 4: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              666,
-              667
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1277.339
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T11:34:23.304806486+01:00",
-          "end_time": "2026-10-19T11:34:24.604647013+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 15,
-          "proteum_tcase_index": 9,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (argc && (((! (((* (* argv)) == '.') || ((* (* argv)) == '-'))) || ((* (* argv)) == '+')) || (((* (* argv)) >= '0') && ((* (* argv)) <= '9')))) )`. Chose function `incrdate` from build-view. Iteration 5: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              666,
-              667
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1299.8410000000001
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 21155.479
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 4732.0,
+        "output": 2553.0,
+        "total": 7285.0,
+        "cached": 0.0,
+        "reasoning": 2311.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00059135,
+        "output": 0.0012765,
+        "total": 0.0018678500000000001,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2265,
+          "output": 573,
+          "total": 2838,
+          "cached": 0,
+          "reasoning": 416,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.00028305,
+          "output": 0.0002865,
+          "total": 0.00056955,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 656,
-      "status": "KILLED",
+      "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 16,
-      "rationality_summary": "Mutation-directed invent for Get on: `( (argc && (((((* (* argv)) == '.') || ((* (* argv)) == '-')) || (! ((* (* argv)) == '+'))) || (((* (* argv)) >= '0') && ((* (* argv)) <= '9')))) )`. Chose function `incrdate` from build-view. Iteration 1: synthesized NEW inputs {'argc': '0', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-      "initial_time": "2026-10-19T11:34:25.146848467+01:00",
-      "end_time": "2026-10-19T11:34:30.298705437+01:00",
-      "duration_ms": 5151.857,
-      "number_of_iterations": 1,
+      "scenario_id": "u-OLNG-m656-a2",
+      "rationality_summary": "The loop condition changed from accepting an initial `+` to accepting any initial character other than `+`, in addition to the existing dot, minus, and digit checks. Numeric increments still follow the same path, but plus-prefixed values are now skipped, while other nonnumeric tokens may be parsed as zero or change whether the loop reaches the missing-unit error. The attempted scenarios included a `+1 sec` increment and a mixed adjustment, with output observations including `%Z` or stdout. However, the original program did not run successfully in either scenario, so they provide no reliable comparison of return value, stdout, or stderr. The mutant is therefore only a possible equivalent for inputs that avoid the changed condition; its behavior on other accepted argument patterns remains a concern.",
+      "initial_time": "2026-11-13T07:05:01.362703878+00:00",
+      "end_time": "2026-11-13T07:06:34.547901957+00:00",
+      "generation_ms": 83094.161,
+      "execution_ms": 0.0,
+      "duration_ms": 83094.161,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-19T11:34:25.280547312+01:00",
-          "end_time": "2026-10-19T11:34:30.035632380+01:00",
+          "start_time": "2026-11-13T07:06:08.531035285+00:00",
+          "end_time": "2026-11-13T07:06:09.216819629+00:00",
+          "generation_ms": 67023.93,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 16,
-          "proteum_tcase_index": 10,
-          "csv_values": {
-            "argc": "0",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (argc && (((((* (* argv)) == '.') || ((* (* argv)) == '-')) || (! ((* (* argv)) == '+'))) || (((* (* argv)) >= '0') && ((* (* argv)) <= '9')))) )`. Chose function `incrdate` from build-view. Iteration 1: synthesized NEW inputs {'argc': '0', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Dead",
-            "target_killed": true,
-            "collateral_kills": [
-              657,
-              658,
-              659,
-              660,
-              661,
-              662,
-              663,
-              664,
-              665,
-              666,
-              667
+          "scenario_id": "u-OLNG-m656-a1",
+          "scenario": {
+            "id": "u-OLNG-m656-a1",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 6,
+                  "argv": [
+                    "date+",
+                    "100",
+                    "+",
+                    "sec",
+                    "1",
+                    "day"
+                  ]
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": [
+                    "%Z"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
             ]
           },
+          "proteum_tcase_index": null,
+          "rationality": "The mutant flips the '+' clause of the while condition from (**argv == '+') to (!(**argv == '+')), so a '+' value token that the original accepts and consumes is rejected by the mutant, ending its loop immediately. Calling incrdate with argv = [\"date+\", \"100\", \"+\", \"sec\", \"1\", \"day\"]: the original parses '+' as value 0 with unit 'sec' (total += 0), then continues the loop and processes '1 day', adding 86400, so tloc becomes 100 + 86400 = 86500. The mutant's condition is false on the first '+' token, so the loop never runs and tloc stays 100. A subsequent printdate call with the '%Z' format prints tloc, yielding '86500' on stdout for the original versus '100' for the mutant, killing the mutant on the stdout channel.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2407,
+            "output": 3852,
+            "total": 6259,
+            "cached": 0,
+            "reasoning": 3568,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000101094,
+            "output": 0.000708768,
+            "total": 0.000809862,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4755.085
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 67023.93
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-13T07:06:25.572246571+00:00",
+          "end_time": "2026-11-13T07:06:26.245938543+00:00",
+          "generation_ms": 16070.231,
+          "execution_ms": 0.0,
+          "function_under_testing": "incrdate",
+          "scenario_id": "u-OLNG-m656-a2",
+          "scenario": {
+            "id": "u-OLNG-m656-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": [
+                    "date+",
+                    "0",
+                    "+1",
+                    "sec"
+                  ]
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": [
+                    "%Z"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "stdout"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The original accepts +1 as a numeric increment and advances tloc to 1. The mutant rejects an argument beginning with '+' and leaves tloc at 0, so printdate's %Z output differs.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 2540,
+            "output": 1102,
+            "total": 3642,
+            "cached": 0,
+            "reasoning": 997,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000317425,
+            "output": 0.000551,
+            "total": 0.000868425,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 16070.231
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7310.0,
+        "output": 5529.0,
+        "total": 12839.0,
+        "cached": 0.0,
+        "reasoning": 4981.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.000713819,
+        "output": 0.001547268,
+        "total": 0.002261087,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2363,
+          "output": 575,
+          "total": 2938,
+          "cached": 0,
+          "reasoning": 416,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.0002953,
+          "output": 0.0002875,
+          "total": 0.0005828,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 657,
-      "status": "KILLED",
-      "killed_by_mutant_target": 656,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 16,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T11:34:30.403747413+01:00",
-      "end_time": "2026-10-19T11:34:30.512977877+01:00",
-      "duration_ms": 109.22999999999999,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-OLNG-m657-a2",
+      "rationality_summary": "`Get on` changes the loop condition: the original accepts arguments beginning with `.`, `-`, `+`, or a digit, while the mutant effectively rejects `.` and `-` but accepts most other first characters. For ordinary positive numeric increments, both versions follow the same path, so `return`, stdout, and stderr may match. Two scenarios were tried: one with `-5 day` and one with a leading-space value (`\" 5\"`), but the original runner failed for both, so neither provides a valid comparison. The mutant could differ on negative increments or unusual inputs by skipping an increment or parsing a non-number as zero, potentially changing the printed date or triggering an error. Thus it is only a possible equivalent for the runner’s exercised inputs; the failed runs leave substantial doubt.",
+      "initial_time": "2026-11-13T07:06:34.758147254+00:00",
+      "end_time": "2026-11-13T07:07:42.133459734+00:00",
+      "generation_ms": 56753.382,
+      "execution_ms": 0.0,
+      "duration_ms": 56753.382,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-13T07:07:11.652483856+00:00",
+          "end_time": "2026-11-13T07:07:12.351172787+00:00",
+          "generation_ms": 36748.606,
+          "execution_ms": 0.0,
+          "function_under_testing": "incrdate",
+          "scenario_id": "u-OLNG-m657-a1",
+          "scenario": {
+            "id": "u-OLNG-m657-a1",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": [
+                    "date+",
+                    "1000000",
+                    "-5",
+                    "day"
+                  ]
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": [
+                    "%Z"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The mutant rewires the while-condition: the original loops when the next token starts with '.', '-' or '+' or a digit, but the mutant's form ((!('.'||'-'))||'+')||digit is false for a leading '-' or '.', so it exits the loop at once. Feeding incrdate the argument list [date+, 1000000, -5, day] makes the original parse -5 day, add -432000 seconds, and leave tloc=568000, while the mutant skips the loop entirely and leaves tloc=1000000. Both calls then return 0 normally, and the follow-up printdate(1, [%Z]) prints the global tloc, so stdout shows 568000 for the original versus 1000000 for the mutant, killing it on the stdout channel (the get_on condition is evaluated in both variants).",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 2409,
+            "output": 5732,
+            "total": 8141,
+            "cached": 0,
+            "reasoning": 5445,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00028908,
+            "output": 0.00217816,
+            "total": 0.00246724,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 36748.606
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-13T07:07:32.643179631+00:00",
+          "end_time": "2026-11-13T07:07:33.311311014+00:00",
+          "generation_ms": 20004.776,
+          "execution_ms": 0.0,
+          "function_under_testing": "incrdate",
+          "scenario_id": "u-OLNG-m657-a2",
+          "scenario": {
+            "id": "u-OLNG-m657-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": [
+                    "date+",
+                    "0",
+                    " 5",
+                    "sec"
+                  ]
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": [
+                    "%Z"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The leading space makes the original loop stop before processing the increment, but the mutant accepts the token and atof parses it as 5. Printing %Z exposes the resulting difference in tloc.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 2539,
+            "output": 1611,
+            "total": 4150,
+            "cached": 0,
+            "reasoning": 1505,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0003173,
+            "output": 0.0008055,
+            "total": 0.0011228,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 20004.776
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7317.0,
+        "output": 7933.0,
+        "total": 15250.0,
+        "cached": 0.0,
+        "reasoning": 7372.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0009024300000000001,
+        "output": 0.00327866,
+        "total": 0.00418109,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2369,
+          "output": 590,
+          "total": 2959,
+          "cached": 0,
+          "reasoning": 422,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.00029605,
+          "output": 0.000295,
+          "total": 0.00059105,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 658,
-      "status": "KILLED",
-      "killed_by_mutant_target": 656,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 16,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T11:34:30.614850157+01:00",
-      "end_time": "2026-10-19T11:34:30.714951718+01:00",
-      "duration_ms": 100.101,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-OLNG-m658-a2",
+      "rationality_summary": "The mutant changes the `while` guard from accepting arguments beginning with `.`, `-`, `+`, or a digit to accepting any first character except `.`, `-`, or `+` (with digits still accepted). For ordinary unsigned, digit-leading increments, the loop condition is unchanged, so return status and printed output may match. I tried scenarios with a signed increment and with a nonnumeric token, but the original runner rejected both, so they provide no valid comparison. The mutant could therefore appear equivalent if the runner’s valid inputs only use digit-leading values. There is still doubt: valid decimal or signed increments can take a different path, and other nonnumeric tokens may now enter the loop and change the result or stderr.",
+      "initial_time": "2026-11-13T07:07:42.348734074+00:00",
+      "end_time": "2026-11-13T07:08:34.359663113+00:00",
+      "generation_ms": 43808.115,
+      "execution_ms": 0.0,
+      "duration_ms": 43808.115,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-13T07:08:13.911834402+00:00",
+          "end_time": "2026-11-13T07:08:14.592364605+00:00",
+          "generation_ms": 31412.491,
+          "execution_ms": 0.0,
+          "function_under_testing": "incrdate",
+          "scenario_id": "u-OLNG-m658-a1",
+          "scenario": {
+            "id": "u-OLNG-m658-a1",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 6,
+                  "argv": "date-plus 0 1 sec +5 sec"
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": "%Z"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The mutant negates the operator-character tests in the while condition: it continues the loop when the argument starts with a non-operator, non-digit character (where the original stops), and it stops when the argument starts with '.', '-' or '+' (where the original continues). Feeding the pair sequence '1 sec' then '+5 sec' makes both agree on the first iteration (tloc base 0, plus 1 second), but at the loop header the argument '+5' satisfies the original condition (enters loop, value 5, total 6) while the mutant's condition '!(+|-|.) || digit' is false for '+', so it exits with total 1. Afterwards printdate with format %Z prints the global tloc, yielding '6' for the original versus '1' for the mutant on stdout, killing the mutant. (If the harness instead passes argv as one string, the mutant diverges by falling into the loop on a non-digit character and eventually calls missing(), printing 'date+: missing unit' to stderr and exiting, which also differs from the original.)",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 2407,
+            "output": 3320,
+            "total": 5727,
+            "cached": 0,
+            "reasoning": 3019,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000156455,
+            "output": 0.0007968,
+            "total": 0.000953255,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 31412.491
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-13T07:08:27.271995355+00:00",
+          "end_time": "2026-11-13T07:08:27.960801881+00:00",
+          "generation_ms": 12395.624,
+          "execution_ms": 0.0,
+          "function_under_testing": "incrdate",
+          "scenario_id": "u-OLNG-m658-a2",
+          "scenario": {
+            "id": "u-OLNG-m658-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 8,
+                  "argv": "date-plus 0 1 sec foo day 2 sec"
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": "%Z"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The original stops parsing at the nonnumeric token \"foo\", so the timestamp advances by 1 second. The mutant treats \"foo\" as a numeric value, consumes \"day\" as its unit, then parses the final 2 seconds; its timestamp advances by 3 seconds. Printing %Z exposes the difference.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 2533,
+            "output": 989,
+            "total": 3522,
+            "cached": 0,
+            "reasoning": 857,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00031655,
+            "output": 0.0004945,
+            "total": 0.00081105,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 12395.624
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7302.0,
+        "output": 4703.0,
+        "total": 12005.0,
+        "cached": 0.0,
+        "reasoning": 4117.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00076818,
+        "output": 0.0014883,
+        "total": 0.00225648,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2362,
+          "output": 394,
+          "total": 2756,
+          "cached": 0,
+          "reasoning": 241,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000295175,
+          "output": 0.000197,
+          "total": 0.000492175,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 659,
-      "status": "KILLED",
-      "killed_by_mutant_target": 656,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 16,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T11:34:30.808869442+01:00",
-      "end_time": "2026-10-19T11:34:30.902184521+01:00",
-      "duration_ms": 93.315,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-OLNG-m659-a2",
+      "rationality_summary": "The mutation changes the loop condition’s digit check from “between `'0'` and `'9'`” to “greater than `'9'`,” while leaving the `'.'`, `'-'`, and `'+'` cases unchanged. Thus, a normal increment such as `5 sec` no longer enters the loop, although calls with no remaining increments—or increments beginning with one of the unchanged punctuation characters—may behave the same. I tried a `5 sec` scenario and a malformed `a bogus` scenario, but the original runner rejected both, so neither provided a valid comparison of return value, stdout, and stderr. The mutant is therefore only a possible equivalent under the exercised runner constraints, not established as equivalent. There is substantial residual doubt: valid digit-leading increments should distinguish it from the original.",
+      "initial_time": "2026-11-13T07:08:34.572857014+00:00",
+      "end_time": "2026-11-13T07:09:17.159965775+00:00",
+      "generation_ms": 30509.202,
+      "execution_ms": 0.0,
+      "duration_ms": 30509.202,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-13T07:08:50.675831534+00:00",
+          "end_time": "2026-11-13T07:08:51.397401789+00:00",
+          "generation_ms": 15946.825,
+          "execution_ms": 0.0,
+          "function_under_testing": "incrdate",
+          "scenario_id": "u-OLNG-m659-a1",
+          "scenario": {
+            "id": "u-OLNG-m659-a1",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": [
+                    "date+",
+                    "0",
+                    "5",
+                    "sec"
+                  ]
+                },
+                "bind": "r1"
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": [
+                    "%Z"
+                  ]
+                },
+                "bind": "r2"
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The mutant's loop condition requires the first character to be >= '0' AND NOT <= '9', i.e. strictly greater than '9', whereas the original accepts digits '0'-'9'. Passing the increment '5' (a digit) makes the original enter the loop, parse value=5 with unit 'sec', and add 5 to tloc, while the mutant's condition is false so the loop body never runs and tloc stays 0. Calling printdate with format '%Z' prints tloc, yielding '5' for the original and '0' for the mutant on stdout.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 2407,
+            "output": 812,
+            "total": 3219,
+            "cached": 0,
+            "reasoning": 594,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00028884,
+            "output": 0.000406,
+            "total": 0.00069484,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 15946.825
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-13T07:09:06.229777859+00:00",
+          "end_time": "2026-11-13T07:09:06.918889904+00:00",
+          "generation_ms": 14562.377,
+          "execution_ms": 0.0,
+          "function_under_testing": "incrdate",
+          "scenario_id": "u-OLNG-m659-a2",
+          "scenario": {
+            "id": "u-OLNG-m659-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": [
+                    "date+",
+                    "0",
+                    "a",
+                    "bogus"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The original loop does not accept 'a' as a value and returns normally. The mutant accepts it, then treats 'bogus' as a unit and calls missing(), producing an error and exiting.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 2549,
+            "output": 1122,
+            "total": 3671,
+            "cached": 0,
+            "reasoning": 1034,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00031855,
+            "output": 0.000561,
+            "total": 0.00087955,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 14562.377
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7308.0,
+        "output": 2523.0,
+        "total": 9831.0,
+        "cached": 0.0,
+        "reasoning": 2048.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.000901315,
+        "output": 0.0012615,
+        "total": 0.002162815,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2352,
+          "output": 589,
+          "total": 2941,
+          "cached": 0,
+          "reasoning": 420,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000293925,
+          "output": 0.0002945,
+          "total": 0.000588425,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 660,
-      "status": "KILLED",
-      "killed_by_mutant_target": 656,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 16,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T11:34:30.998238195+01:00",
-      "end_time": "2026-10-19T11:34:31.092138057+01:00",
-      "duration_ms": 93.89999999999999,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-OLNG-m660-a2",
+      "rationality_summary": "The `Get on` change replaces the digit test (`>= '0' && <= '9'`) with a test that accepts characters below `'0'`, so ordinary digit-leading increments such as `5 sec` are no longer processed. Return status and stderr may still match when a scenario never reaches that loop or otherwise uses arguments unaffected by the changed condition; stdout can also match if it does not expose the resulting timestamp. I tried `0 + 5 sec` and `1000000000 + 1 sec`, each followed by printing `%Z`, but the original runner rejected both scenarios, so they provide no valid behavioral comparison. That leaves substantial doubt about equivalence: with a valid runner scenario, the changed condition should usually make the printed timestamp differ.",
+      "initial_time": "2026-11-13T07:09:17.368134256+00:00",
+      "end_time": "2026-11-13T07:10:54.434312697+00:00",
+      "generation_ms": 85967.278,
+      "execution_ms": 0.0,
+      "duration_ms": 85967.278,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-13T07:10:25.292920481+00:00",
+          "end_time": "2026-11-13T07:10:25.966919657+00:00",
+          "generation_ms": 67775.349,
+          "execution_ms": 0.0,
+          "function_under_testing": "incrdate",
+          "scenario_id": "u-OLNG-m660-a1",
+          "scenario": {
+            "id": "u-OLNG-m660-a1",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": [
+                    "date+",
+                    "0",
+                    "5",
+                    "sec"
+                  ]
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": [
+                    "%Z"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The mutant replaces the digit test (**argv >= '0' && **argv <= '9') with (!(**argv >= '0') && **argv <= '9'), which is false for every digit character. Calling incrdate(4, [\"date+\",\"0\",\"5\",\"sec\"]) therefore makes the original enter the loop, parse value 5, match unit 'sec', and set the global tloc = 0 + 5 = 5, while the mutant's loop condition fails on '5', so it skips the loop and leaves tloc = 0. The follow-up printdate(1, [\"%Z\"]) prints the shared global tloc via the %Z specifier, so stdout shows \"5\\n\" for the original but \"0\\n\" for the mutant, killing the mutant on the stdout channel (both calls return 0 and write nothing to stderr, so stdout is the discriminating channel).",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 2405,
+            "output": 4261,
+            "total": 6666,
+            "cached": 0,
+            "reasoning": 3725,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 9.59595e-05,
+            "output": 0.0003340624,
+            "total": 0.0004300219,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 67775.349
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-13T07:10:44.442082430+00:00",
+          "end_time": "2026-11-13T07:10:45.118492866+00:00",
+          "generation_ms": 18191.929,
+          "execution_ms": 0.0,
+          "function_under_testing": "incrdate",
+          "scenario_id": "u-OLNG-m660-a2",
+          "scenario": {
+            "id": "u-OLNG-m660-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": [
+                    "date+",
+                    "1000000000",
+                    "1",
+                    "sec"
+                  ]
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": [
+                    "%Z"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The original accepts the digit '1' as the start of an increment and adds one second. The mutant's altered digit test rejects it, so %Z prints a different timestamp.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 2533,
+            "output": 1616,
+            "total": 4149,
+            "cached": 0,
+            "reasoning": 1512,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00031655,
+            "output": 0.000808,
+            "total": 0.00112455,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 18191.929
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7300.0,
+        "output": 6540.0,
+        "total": 13840.0,
+        "cached": 0.0,
+        "reasoning": 5741.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0007076845,
+        "output": 0.0014735624,
+        "total": 0.0021812469,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2362,
+          "output": 663,
+          "total": 3025,
+          "cached": 0,
+          "reasoning": 504,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000295175,
+          "output": 0.0003315,
+          "total": 0.000626675,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 661,
-      "status": "KILLED",
-      "killed_by_mutant_target": 656,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 16,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T11:34:31.193840495+01:00",
-      "end_time": "2026-10-19T11:34:31.291404506+01:00",
-      "duration_ms": 97.564,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-OLNG-m661-a2",
+      "rationality_summary": "The `Get on:` mutation changes the loop condition so it accepts a non-digit first character but rejects an ordinary digit; the original accepts digits and `.`, `-`, or `+`. On valid date-increment arguments, that can change the updated timestamp and thus later `%Z` output, so the mutant is not generally equivalent. A scenario might still fail to expose this if the runner cannot establish valid `argv`/`argc` inputs or does not reach an observable print step. The two attempted scenarios did not provide a comparison: `original_runner_ok` was false in both, so neither is evidence that the mutant survived valid tests. Residual doubt is therefore high: a correctly formed call with a numeric increment and a subsequent date print could distinguish it.",
+      "initial_time": "2026-11-13T07:10:54.642583113+00:00",
+      "end_time": "2026-11-13T07:15:07.681150998+00:00",
+      "generation_ms": 241825.966,
+      "execution_ms": 0.0,
+      "duration_ms": 241825.966,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-13T07:14:36.501106303+00:00",
+          "end_time": "2026-11-13T07:14:37.177484917+00:00",
+          "generation_ms": 221712.052,
+          "execution_ms": 0.0,
+          "function_under_testing": "incrdate",
+          "scenario_id": "u-OLNG-m661-a1",
+          "scenario": {
+            "id": "u-OLNG-m661-a1",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 6,
+                  "argv": "date+ 1000000000 +2 sec 3 min"
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": "%Z"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The mutant negates the digit test in incrdate's while condition: the original keeps consuming value/unit pairs while the token starts with '.', '-', '+' or a digit, but the mutant continues only for '.', '-', '+' or a NON-digit. incrdate is called with argv 'date+ 1000000000 +2 sec 3 min' (argc 6), so tloc=1000000000 and the loop starts at '+2'. Both versions evaluate the get-on condition there as true and enter the loop: value 2, unit 'sec', total=2. At the next condition evaluation the token '3' begins with a digit: the original's un-negated test is true, so it also consumes '3 min', multiplying by 60 and adding 180 (total 182, tloc=1000000182), while the mutant's '!(digit)' is false and it exits the loop with total 2 (tloc=1000000002). The mutated '!' operator is thus executed with divergent outcome. A second step calls printdate with format '%Z', which prints the shared global tloc: the original outputs 1000000182 while the mutant outputs 1000000002 on stdout, so original and mutant differ on an observed channel (return stays 0 in both, and any timezone-dependent formatting is avoided by printing tloc directly).",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 2407,
+            "output": 17995,
+            "total": 20402,
+            "cached": 0,
+            "reasoning": 17603,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00036105,
+            "output": 0.0089975,
+            "total": 0.00935855,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 221712.052
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-13T07:14:57.576107827+00:00",
+          "end_time": "2026-11-13T07:14:58.264943549+00:00",
+          "generation_ms": 20113.914,
+          "execution_ms": 0.0,
+          "function_under_testing": "incrdate",
+          "scenario_id": "u-OLNG-m661-a2",
+          "scenario": {
+            "id": "u-OLNG-m661-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 3,
+                  "argv": "date+ 0 word"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "After the timestamp, the alphabetic token makes the original loop stop. The mutant admits it, then calls missing() when no unit follows, producing an error and exiting.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 2536,
+            "output": 1722,
+            "total": 4258,
+            "cached": 0,
+            "reasoning": 1645,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000316925,
+            "output": 0.000861,
+            "total": 0.001177925,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 20113.914
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7275.0,
+        "output": 20382.0,
+        "total": 27657.0,
+        "cached": 0.0,
+        "reasoning": 19754.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0009694,
+        "output": 0.010191,
+        "total": 0.011160400000000001,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2332,
+          "output": 665,
+          "total": 2997,
+          "cached": 0,
+          "reasoning": 506,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000291425,
+          "output": 0.0003325,
+          "total": 0.000623925,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 662,
-      "status": "KILLED",
-      "killed_by_mutant_target": 656,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 16,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T11:34:31.385193771+01:00",
-      "end_time": "2026-10-19T11:34:31.480173165+01:00",
-      "duration_ms": 94.97999999999999,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-OLNG-m662-a2",
+      "rationality_summary": "`Get on` changes the loop condition so that, beyond the explicitly accepted `.`, `-`, and `+`, it also accepts any first character that is not a digit; the original accepts only those signs or a digit. For ordinary numeric increments, both conditions are true, so the date adjustment and observable return/stdout/stderr can match. The two attempted scenarios used numeric inputs (`\"5\"` and `\"0\"`), but the original runner rejected both, so they provide no valid comparison. A nonnumeric argument could make the mutant enter the loop where the original would stop, potentially changing the date or triggering a missing-unit error on stderr. Equivalence is therefore possible for valid-input scenarios, but remains uncertain without a valid runner comparison and tests of nonnumeric inputs.",
+      "initial_time": "2026-11-13T07:15:07.895910410+00:00",
+      "end_time": "2026-11-13T07:16:41.380281163+00:00",
+      "generation_ms": 83367.433,
+      "execution_ms": 0.0,
+      "duration_ms": 83367.433,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-13T07:16:15.915453994+00:00",
+          "end_time": "2026-11-13T07:16:16.539282122+00:00",
+          "generation_ms": 67881.313,
+          "execution_ms": 0.0,
+          "function_under_testing": "incrdate",
+          "scenario_id": "u-OLNG-m662-a1",
+          "scenario": {
+            "id": "u-OLNG-m662-a1",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": [
+                    "date+",
+                    "0",
+                    "5",
+                    "day"
+                  ]
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": [
+                    "%Z"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The mutant negates the digit-range clause in incrdate's while-guard: a token whose first character is a digit ('5') satisfies the original guard but fails the mutant's guard. Calling incrdate with argc=4 and argv ['date+','0','5','day'] makes the original enter the loop, consume '5' and 'day', multiply 5 by conv[3]=86400, and set global tloc = 0 + 432000 = 432000. The mutant exits the loop immediately, leaving tloc = 0. The subsequent printdate with format '%Z' prints the global tloc, so stdout shows '432000' for the original versus '0' for the mutant, killing the mutant on the stdout channel.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 2407,
+            "output": 9207,
+            "total": 11614,
+            "cached": 0,
+            "reasoning": 8991,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000259956,
+            "output": 0.00322245,
+            "total": 0.003482406,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 67881.313
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-13T07:16:32.286884204+00:00",
+          "end_time": "2026-11-13T07:16:32.934943831+00:00",
+          "generation_ms": 15486.12,
+          "execution_ms": 0.0,
+          "function_under_testing": "incrdate",
+          "scenario_id": "u-OLNG-m662-a2",
+          "scenario": {
+            "id": "u-OLNG-m662-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 3,
+                  "argv": [
+                    "date+",
+                    "0",
+                    "day"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "After the program name and timestamp are skipped, the original loop stops at \"day\" because it does not begin with a digit, sign, or decimal point. The mutant instead accepts it via the negated digit test, then calls missing() when no unit argument remains, producing an error and exiting.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 2535,
+            "output": 1261,
+            "total": 3796,
+            "cached": 0,
+            "reasoning": 1156,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0003168,
+            "output": 0.0006305,
+            "total": 0.0009473,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 15486.12
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7276.0,
+        "output": 10888.0,
+        "total": 18164.0,
+        "cached": 0.0,
+        "reasoning": 10406.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.000868431,
+        "output": 0.00406295,
+        "total": 0.004931381,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2334,
+          "output": 420,
+          "total": 2754,
+          "cached": 0,
+          "reasoning": 259,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000291675,
+          "output": 0.00021,
+          "total": 0.000501675,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 663,
-      "status": "KILLED",
-      "killed_by_mutant_target": 656,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 16,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T11:34:31.586022321+01:00",
-      "end_time": "2026-10-19T11:34:31.689838231+01:00",
-      "duration_ms": 103.816,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-OLNG-m663-a2",
+      "rationality_summary": "The `Get on:` condition changed the loop test so it accepts any first character except `.`, `-`, or `+`; in particular, it rejects those valid numeric prefixes while accepting letters and spaces. For ordinary digit-leading increments, the original and mutant still enter the loop, so their return value and output may match. The attempted `x` input could expose a difference—the mutant may call `missing()` and write to stderr—but the original runner did not execute successfully, so that comparison is inconclusive. A second attempt used a space-leading value followed by `day`, which could also produce different date output, but again the original runner failed. Thus equivalence remains possible on the tested valid digit-leading inputs, but the changed handling of other prefixes leaves substantial doubt.",
+      "initial_time": "2026-11-13T07:16:41.593522555+00:00",
+      "end_time": "2026-11-13T07:18:51.722140907+00:00",
+      "generation_ms": 117162.817,
+      "execution_ms": 0.0,
+      "duration_ms": 117162.817,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-13T07:18:29.596389516+00:00",
+          "end_time": "2026-11-13T07:18:30.211957250+00:00",
+          "generation_ms": 107873.723,
+          "execution_ms": 0.0,
+          "function_under_testing": "incrdate",
+          "scenario_id": "u-OLNG-m663-a1",
+          "scenario": {
+            "id": "u-OLNG-m663-a1",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 3,
+                  "argv": [
+                    "date+",
+                    "0",
+                    "x"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The mutant rewrote the loop guard from (c=='.'||c=='-'||c=='+'||digit) to (!punct || digit). With argv [\"date+\", \"0\", \"x\"], after skipping the program name and base time, the next token starts with 'x'. The original guard is false, so the original skips the loop entirely: tloc stays 0, it returns 0 and produces no output. The mutant's guard evaluates true (get_on satisfied: 'x' is not '.', '-', '+' so the negated punct clause is true), so it enters the loop body, atof(\"x\")=0, consumes the token leaving argc==0, and calls missing(), which writes \"date+: missing unit\" to stderr and exits with status 1. The mutant therefore differs from the original on the stderr channel (and on the return/exit status), killing the mutant.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 2407,
+            "output": 8824,
+            "total": 11231,
+            "cached": 0,
+            "reasoning": 8565,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00028884,
+            "output": 0.0035296,
+            "total": 0.00381844,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 107873.723
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-13T07:18:39.771240582+00:00",
+          "end_time": "2026-11-13T07:18:40.383350738+00:00",
+          "generation_ms": 9289.094,
+          "execution_ms": 0.0,
+          "function_under_testing": "incrdate",
+          "scenario_id": "u-OLNG-m663-a2",
+          "scenario": {
+            "id": "u-OLNG-m663-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": [
+                    "date+",
+                    "0",
+                    " 1",
+                    "day"
+                  ]
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": [
+                    "%Z"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "stdout"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The original loop stops at the leading space in \" 1\", leaving tloc at 0. The mutant accepts that character; atof parses the value as 1, and the day unit advances tloc to 86400. Printing %Z distinguishes the outputs.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 2508,
+            "output": 719,
+            "total": 3227,
+            "cached": 0,
+            "reasoning": 602,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000313425,
+            "output": 0.0003595,
+            "total": 0.000672925,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 9289.094
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7247.0,
+        "output": 10368.0,
+        "total": 17615.0,
+        "cached": 0.0,
+        "reasoning": 9832.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0008936899999999999,
+        "output": 0.0043016,
+        "total": 0.00519529,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2332,
+          "output": 825,
+          "total": 3157,
+          "cached": 0,
+          "reasoning": 665,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000291425,
+          "output": 0.0004125,
+          "total": 0.000703925,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 664,
-      "status": "KILLED",
-      "killed_by_mutant_target": 656,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 16,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T11:34:31.783299168+01:00",
-      "end_time": "2026-10-19T11:34:31.875831781+01:00",
-      "duration_ms": 92.532,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-OLNG-m664-a2",
+      "rationality_summary": "The `while` guard was changed from accepting arguments whose first character is numeric, `+`, `-`, or `.` to accepting arguments whose first character is *not* one of those. If the scenario supplies no adjustment arguments, both versions skip the loop and can produce identical return, stdout, and stderr; for ordinary numeric adjustments, however, their date results should differ. The attempted scenarios covered a numeric day adjustment and a nonnumeric `x`, but the original runner did not execute successfully for either, so they provide no reliable comparison. Thus the mutant may appear equivalent if the runner never reaches a valid adjustment case, but that is a limitation of the scenarios rather than evidence that the changed guard preserves behavior. Residual doubt remains because a successfully executed comparison with valid runner inputs could still expose the difference.",
+      "initial_time": "2026-11-13T07:18:51.920692215+00:00",
+      "end_time": "2026-11-13T07:20:37.412708768+00:00",
+      "generation_ms": 93625.891,
+      "execution_ms": 0.0,
+      "duration_ms": 93625.891,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-13T07:19:58.531514655+00:00",
+          "end_time": "2026-11-13T07:19:59.194319566+00:00",
+          "generation_ms": 66465.771,
+          "execution_ms": 0.0,
+          "function_under_testing": "incrdate",
+          "scenario_id": "u-OLNG-m664-a1",
+          "scenario": {
+            "id": "u-OLNG-m664-a1",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": "date+ 0 1 day"
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": "%Z"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "Call incrdate with tokens [date+, 0, 1, day]: tloc=atol(\"0\")=0, then after skipping two args the mutant's get_on while-condition is evaluated with argc=2 and *argv=='1'. In the original, '1' is a digit so the loop runs: value=1, unit \"day\" gives conv[3]=86400, total=86400, tloc becomes 86400. The mutant negates the condition, so the loop body never executes and tloc stays 0; both return 0. Then printdate with format \"%Z\" prints the global tloc, so the original emits \"86400\\n\" while the mutant emits \"0\\n\" on stdout, killing the mutant.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 2407,
+            "output": 4801,
+            "total": 7208,
+            "cached": 0,
+            "reasoning": 4394,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 9.60393e-05,
+            "output": 0.0003763984,
+            "total": 0.0004724377,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 66465.771
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-13T07:20:26.630562254+00:00",
+          "end_time": "2026-11-13T07:20:27.342294685+00:00",
+          "generation_ms": 27160.12,
+          "execution_ms": 0.0,
+          "function_under_testing": "incrdate",
+          "scenario_id": "u-OLNG-m664-a2",
+          "scenario": {
+            "id": "u-OLNG-m664-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 3,
+                  "argv": "date+ 0 x"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "After skipping the program name and timestamp, the original loop stops at the nonnumeric token and returns normally. The mutant negates the loop condition, consumes that token, and calls missing() because there is no unit, producing an error and exiting.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 2530,
+            "output": 2355,
+            "total": 4885,
+            "cached": 0,
+            "reasoning": 2263,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000316175,
+            "output": 0.0011775,
+            "total": 0.001493675,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 27160.12
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7263.0,
+        "output": 7793.0,
+        "total": 15056.0,
+        "cached": 0.0,
+        "reasoning": 7126.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0007028892999999999,
+        "output": 0.0018723983999999999,
+        "total": 0.0025752877,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2326,
+          "output": 637,
+          "total": 2963,
+          "cached": 0,
+          "reasoning": 469,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000290675,
+          "output": 0.0003185,
+          "total": 0.000609175,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 665,
-      "status": "KILLED",
-      "killed_by_mutant_target": 656,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 16,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T11:34:31.969866785+01:00",
-      "end_time": "2026-10-19T11:34:32.063019958+01:00",
-      "duration_ms": 93.153,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-OLNG-m665-a2",
+      "rationality_summary": "`Get on` negates the loop’s argument test: the original processes a remaining argument beginning with `.`, `-`, `+`, or a digit, while the mutant processes one that does not. Their behaviour can match when no arguments remain after the function skips the first two, since the loop is then skipped by both. I tried scenarios with a whitespace-prefixed numeric adjustment and with a numeric adjustment, observing return, stdout, and stderr. However, the runner reported `original_runner_ok: false` for both attempts, so they do not establish that the mutant matches the original. In particular, a valid call with a remaining numeric adjustment should distinguish them; equivalence remains doubtful.",
+      "initial_time": "2026-11-13T07:20:37.633512555+00:00",
+      "end_time": "2026-11-13T07:22:29.341673161+00:00",
+      "generation_ms": 103560.362,
+      "execution_ms": 0.0,
+      "duration_ms": 103560.362,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-13T07:21:56.663247161+00:00",
+          "end_time": "2026-11-13T07:21:57.338555666+00:00",
+          "generation_ms": 78881.49,
+          "execution_ms": 0.0,
+          "function_under_testing": "incrdate",
+          "scenario_id": "u-OLNG-m665-a1",
+          "scenario": {
+            "id": "u-OLNG-m665-a1",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": [
+                    "x",
+                    "0",
+                    " 5",
+                    "day"
+                  ]
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": [
+                    "%Z"
+                  ]
+                }
+              },
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": [
+                    "y",
+                    "1000000000",
+                    "10",
+                    "day"
+                  ]
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": [
+                    "%Z"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The mutant negates the while-loop character-class test in incrdate, so it loops on tokens the original rejects and skips tokens the original accepts. Step 1 passes argv[2] as ' 5' (leading space): the original condition is false so tloc stays atol('0')=0, while the mutant condition evaluates true, so it enters the loop, atof(' 5')=5, matches unit 'day' (conv 86400) and adds 432000 to tloc. Step 2 calls printdate with format '%Z', which prints the global tloc, so stdout shows 0 for the original versus 432000 for the mutant. Steps 3-4 add the mirror case with a digit token '10' plus unit 'day': the original adds 864000 (tloc 1000864000) while the negated mutant skips the loop (tloc 1000000000), differing on stdout again via %Z. The mutated while condition is evaluated (and taken true) in step 1, satisfying the get-on requirement.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 2407,
+            "output": 21168,
+            "total": 23575,
+            "cached": 0,
+            "reasoning": 20842,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00036105,
+            "output": 0.010584,
+            "total": 0.01094505,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 78881.49
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-13T07:22:22.303602057+00:00",
+          "end_time": "2026-11-13T07:22:22.974627778+00:00",
+          "generation_ms": 24678.872,
+          "execution_ms": 0.0,
+          "function_under_testing": "incrdate",
+          "scenario_id": "u-OLNG-m665-a2",
+          "scenario": {
+            "id": "u-OLNG-m665-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": "date+\\n0\\n 5\\nday"
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": "%Z"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The leading space makes the value parse as 5 with atof but fail the original loop's first-character test. The mutant's negated test enters the loop and adds five days, changing %Z.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 2596,
+            "output": 2308,
+            "total": 4904,
+            "cached": 0,
+            "reasoning": 2199,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000324425,
+            "output": 0.001154,
+            "total": 0.001478425,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 24678.872
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7428.0,
+        "output": 23916.0,
+        "total": 31344.0,
+        "cached": 0.0,
+        "reasoning": 23337.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.000988525,
+        "output": 0.011958,
+        "total": 0.012946525,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2425,
+          "output": 440,
+          "total": 2865,
+          "cached": 0,
+          "reasoning": 296,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.00030305,
+          "output": 0.00022,
+          "total": 0.00052305,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 666,
-      "status": "KILLED",
-      "killed_by_mutant_target": 656,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 16,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T11:34:32.159867909+01:00",
-      "end_time": "2026-10-19T11:34:32.255285817+01:00",
-      "duration_ms": 95.418,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-OLNG-m666-a2",
+      "rationality_summary": "The `Get on` change replaces the loop’s `argc` check with `!argc`, so `incrdate` parses offsets only when the remaining argument count is zero and the current argument begins with a number or sign. With a normal, consistent argument list, that condition is false while offsets remain, so the mutant skips the updates and may match the original whenever the requested offsets would not change the displayed result. Two scenarios tried offset inputs and then printed `%Z`, but the original runner failed on both, so they provide no valid comparison of return value, stdout, or stderr. The mutant is therefore only a possible equivalent under the runner, not a demonstrated one; malformed or inconsistent `argc`/`argv` could expose the changed condition.",
+      "initial_time": "2026-11-13T07:22:29.556220153+00:00",
+      "end_time": "2026-11-13T07:23:17.270658473+00:00",
+      "generation_ms": 35365.925,
+      "execution_ms": 0.0,
+      "duration_ms": 35365.925,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-13T07:22:55.003562337+00:00",
+          "end_time": "2026-11-13T07:22:55.676245943+00:00",
+          "generation_ms": 25295.478,
+          "execution_ms": 0.0,
+          "function_under_testing": "incrdate",
+          "scenario_id": "u-OLNG-m666-a1",
+          "scenario": {
+            "id": "u-OLNG-m666-a1",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 5,
+                  "argv": [
+                    "date+",
+                    "1000000000",
+                    "1",
+                    "day",
+                    "x"
+                  ]
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": [
+                    "%Z"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The mutant negates the while-loop condition: it loops only when argc==0 and the argument starts with a digit/sign, while the original loops when argc>0 and the argument starts with a digit/sign. Calling incrdate with argc=5 and argv [\"date+\",\"1000000000\",\"1\",\"day\",\"x\"] leaves argc=3 pointing at \"1\" after the two skips. The original enters the loop, adds 1 day (86400) to tloc, then stops at the non-digit \"x\" without calling missing(). The mutant's !argc is false, so it skips the loop entirely and tloc stays 1000000000. printdate with format %Z prints tloc, so the original outputs 10000086400 while the mutant outputs 1000000000 on stdout, killing the mutant.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 2424,
+            "output": 1353,
+            "total": 3777,
+            "cached": 17,
+            "reasoning": 1093,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00014493,
+            "output": 0.0004059,
+            "total": 0.00055083,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 25295.478
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-13T07:23:06.030242169+00:00",
+          "end_time": "2026-11-13T07:23:06.708002165+00:00",
+          "generation_ms": 10070.447,
+          "execution_ms": 0.0,
+          "function_under_testing": "incrdate",
+          "scenario_id": "u-OLNG-m666-a2",
+          "scenario": {
+            "id": "u-OLNG-m666-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 2,
+                  "argv": [
+                    "date+",
+                    "1000000000",
+                    "1",
+                    "day"
+                  ]
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": [
+                    "%Z"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "stdout"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "After incrdate advances argv past the program name and timestamp, argc is zero while the extra argument begins with a digit, satisfying the mutant's negated loop condition. The mutant processes the extra one-day increment; the original loop does not, so printdate's %Z output differs.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 2541,
+            "output": 759,
+            "total": 3300,
+            "cached": 0,
+            "reasoning": 636,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00031755,
+            "output": 0.0003795,
+            "total": 0.00069705,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 10070.447
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7332.0,
+        "output": 2767.0,
+        "total": 10099.0,
+        "cached": 17.0,
+        "reasoning": 2227.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00075828,
+        "output": 0.0011129,
+        "total": 0.00187118,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2367,
+          "output": 655,
+          "total": 3022,
+          "cached": 0,
+          "reasoning": 498,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.0002958,
+          "output": 0.0003275,
+          "total": 0.0006233,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 667,
-      "status": "KILLED",
-      "killed_by_mutant_target": 656,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 16,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T11:34:32.352176763+01:00",
-      "end_time": "2026-10-19T11:34:32.446016619+01:00",
-      "duration_ms": 93.84,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-OLNG-m667-a2",
+      "rationality_summary": "`Get on` negates the entire `while` condition, so `incrdate` now loops when there are no remaining arguments or the next argument does **not** begin with a digit, sign, or period. For ordinary increment arguments, this makes the mutant skip the increment; a later `%Z` print would therefore usually differ because `tloc` is unchanged. I tried two scenarios, including one with a valid `1 day` increment and `%Z`, but the original runner failed on both, so neither provides a valid comparison. The mutant could appear equivalent only if the runner never reaches an observable difference (or its usable scenarios avoid these paths); the failed runs leave that possibility untested, not established.",
+      "initial_time": "2026-11-13T07:23:17.484825869+00:00",
+      "end_time": "2026-11-13T07:24:17.166252138+00:00",
+      "generation_ms": 44967.917,
+      "execution_ms": 0.0,
+      "duration_ms": 44967.917,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-13T07:23:52.215089055+00:00",
+          "end_time": "2026-11-13T07:23:52.899461149+00:00",
+          "generation_ms": 34580.13,
+          "execution_ms": 0.0,
+          "function_under_testing": "incrdate",
+          "scenario_id": "u-OLNG-m667-a1",
+          "scenario": {
+            "id": "u-OLNG-m667-a1",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 5,
+                  "argv": [
+                    "date+",
+                    "100",
+                    "1",
+                    "day",
+                    "%Z"
+                  ]
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": [
+                    "%Z"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The mutant negates the while-loop condition in incrdate. With argv ['date+','100','1','day','%Z'], the original sees argc>0 and **argv=='1' (a digit), so it enters the loop once: value=1 is multiplied by conv[3]=86400 for unit 'day', giving total=86400 and tloc=100+86400=86500. The mutant evaluates !(argc && digit-start), which is false, so it skips the loop entirely and leaves tloc=100. The subsequent printdate call with format %Z prints the global tloc, so stdout shows '86500' for the original versus '100' for the mutant, killing the mutant on the stdout channel.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 2407,
+            "output": 6091,
+            "total": 8498,
+            "cached": 0,
+            "reasoning": 5826,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00036105,
+            "output": 0.0030455,
+            "total": 0.00340655,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 34580.13
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-13T07:24:03.576780101+00:00",
+          "end_time": "2026-11-13T07:24:04.238706560+00:00",
+          "generation_ms": 10387.787,
+          "execution_ms": 0.0,
+          "function_under_testing": "incrdate",
+          "scenario_id": "u-OLNG-m667-a2",
+          "scenario": {
+            "id": "u-OLNG-m667-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 5,
+                  "argv": [
+                    "date+",
+                    "0",
+                    " 1",
+                    "day",
+                    "7"
+                  ]
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": [
+                    "%Z"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The original skips the increment loop because the first increment begins with whitespace. The mutant enters it; atof parses \" 1\" as 1, and the day unit advances the timestamp by 86400 seconds. The trailing numeric argument makes the mutant exit the loop safely, so %Z distinguishes the outputs.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 2538,
+            "output": 893,
+            "total": 3431,
+            "cached": 0,
+            "reasoning": 762,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000317175,
+            "output": 0.0004465,
+            "total": 0.000763675,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 10387.787
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7316.0,
+        "output": 7964.0,
+        "total": 15280.0,
+        "cached": 0.0,
+        "reasoning": 7417.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.000974525,
+        "output": 0.003982,
+        "total": 0.004956525,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2371,
+          "output": 980,
+          "total": 3351,
+          "cached": 0,
+          "reasoning": 829,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.0002963,
+          "output": 0.00049,
+          "total": 0.0007863,
+          "source": "provider"
+        }
       }
     },
     {
@@ -1020,66 +2601,58 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 21,
-      "rationality_summary": "Get on: `((i < 7) && (! (0 != strncmp(argv[0] , unit[i] , strlen(unit[i]))))) ;`. Operator `u-OLNG` in function `incrdate`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'int incrdate(int argc, char **argv)\\n{\\n static char *unit[] = {\\n  \"sec\", \"min\", \"hour\", \"day\", \"week\", \"mon\", \"year\", \"\"\\n };\\n static int conv[] = {\\n  1, 60, 3600, 86400, 604800, 0, 0\\n };\\n int i;\\n double value;\\n long total;\\n double monthincr = 0.0, yearincr = 0.0;\\n tloc = atol(argv[1]);\\n argc--;\\n argv++;\\n argc--;\\n argv++;\\n value = 0.0;\\n total = 0;\\n while (argc &&\\n        ((**argv == \\'.\\') ||\\n  (**arg'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T11:34:32.634638400+01:00",
-      "end_time": "2026-10-19T11:34:37.133509183+01:00",
-      "duration_ms": 4498.871,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OLNG-m668-a2",
+      "rationality_summary": "The `Get on` change reverses the unit-search condition: instead of advancing past nonmatching units, the mutant advances while a unit matches, so `sec` is treated as `min` and other recognized units generally fall through as `sec`. Its return value and stderr may still match, and stdout can match when no increment is processed or the printed format does not expose the changed time; printing `%Z` for an ordinary increment should reveal a difference. The two attempted scenarios used `1 sec` and requested `%Z`, but `original_runner_ok` was false for both, so they provide no valid original-versus-mutant comparison. Residual doubt is therefore substantial: this looks behaviorally different on valid inputs, but the supplied runs do not establish whether the scenario runner can exercise such an input.",
+      "initial_time": "2026-11-13T07:24:17.386716059+00:00",
+      "end_time": "2026-11-13T07:26:23.322470810+00:00",
+      "generation_ms": 112470.463,
+      "execution_ms": 0.0,
+      "duration_ms": 112470.463,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-19T11:34:33.096552262+01:00",
-          "end_time": "2026-10-19T11:34:33.969020719+01:00",
+          "start_time": "2026-11-13T07:25:46.286388447+00:00",
+          "end_time": "2026-11-13T07:25:46.950602150+00:00",
+          "generation_ms": 88746.435,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 17,
+          "scenario_id": "u-OLNG-m668-a1",
+          "scenario": {
+            "id": "u-OLNG-m668-a1",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": [
+                    "date+",
+                    "0",
+                    "1",
+                    "sec"
+                  ]
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": [
+                    "%Z"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
           "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "0",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `((i < 7) && (! (0 != strncmp(argv[0] , unit[i] , strlen(unit[i]))))) ;`. Chose function `incrdate` from build-view. Iteration 1: synthesized NEW inputs {'argc': '0', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "rationality": "The mutant negates the unit-search loop condition (the get_on expression), so the loop keeps iterating while the unit MATCHES and stops as soon as it does not, instead of scanning until a mismatch ends the search. Calling incrdate with argv ['date+','0','1','sec'] and argc 4: the original compares 'sec' against unit[0]='sec', strncmp returns 0, the condition (0 != strncmp) is false, and the loop exits with i=0, so value is multiplied by conv[0]=1 and tloc becomes 0+1=1. In the mutant, at i=0 the negated condition is true, so the body runs (i becomes 1); at i=1 'sec' vs 'min' mismatches, the negated condition is false, and the loop exits with i=1, so 'sec' is misinterpreted as 'min', value is multiplied by conv[1]=60, and tloc becomes 60. The subsequent printdate('%Z') prints the global tloc, producing '1' for the original and '60' for the mutant on stdout, so the channels differ and the mutant is killed.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 872.4680000000001
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-19T11:34:34.239491409+01:00",
-          "end_time": "2026-10-19T11:34:34.243500807+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 18,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "1",
-            "argv": "prog,1000_m1",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((i < 7) && (! (0 != strncmp(argv[0] , unit[i] , strlen(unit[i]))))) ;`. Chose function `incrdate` from build-view. Iteration 2: synthesized NEW inputs {'argc': '1', 'argv': 'prog,1000_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 1,
+            "original_runner_exit_code": -11,
             "original_runner_ok": false,
             "tcase_add_ok": false,
             "exemuta_exec_ok": false
@@ -1090,144 +2663,121 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2380,
+            "output": 7784,
+            "total": 10164,
+            "cached": 0,
+            "reasoning": 7432,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0002856,
+            "output": 0.0031136,
+            "total": 0.0033992,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.009
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 88746.435
         },
         {
-          "iteration": 3,
-          "start_time": "2026-10-19T11:34:34.515405459+01:00",
-          "end_time": "2026-10-19T11:34:35.100482771+01:00",
+          "iteration": 2,
+          "start_time": "2026-11-13T07:26:10.964977346+00:00",
+          "end_time": "2026-11-13T07:26:11.688171805+00:00",
+          "generation_ms": 23724.028,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 19,
-          "proteum_tcase_index": 11,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m2",
-            "expected_output": "0"
+          "scenario_id": "u-OLNG-m668-a2",
+          "scenario": {
+            "id": "u-OLNG-m668-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": [
+                    "date+",
+                    "86400",
+                    "1",
+                    "sec"
+                  ]
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": [
+                    "%Z"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `((i < 7) && (! (0 != strncmp(argv[0] , unit[i] , strlen(unit[i]))))) ;`. Chose function `incrdate` from build-view. Iteration 3: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "The original recognizes sec and adds 1 second; the mutant advances past the matching sec entry and treats it as min, adding 60 seconds. Printing %Z exposes the differing timestamp.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": null,
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2509,
+            "output": 2338,
+            "total": 4847,
+            "cached": 0,
+            "reasoning": 2233,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00031355,
+            "output": 0.001169,
+            "total": 0.00148255,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 585.077
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T11:34:35.371036912+01:00",
-          "end_time": "2026-10-19T11:34:35.947735109+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 20,
-          "proteum_tcase_index": 12,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `((i < 7) && (! (0 != strncmp(argv[0] , unit[i] , strlen(unit[i]))))) ;`. Chose function `incrdate` from build-view. Iteration 4: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 576.699
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T11:34:36.215614468+01:00",
-          "end_time": "2026-10-19T11:34:36.795570093+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 21,
-          "proteum_tcase_index": 13,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `((i < 7) && (! (0 != strncmp(argv[0] , unit[i] , strlen(unit[i]))))) ;`. Chose function `incrdate` from build-view. Iteration 5: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 579.956
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 23724.028
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7228.0,
+        "output": 10964.0,
+        "total": 18192.0,
+        "cached": 0.0,
+        "reasoning": 10339.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00089145,
+        "output": 0.0047036,
+        "total": 0.00559505,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2339,
+          "output": 842,
+          "total": 3181,
+          "cached": 0,
+          "reasoning": 674,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.0002923,
+          "output": 0.000421,
+          "total": 0.0007133,
+          "source": "provider"
+        }
       }
     },
     {
@@ -1235,26 +2785,49 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 26,
-      "rationality_summary": "Get on: `((! (i < 7)) && (0 != strncmp(argv[0] , unit[i] , strlen(unit[i])))) ;`. Operator `u-OLNG` in function `incrdate`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'int incrdate(int argc, char **argv)\\n{\\n static char *unit[] = {\\n  \"sec\", \"min\", \"hour\", \"day\", \"week\", \"mon\", \"year\", \"\"\\n };\\n static int conv[] = {\\n  1, 60, 3600, 86400, 604800, 0, 0\\n };\\n int i;\\n double value;\\n long total;\\n double monthincr = 0.0, yearincr = 0.0;\\n tloc = atol(argv[1]);\\n argc--;\\n argv++;\\n argc--;\\n argv++;\\n value = 0.0;\\n total = 0;\\n while (argc &&\\n        ((**argv == \\'.\\') ||\\n  (**arg'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T11:34:37.338882819+01:00",
-      "end_time": "2026-10-19T11:34:41.734837178+01:00",
-      "duration_ms": 4395.955,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OLNG-m669-a2",
+      "rationality_summary": "The `Get on` change replaces the loop test `(i < 7) && (strncmp(...) != 0)` with `!(i < 7) && (strncmp(...) != 0)`, so at the initial `i == 0` the loop never runs and the code treats every supplied unit as `unit[0]` (`\"sec\"`). That can change the date for units such as `min`—the original adds 60 seconds for `1 min`, while the mutant adds 1 second—but inputs using `sec` may produce the same return value, stdout, and stderr. The attempted scenarios used `+1 min` and `1 min`, with `%Z` intended to expose the timestamp difference, but the original runner reported `original_runner_ok: false` for both, so they do not provide a valid comparison. Thus the mutant may appear equivalent only because the runner did not successfully establish an observable difference; equivalence is doubtful if a valid minute-unit scenario is run.",
+      "initial_time": "2026-11-13T07:26:23.545906614+00:00",
+      "end_time": "2026-11-13T07:27:08.688746362+00:00",
+      "generation_ms": 34730.994,
+      "execution_ms": 0.0,
+      "duration_ms": 34730.994,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-19T11:34:37.826693610+01:00",
-          "end_time": "2026-10-19T11:34:38.164579013+01:00",
+          "start_time": "2026-11-13T07:26:47.623453472+00:00",
+          "end_time": "2026-11-13T07:26:48.296368755+00:00",
+          "generation_ms": 23925.099,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 22,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "0",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
+          "scenario_id": "u-OLNG-m669-a1",
+          "scenario": {
+            "id": "u-OLNG-m669-a1",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": "date-plus 1000 +1 min"
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": "%Z"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `((! (i < 7)) && (0 != strncmp(argv[0] , unit[i] , strlen(unit[i])))) ;`. Chose function `incrdate` from build-view. Iteration 1: synthesized NEW inputs {'argc': '0', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "The mutant negates the unit-search loop guard: original condition (i < 7) && (0 != strncmp(...)) became (!(i < 7)) && (0 != strncmp(...)). With i starting at 0, the mutant's condition is immediately false, so the loop body never runs, i stays 0, and every unit token is treated as unit[0] = \"sec\" (multiplier conv[0] = 1) instead of its real multiplier. The Get point (the mutated for-condition) is reached because after incrdate skips argv[0] and the base time \"1000\", one value/unit pair remains: value \"+1\" enters the while loop, and argc is still 1 when the unit token is examined, so the for-condition is evaluated in both versions. In the original, strncmp matches \"min\" at i = 1, so value becomes 1 * 60 = 60 and tloc = 1000 + 60 = 1060. In the mutant, i = 0, value *= conv[0] = 1, so tloc = 1000 + 1 = 1001. The follow-up printdate call with format \"%Z\" prints the global tloc directly, yielding \"1060\" for the original versus \"1001\" for the mutant on stdout, so the mutant is killed on the stdout channel (both runs otherwise return 0 with empty stderr).",
           "validation": {
             "original_runner_exit_code": -11,
             "original_runner_ok": false,
@@ -1267,32 +2840,55 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2381,
+            "output": 5542,
+            "total": 7923,
+            "cached": 0,
+            "reasoning": 5140,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00035715,
+            "output": 0.002771,
+            "total": 0.00312815,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 337.886
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 23925.099
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-19T11:34:38.441861946+01:00",
-          "end_time": "2026-10-19T11:34:38.777456249+01:00",
+          "start_time": "2026-11-13T07:26:59.398718239+00:00",
+          "end_time": "2026-11-13T07:27:00.081079835+00:00",
+          "generation_ms": 10805.895,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 23,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "1",
-            "argv": "prog,1000_m1",
-            "expected_output": ""
+          "scenario_id": "u-OLNG-m669-a2",
+          "scenario": {
+            "id": "u-OLNG-m669-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": "date-plus 0 1 min"
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": "%Z"
+                }
+              }
+            ],
+            "observe": [
+              "stdout",
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `((! (i < 7)) && (0 != strncmp(argv[0] , unit[i] , strlen(unit[i])))) ;`. Chose function `incrdate` from build-view. Iteration 2: synthesized NEW inputs {'argc': '1', 'argv': 'prog,1000_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "The original converts 1 min to 60 seconds, while the mutant stops the unit-search loop at index 0 and treats it as 1 second. Printing %Z exposes the differing totals.",
           "validation": {
             "original_runner_exit_code": -11,
             "original_runner_ok": false,
@@ -1305,144 +2901,52 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2506,
+            "output": 864,
+            "total": 3370,
+            "cached": 0,
+            "reasoning": 763,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000313175,
+            "output": 0.000432,
+            "total": 0.000745175,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 335.59499999999997
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T11:34:39.052027085+01:00",
-          "end_time": "2026-10-19T11:34:39.630338213+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 24,
-          "proteum_tcase_index": 14,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `((! (i < 7)) && (0 != strncmp(argv[0] , unit[i] , strlen(unit[i])))) ;`. Chose function `incrdate` from build-view. Iteration 3: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 578.311
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T11:34:39.916839214+01:00",
-          "end_time": "2026-10-19T11:34:40.526354193+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 25,
-          "proteum_tcase_index": 15,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `((! (i < 7)) && (0 != strncmp(argv[0] , unit[i] , strlen(unit[i])))) ;`. Chose function `incrdate` from build-view. Iteration 4: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 609.515
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T11:34:40.798977600+01:00",
-          "end_time": "2026-10-19T11:34:41.390654570+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 26,
-          "proteum_tcase_index": 16,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `((! (i < 7)) && (0 != strncmp(argv[0] , unit[i] , strlen(unit[i])))) ;`. Chose function `incrdate` from build-view. Iteration 5: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 591.677
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 10805.895
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7214.0,
+        "output": 6908.0,
+        "total": 14122.0,
+        "cached": 0.0,
+        "reasoning": 6196.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.000961125,
+        "output": 0.003454,
+        "total": 0.004415125000000001,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2327,
+          "output": 502,
+          "total": 2829,
+          "cached": 0,
+          "reasoning": 293,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.0002908,
+          "output": 0.000251,
+          "total": 0.0005418,
+          "source": "provider"
+        }
       }
     },
     {
@@ -1450,28 +2954,58 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 31,
-      "rationality_summary": "Get on: `(! ((i < 7) && (0 != strncmp(argv[0] , unit[i] , strlen(unit[i]))))) ;`. Operator `u-OLNG` in function `incrdate`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'int incrdate(int argc, char **argv)\\n{\\n static char *unit[] = {\\n  \"sec\", \"min\", \"hour\", \"day\", \"week\", \"mon\", \"year\", \"\"\\n };\\n static int conv[] = {\\n  1, 60, 3600, 86400, 604800, 0, 0\\n };\\n int i;\\n double value;\\n long total;\\n double monthincr = 0.0, yearincr = 0.0;\\n tloc = atol(argv[1]);\\n argc--;\\n argv++;\\n argc--;\\n argv++;\\n value = 0.0;\\n total = 0;\\n while (argc &&\\n        ((**argv == \\'.\\') ||\\n  (**arg'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T11:34:41.932431896+01:00",
-      "end_time": "2026-10-19T11:34:46.449682434+01:00",
-      "duration_ms": 4517.251,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OLNG-m670-a2",
+      "rationality_summary": "`Get on` negates the unit-search condition, so the loop stops on a nonmatching unit instead of searching for a match. For the attempted `1 day` input, the mutant would treat `day` as `sec`, likely changing `%Z` output from the original; the return value may still match, and stderr would likely remain empty. That scenario was tried twice, but `original_runner_ok` was false both times, so it provides no valid comparison of observable behaviour. The mutant is only a possible equivalent if exercised inputs avoid this parsing difference or the resulting state is not exposed. Residual doubt remains because no valid runner execution has tested those conditions.",
+      "initial_time": "2026-11-13T07:27:08.895018468+00:00",
+      "end_time": "2026-11-13T07:27:49.032713527+00:00",
+      "generation_ms": 25819.944,
+      "execution_ms": 0.0,
+      "duration_ms": 25819.944,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-19T11:34:42.387694684+01:00",
-          "end_time": "2026-10-19T11:34:42.391621667+01:00",
+          "start_time": "2026-11-13T07:27:28.852547117+00:00",
+          "end_time": "2026-11-13T07:27:29.543217861+00:00",
+          "generation_ms": 19802.537,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 27,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "0",
-            "argv": "prog,1000_m4",
-            "expected_output": ""
+          "scenario_id": "u-OLNG-m670-a1",
+          "scenario": {
+            "id": "u-OLNG-m670-a1",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": [
+                    "date+",
+                    "0",
+                    "1",
+                    "day"
+                  ]
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": [
+                    "%Z"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(! ((i < 7) && (0 != strncmp(argv[0] , unit[i] , strlen(unit[i]))))) ;`. Chose function `incrdate` from build-view. Iteration 1: synthesized NEW inputs {'argc': '0', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "The mutant negates the unit-search loop condition, so it exits the search loop immediately (i=0) whenever the first unit string does not match \"sec\", and it overshoots to i=1 when the unit is \"sec\". Feeding the pair \"1 day\" makes the original multiply value by conv[3]=86400 (tloc=86400), while the mutant stops at i=0 and multiplies by conv[0]=1 (tloc=1). Calling printdate with format \"%Z\" prints the global tloc, so stdout shows 86400 for the original versus 1 for the mutant, killing the mutant on the stdout channel.",
           "validation": {
-            "original_runner_exit_code": 1,
+            "original_runner_exit_code": -11,
             "original_runner_ok": false,
             "tcase_add_ok": false,
             "exemuta_exec_ok": false
@@ -1482,35 +3016,66 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2397,
+            "output": 1159,
+            "total": 3556,
+            "cached": 17,
+            "reasoning": 937,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00014331,
+            "output": 0.0003477,
+            "total": 0.00049101,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3.927
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 19802.537
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-19T11:34:42.665191440+01:00",
-          "end_time": "2026-10-19T11:34:43.550097928+01:00",
+          "start_time": "2026-11-13T07:27:35.853573642+00:00",
+          "end_time": "2026-11-13T07:27:36.517650693+00:00",
+          "generation_ms": 6017.407,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 28,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "1",
-            "argv": "prog,1000_m1",
-            "expected_output": "0"
+          "scenario_id": "u-OLNG-m670-a2",
+          "scenario": {
+            "id": "u-OLNG-m670-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": [
+                    "date+",
+                    "0",
+                    "1",
+                    "day"
+                  ]
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": [
+                    "%Z"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(! ((i < 7) && (0 != strncmp(argv[0] , unit[i] , strlen(unit[i]))))) ;`. Chose function `incrdate` from build-view. Iteration 2: synthesized NEW inputs {'argc': '1', 'argv': 'prog,1000_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "The original recognizes \"day\" and adds 86400 seconds, while the mutant's inverted loop condition stops at the first unit and treats the increment as seconds. Printing %Z exposes the differing timestamp.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
             "tcase_add_ok": false,
             "exemuta_exec_ok": false
           },
@@ -1520,144 +3085,52 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2509,
+            "output": 381,
+            "total": 2890,
+            "cached": 0,
+            "reasoning": 274,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00031355,
+            "output": 0.0001905,
+            "total": 0.00050405,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 884.906
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T11:34:43.822888270+01:00",
-          "end_time": "2026-10-19T11:34:44.400667225+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 29,
-          "proteum_tcase_index": 17,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(! ((i < 7) && (0 != strncmp(argv[0] , unit[i] , strlen(unit[i]))))) ;`. Chose function `incrdate` from build-view. Iteration 3: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 577.779
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T11:34:44.674573387+01:00",
-          "end_time": "2026-10-19T11:34:45.245493924+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 30,
-          "proteum_tcase_index": 18,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(! ((i < 7) && (0 != strncmp(argv[0] , unit[i] , strlen(unit[i]))))) ;`. Chose function `incrdate` from build-view. Iteration 4: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 570.92
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T11:34:45.514465141+01:00",
-          "end_time": "2026-10-19T11:34:46.077699241+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 31,
-          "proteum_tcase_index": 19,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(! ((i < 7) && (0 != strncmp(argv[0] , unit[i] , strlen(unit[i]))))) ;`. Chose function `incrdate` from build-view. Iteration 5: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 563.234
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 6017.407
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7244.0,
+        "output": 2482.0,
+        "total": 9726.0,
+        "cached": 17.0,
+        "reasoning": 2013.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.000749035,
+        "output": 0.0010092,
+        "total": 0.001758235,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2338,
+          "output": 942,
+          "total": 3280,
+          "cached": 0,
+          "reasoning": 802,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000292175,
+          "output": 0.000471,
+          "total": 0.000763175,
+          "source": "provider"
+        }
       }
     }
   ]

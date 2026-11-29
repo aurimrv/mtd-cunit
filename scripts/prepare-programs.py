@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Copy selected programs into an empty experiment directory.
 
-Sources come from programs-c99-with-cunit. Each selected program receives its
+Sources come from programs-c99-clean. Each selected program receives its
 own .c/.h sources, functions.txt, compile lines, and scenario_dispatch.c.
 Scenarios and golden traces start empty. Run this once before creating a
 Proteum session.
@@ -35,13 +35,15 @@ POINTER_RETURN_SLOTS = 4
 FILE_PARAM_NAMES = frozenset({"fname", "filename", "path", "file"})
 NAME_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 SKIP_NAMES = {"main"}
-SOURCE_DIRNAME = "programs-c99-with-cunit"
+SOURCE_DIRNAME = "programs-c99-clean"
 
 
 def program_sources(src: Path) -> list[Path]:
     files: list[Path] = []
     for path in sorted(src.glob("*.c")) + sorted(src.glob("*.h")):
         if path.name.startswith("muta") or path.name.startswith("__"):
+            continue
+        if path.name == "scenario_dispatch.c":
             continue
         files.append(path)
     return files

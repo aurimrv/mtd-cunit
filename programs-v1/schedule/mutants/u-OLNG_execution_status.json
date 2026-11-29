@@ -3,36 +3,92 @@
   "program": "schedule",
   "operator": "u-OLNG",
   "session": "S_schedule",
-  "max_iterations": 5,
-  "llm_name": "composer-mutation-directed-v1",
-  "created_at": "2026-10-21T14:53:34.081027501+01:00",
-  "updated_at": "2026-10-21T14:55:05.554820185+01:00",
+  "llm_gen_models": [
+    "z-ai/glm-5.3-flash",
+    "openai/gpt-6-luna"
+  ],
+  "max_attempts": 2,
+  "llm_equiv_model": "openai/gpt-6-luna",
+  "created_at": "2026-11-17T21:01:49.631092859+00:00",
+  "updated_at": "2026-11-17T21:37:35.525587594+00:00",
   "mutants": [
     {
       "mutant_number": 142,
-      "status": "EQUIVALENT",
+      "status": "KILLED",
       "killed_by_mutant_target": null,
       "function_under_testing": "find_nth",
-      "test_case_number": 5,
-      "rationality_summary": "Get on: `(f_ele && (! (i < n))) ;`. Operator `u-OLNG` in function `find_nth`. Semantic hypothesis: relational/logical change may agree on the CSV-expressible input subset. Build-view fragment (truncated): 'Ele *find_nth(List *f_list, int n)\\n{\\n Ele *f_ele;\\n int i;\\n if (!f_list)\\n  return ((void *)0);\\n f_ele = f_list->first;\\n for (i = 1; @\\nf_ele && (i < n);@\\n i++)\\n  f_ele = f_ele->next;\\n return f_ele;\\n}'. After 5 mutation-directed probes (SSDL-aware when applicable) with oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: stronger multi-call scenarios or encodings outside this CSV schema might still kill it; mark as possible equivalent only under the current interface and generation budget.",
-      "initial_time": "2026-10-21T14:53:34.194774279+01:00",
-      "end_time": "2026-10-21T14:53:38.646903999+01:00",
-      "duration_ms": 4452.129,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OLNG-m142-a1",
+      "rationality_summary": "The u-OLNG mutant inserts a logical NOT into find_nth's loop condition, changing (f_ele && (i < n)) into (f_ele && (!(i < n))). I build a well-formed two-element list with new_list, two new_ele calls, and two append_ele calls (chaining each returned list handle so this works whether append_ele is in-place or returns a new list). Then I call find_nth with n=3 on that list. In the original, the condition (f_ele && (i < n)) is fully evaluated and true at i=1 and i=2 (get reached), the loop walks past both elements to NULL, and find_nth returns NULL, so the return channel reports 'null'. In the mutant, at i=1 the negated condition (f_ele && (!(1 < 3))) is fully evaluated (f_ele is non-NULL, so the inserted !(i < n) is actually evaluated, reaching the get) but is false, so the loop body never runs and the first element is returned non-NULL, so the return channel reports the bound handle 'res'. The two versions therefore differ on the return channel ('null' vs 'res'), killing the mutant; stdout and stderr are also observed in case the divergence manifests there instead.",
+      "initial_time": "2026-11-17T21:01:49.751486078+00:00",
+      "end_time": "2026-11-17T21:03:20.727473370+00:00",
+      "generation_ms": 89592.193,
+      "execution_ms": 753.686,
+      "duration_ms": 90345.879,
+      "number_of_iterations": 1,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-21T14:53:34.326884859+01:00",
-          "end_time": "2026-10-21T14:53:34.913761793+01:00",
+          "start_time": "2026-11-17T21:03:19.468175983+00:00",
+          "end_time": "2026-11-17T21:03:20.434061941+00:00",
+          "generation_ms": 89592.193,
+          "execution_ms": 753.686,
           "function_under_testing": "find_nth",
-          "test_case_number": 1,
+          "scenario_id": "u-OLNG-m142-a1",
+          "scenario": {
+            "id": "u-OLNG-m142-a1",
+            "steps": [
+              {
+                "call": "new_list",
+                "args": {},
+                "bind": "lst"
+              },
+              {
+                "call": "new_ele",
+                "args": {
+                  "new_num": 1
+                },
+                "bind": "e1"
+              },
+              {
+                "call": "new_ele",
+                "args": {
+                  "new_num": 2
+                },
+                "bind": "e2"
+              },
+              {
+                "call": "append_ele",
+                "args": {
+                  "a_list": "@lst",
+                  "a_ele": "@e1"
+                },
+                "bind": "l1"
+              },
+              {
+                "call": "append_ele",
+                "args": {
+                  "a_list": "@l1",
+                  "a_ele": "@e2"
+                },
+                "bind": "l2"
+              },
+              {
+                "call": "find_nth",
+                "args": {
+                  "f_list": "@l2",
+                  "n": 3
+                },
+                "bind": "res"
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
           "proteum_tcase_index": 1,
-          "csv_values": {
-            "f_list": "NULL",
-            "n": "1",
-            "expected_output": "NULL"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `(f_ele && (! (i < n))) ;` (operator `u-OLNG`). Chose function `find_nth` from build-view. Iteration 1: synthesized NEW inputs {'f_list': 'NULL', 'n': '1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "rationality": "The u-OLNG mutant inserts a logical NOT into find_nth's loop condition, changing (f_ele && (i < n)) into (f_ele && (!(i < n))). I build a well-formed two-element list with new_list, two new_ele calls, and two append_ele calls (chaining each returned list handle so this works whether append_ele is in-place or returns a new list). Then I call find_nth with n=3 on that list. In the original, the condition (f_ele && (i < n)) is fully evaluated and true at i=1 and i=2 (get reached), the loop walks past both elements to NULL, and find_nth returns NULL, so the return channel reports 'null'. In the mutant, at i=1 the negated condition (f_ele && (!(1 < 3))) is fully evaluated (f_ele is non-NULL, so the inserted !(i < n) is actually evaluated, reaching the get) but is false, so the loop body never runs and the first element is returned non-NULL, so the return channel reports the bound handle 'res'. The two versions therefore differ on the return channel ('null' vs 'res'), killing the mutant; stdout and stderr are also observed in case the divergence manifests there instead.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -40,395 +96,66 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": [
+              143,
+              144
+            ]
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3059,
+            "output": 17930,
+            "total": 20989,
+            "cached": 0,
+            "reasoning": 17481,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00045885,
+            "output": 0.008965,
+            "total": 0.00942385,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 586.877
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-21T14:53:35.181116945+01:00",
-          "end_time": "2026-10-21T14:53:35.744461836+01:00",
-          "function_under_testing": "find_nth",
-          "test_case_number": 2,
-          "proteum_tcase_index": 2,
-          "csv_values": {
-            "f_list": "NULL",
-            "n": "2",
-            "expected_output": "NULL"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `(f_ele && (! (i < n))) ;` (operator `u-OLNG`). Chose function `find_nth` from build-view. Iteration 2: synthesized NEW inputs {'f_list': 'NULL', 'n': '2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 563.345
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-21T14:53:36.011505202+01:00",
-          "end_time": "2026-10-21T14:53:36.593194273+01:00",
-          "function_under_testing": "find_nth",
-          "test_case_number": 3,
-          "proteum_tcase_index": 3,
-          "csv_values": {
-            "f_list": "NULL",
-            "n": "3",
-            "expected_output": "NULL"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `(f_ele && (! (i < n))) ;` (operator `u-OLNG`). Chose function `find_nth` from build-view. Iteration 3: synthesized NEW inputs {'f_list': 'NULL', 'n': '3'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 581.689
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-21T14:53:36.855652112+01:00",
-          "end_time": "2026-10-21T14:53:37.464124630+01:00",
-          "function_under_testing": "find_nth",
-          "test_case_number": 4,
-          "proteum_tcase_index": 4,
-          "csv_values": {
-            "f_list": "NULL",
-            "n": "0",
-            "expected_output": "NULL"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `(f_ele && (! (i < n))) ;` (operator `u-OLNG`). Chose function `find_nth` from build-view. Iteration 4: synthesized NEW inputs {'f_list': 'NULL', 'n': '0'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 608.472
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-21T14:53:37.733759140+01:00",
-          "end_time": "2026-10-21T14:53:38.305561178+01:00",
-          "function_under_testing": "find_nth",
-          "test_case_number": 5,
-          "proteum_tcase_index": 5,
-          "csv_values": {
-            "f_list": "NULL",
-            "n": "5",
-            "expected_output": "NULL"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `(f_ele && (! (i < n))) ;` (operator `u-OLNG`). Chose function `find_nth` from build-view. Iteration 5: synthesized NEW inputs {'f_list': 'NULL', 'n': '5'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 571.802
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 90345.879
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 3059.0,
+        "output": 17930.0,
+        "total": 20989.0,
+        "cached": 0.0,
+        "reasoning": 17481.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00045885,
+        "output": 0.008965,
+        "total": 0.00942385,
+        "source": "reported"
       }
     },
     {
       "mutant_number": 143,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
+      "status": "KILLED",
+      "killed_by_mutant_target": 142,
       "function_under_testing": "find_nth",
-      "test_case_number": 10,
-      "rationality_summary": "Get on: `((! f_ele) && (i < n)) ;`. Operator `u-OLNG` in function `find_nth`. Semantic hypothesis: relational/logical change may agree on the CSV-expressible input subset. Build-view fragment (truncated): 'Ele *find_nth(List *f_list, int n)\\n{\\n Ele *f_ele;\\n int i;\\n if (!f_list)\\n  return ((void *)0);\\n f_ele = f_list->first;\\n for (i = 1; @\\nf_ele && (i < n);@\\n i++)\\n  f_ele = f_ele->next;\\n return f_ele;\\n}'. After 5 mutation-directed probes (SSDL-aware when applicable) with oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: stronger multi-call scenarios or encodings outside this CSV schema might still kill it; mark as possible equivalent only under the current interface and generation budget.",
-      "initial_time": "2026-10-21T14:53:38.839025510+01:00",
-      "end_time": "2026-10-21T14:53:43.281406999+01:00",
-      "duration_ms": 4442.381,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-21T14:53:38.956885758+01:00",
-          "end_time": "2026-10-21T14:53:39.541652281+01:00",
-          "function_under_testing": "find_nth",
-          "test_case_number": 6,
-          "proteum_tcase_index": 6,
-          "csv_values": {
-            "f_list": "NULL",
-            "n": "1",
-            "expected_output": "NULL"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `((! f_ele) && (i < n)) ;` (operator `u-OLNG`). Chose function `find_nth` from build-view. Iteration 1: synthesized NEW inputs {'f_list': 'NULL', 'n': '1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 584.767
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-21T14:53:39.817335220+01:00",
-          "end_time": "2026-10-21T14:53:40.389895778+01:00",
-          "function_under_testing": "find_nth",
-          "test_case_number": 7,
-          "proteum_tcase_index": 7,
-          "csv_values": {
-            "f_list": "NULL",
-            "n": "2",
-            "expected_output": "NULL"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `((! f_ele) && (i < n)) ;` (operator `u-OLNG`). Chose function `find_nth` from build-view. Iteration 2: synthesized NEW inputs {'f_list': 'NULL', 'n': '2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 572.56
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-21T14:53:40.675728139+01:00",
-          "end_time": "2026-10-21T14:53:41.242324889+01:00",
-          "function_under_testing": "find_nth",
-          "test_case_number": 8,
-          "proteum_tcase_index": 8,
-          "csv_values": {
-            "f_list": "NULL",
-            "n": "3",
-            "expected_output": "NULL"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `((! f_ele) && (i < n)) ;` (operator `u-OLNG`). Chose function `find_nth` from build-view. Iteration 3: synthesized NEW inputs {'f_list': 'NULL', 'n': '3'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 566.596
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-21T14:53:41.522990724+01:00",
-          "end_time": "2026-10-21T14:53:42.094640057+01:00",
-          "function_under_testing": "find_nth",
-          "test_case_number": 9,
-          "proteum_tcase_index": 9,
-          "csv_values": {
-            "f_list": "NULL",
-            "n": "0",
-            "expected_output": "NULL"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `((! f_ele) && (i < n)) ;` (operator `u-OLNG`). Chose function `find_nth` from build-view. Iteration 4: synthesized NEW inputs {'f_list': 'NULL', 'n': '0'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 571.65
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-21T14:53:42.367201699+01:00",
-          "end_time": "2026-10-21T14:53:42.950182771+01:00",
-          "function_under_testing": "find_nth",
-          "test_case_number": 10,
-          "proteum_tcase_index": 10,
-          "csv_values": {
-            "f_list": "NULL",
-            "n": "5",
-            "expected_output": "NULL"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `((! f_ele) && (i < n)) ;` (operator `u-OLNG`). Chose function `find_nth` from build-view. Iteration 5: synthesized NEW inputs {'f_list': 'NULL', 'n': '5'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 582.981
-        }
-      ],
+      "scenario_id": "u-OLNG-m142-a1",
+      "rationality_summary": "Killed by scenario u-OLNG-m142-a1 generated for mutant 142.",
+      "initial_time": "2026-11-17T21:03:20.829955047+00:00",
+      "end_time": "2026-11-17T21:03:20.920567757+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -440,210 +167,24 @@
     },
     {
       "mutant_number": 144,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
+      "status": "KILLED",
+      "killed_by_mutant_target": 142,
       "function_under_testing": "find_nth",
-      "test_case_number": 15,
-      "rationality_summary": "Get on: `(! (f_ele && (i < n))) ;`. Operator `u-OLNG` in function `find_nth`. Semantic hypothesis: relational/logical change may agree on the CSV-expressible input subset. Build-view fragment (truncated): 'Ele *find_nth(List *f_list, int n)\\n{\\n Ele *f_ele;\\n int i;\\n if (!f_list)\\n  return ((void *)0);\\n f_ele = f_list->first;\\n for (i = 1; @\\nf_ele && (i < n);@\\n i++)\\n  f_ele = f_ele->next;\\n return f_ele;\\n}'. After 5 mutation-directed probes (SSDL-aware when applicable) with oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: stronger multi-call scenarios or encodings outside this CSV schema might still kill it; mark as possible equivalent only under the current interface and generation budget.",
-      "initial_time": "2026-10-21T14:53:43.474319818+01:00",
-      "end_time": "2026-10-21T14:53:48.015703788+01:00",
-      "duration_ms": 4541.384,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-21T14:53:43.595663902+01:00",
-          "end_time": "2026-10-21T14:53:44.190509363+01:00",
-          "function_under_testing": "find_nth",
-          "test_case_number": 11,
-          "proteum_tcase_index": 11,
-          "csv_values": {
-            "f_list": "NULL",
-            "n": "1",
-            "expected_output": "NULL"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `(! (f_ele && (i < n))) ;` (operator `u-OLNG`). Chose function `find_nth` from build-view. Iteration 1: synthesized NEW inputs {'f_list': 'NULL', 'n': '1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 594.846
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-21T14:53:44.453400699+01:00",
-          "end_time": "2026-10-21T14:53:45.046736425+01:00",
-          "function_under_testing": "find_nth",
-          "test_case_number": 12,
-          "proteum_tcase_index": 12,
-          "csv_values": {
-            "f_list": "NULL",
-            "n": "2",
-            "expected_output": "NULL"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `(! (f_ele && (i < n))) ;` (operator `u-OLNG`). Chose function `find_nth` from build-view. Iteration 2: synthesized NEW inputs {'f_list': 'NULL', 'n': '2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 593.336
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-21T14:53:45.313376045+01:00",
-          "end_time": "2026-10-21T14:53:45.904983508+01:00",
-          "function_under_testing": "find_nth",
-          "test_case_number": 13,
-          "proteum_tcase_index": 13,
-          "csv_values": {
-            "f_list": "NULL",
-            "n": "3",
-            "expected_output": "NULL"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `(! (f_ele && (i < n))) ;` (operator `u-OLNG`). Chose function `find_nth` from build-view. Iteration 3: synthesized NEW inputs {'f_list': 'NULL', 'n': '3'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 591.607
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-21T14:53:46.187160365+01:00",
-          "end_time": "2026-10-21T14:53:46.786751641+01:00",
-          "function_under_testing": "find_nth",
-          "test_case_number": 14,
-          "proteum_tcase_index": 14,
-          "csv_values": {
-            "f_list": "NULL",
-            "n": "0",
-            "expected_output": "NULL"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `(! (f_ele && (i < n))) ;` (operator `u-OLNG`). Chose function `find_nth` from build-view. Iteration 4: synthesized NEW inputs {'f_list': 'NULL', 'n': '0'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 599.591
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-21T14:53:47.068586106+01:00",
-          "end_time": "2026-10-21T14:53:47.673040738+01:00",
-          "function_under_testing": "find_nth",
-          "test_case_number": 15,
-          "proteum_tcase_index": 15,
-          "csv_values": {
-            "f_list": "NULL",
-            "n": "5",
-            "expected_output": "NULL"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `(! (f_ele && (i < n))) ;` (operator `u-OLNG`). Chose function `find_nth` from build-view. Iteration 5: synthesized NEW inputs {'f_list': 'NULL', 'n': '5'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 604.4540000000001
-        }
-      ],
+      "scenario_id": "u-OLNG-m142-a1",
+      "rationality_summary": "Killed by scenario u-OLNG-m142-a1 generated for mutant 142.",
+      "initial_time": "2026-11-17T21:03:21.010352511+00:00",
+      "end_time": "2026-11-17T21:03:21.101745933+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -655,244 +196,72 @@
     },
     {
       "mutant_number": 225,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "del_ele",
-      "test_case_number": 5,
-      "rationality_summary": "Get on: `( ((! d_list) || (! (! d_ele))) )`. Operator `u-OLNG` in function `del_ele`. Semantic hypothesis: negation/guard rewrite may agree if both branches look identical here. Build-view fragment (truncated): 'List *del_ele(List *d_list, Ele *d_ele)\\n{\\n if @\\n(!d_list || !d_ele)@\\n\\n  return (((void *)0));\\n if (d_ele->next)\\n  d_ele->next->prev = d_ele->prev;\\n else\\n  d_list->last = d_ele->prev;\\n if (d_ele->prev)\\n  d_ele->prev->next = d_ele->next;\\n else\\n  d_list->first = d_ele->next;\\n d_list->mem_count--;\\n return (d_list);\\n}'. After 5 mutation-directed probes (SSDL-aware when applicable) with oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: stronger multi-call scenarios or encodings outside this CSV schema might still kill it; mark as possible equivalent only under the current interface and generation budget.",
-      "initial_time": "2026-10-21T14:53:48.207409898+01:00",
-      "end_time": "2026-10-21T14:54:09.705557798+01:00",
-      "duration_ms": 21498.148,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-21T14:53:48.323147181+01:00",
-          "end_time": "2026-10-21T14:53:52.555293696+01:00",
-          "function_under_testing": "del_ele",
-          "test_case_number": 1,
-          "proteum_tcase_index": 16,
-          "csv_values": {
-            "d_list": "NULL",
-            "d_ele": "-1",
-            "expected_output": "NULL"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((! d_list) || (! (! d_ele))) )` (operator `u-OLNG`). Chose function `del_ele` from build-view. Iteration 1: synthesized NEW inputs {'d_list': 'NULL', 'd_ele': '-1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4232.146000000001
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-21T14:53:52.826781296+01:00",
-          "end_time": "2026-10-21T14:53:56.624271961+01:00",
-          "function_under_testing": "del_ele",
-          "test_case_number": 2,
-          "proteum_tcase_index": 17,
-          "csv_values": {
-            "d_list": "NULL",
-            "d_ele": "0",
-            "expected_output": "NULL"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((! d_list) || (! (! d_ele))) )` (operator `u-OLNG`). Chose function `del_ele` from build-view. Iteration 2: synthesized NEW inputs {'d_list': 'NULL', 'd_ele': '0'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3797.49
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-21T14:53:56.887782050+01:00",
-          "end_time": "2026-10-21T14:54:01.044762257+01:00",
-          "function_under_testing": "del_ele",
-          "test_case_number": 3,
-          "proteum_tcase_index": 18,
-          "csv_values": {
-            "d_list": "NULL",
-            "d_ele": "1",
-            "expected_output": "NULL"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((! d_list) || (! (! d_ele))) )` (operator `u-OLNG`). Chose function `del_ele` from build-view. Iteration 3: synthesized NEW inputs {'d_list': 'NULL', 'd_ele': '1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4156.98
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-21T14:54:01.304753671+01:00",
-          "end_time": "2026-10-21T14:54:05.052440155+01:00",
-          "function_under_testing": "del_ele",
-          "test_case_number": 4,
-          "proteum_tcase_index": 19,
-          "csv_values": {
-            "d_list": "NULL",
-            "d_ele": "2",
-            "expected_output": "NULL"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((! d_list) || (! (! d_ele))) )` (operator `u-OLNG`). Chose function `del_ele` from build-view. Iteration 4: synthesized NEW inputs {'d_list': 'NULL', 'd_ele': '2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3747.687
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-21T14:54:05.322294391+01:00",
-          "end_time": "2026-10-21T14:54:09.358268433+01:00",
-          "function_under_testing": "del_ele",
-          "test_case_number": 5,
-          "proteum_tcase_index": 20,
-          "csv_values": {
-            "d_list": "NULL",
-            "d_ele": "3",
-            "expected_output": "NULL"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((! d_list) || (! (! d_ele))) )` (operator `u-OLNG`). Chose function `del_ele` from build-view. Iteration 5: synthesized NEW inputs {'d_list': 'NULL', 'd_ele': '3'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4035.9740000000006
-        }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 226,
       "status": "KILLED",
       "killed_by_mutant_target": null,
       "function_under_testing": "del_ele",
-      "test_case_number": 6,
-      "rationality_summary": "Mutation-oriented input generation for Get on: `( ((! (! d_list)) || (! d_ele)) )` (operator `u-OLNG`). Chose function `del_ele` from build-view. Iteration 1: synthesized NEW inputs {'d_list': 'NULL', 'd_ele': '-1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-      "initial_time": "2026-10-21T14:54:09.907532993+01:00",
-      "end_time": "2026-10-21T14:54:14.518616659+01:00",
-      "duration_ms": 4611.084,
+      "scenario_id": "u-OLNG-m225-a1",
+      "rationality_summary": "The mutant's guard (!d_list || !(!d_ele)) simplifies to (!d_list || d_ele), which is TRUE for every valid (non-NULL) element, so the mutant returns NULL on any legitimate deletion. The original guard (!d_list || !d_ele) is FALSE for valid inputs, so it unlinks the element and returns the list. I build a real list (new_list), create an element (new_ele), append it (append_ele), then call del_ele with valid pointers: the original returns the list handle while the mutant returns null on the return channel. A follow-up find_nth(l,1) confirms the state difference: the original emptied the list (first = NULL, so it returns null), while the mutant's early return left the element in place (it returns the element handle), giving a second distinguishing observation on the same channel.",
+      "initial_time": "2026-11-17T21:03:21.294192375+00:00",
+      "end_time": "2026-11-17T21:03:47.362635374+00:00",
+      "generation_ms": 24723.739,
+      "execution_ms": 711.08,
+      "duration_ms": 25434.819,
       "number_of_iterations": 1,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-21T14:54:10.021135979+01:00",
-          "end_time": "2026-10-21T14:54:14.248695519+01:00",
+          "start_time": "2026-11-17T21:03:46.140225410+00:00",
+          "end_time": "2026-11-17T21:03:47.068000816+00:00",
+          "generation_ms": 24723.739,
+          "execution_ms": 711.08,
           "function_under_testing": "del_ele",
-          "test_case_number": 6,
-          "proteum_tcase_index": 21,
-          "csv_values": {
-            "d_list": "NULL",
-            "d_ele": "-1",
-            "expected_output": "NULL"
+          "scenario_id": "u-OLNG-m225-a1",
+          "scenario": {
+            "id": "u-OLNG-m225-a1",
+            "steps": [
+              {
+                "call": "new_list",
+                "args": {},
+                "bind": "l"
+              },
+              {
+                "call": "new_ele",
+                "args": {
+                  "new_num": 7
+                },
+                "bind": "e"
+              },
+              {
+                "call": "append_ele",
+                "args": {
+                  "a_list": "@l",
+                  "a_ele": "@e"
+                },
+                "bind": "l2"
+              },
+              {
+                "call": "del_ele",
+                "args": {
+                  "d_list": "@l2",
+                  "d_ele": "@e"
+                },
+                "bind": "r"
+              },
+              {
+                "call": "find_nth",
+                "args": {
+                  "f_list": "@l2",
+                  "n": 1
+                },
+                "bind": "e2"
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((! (! d_list)) || (! d_ele)) )` (operator `u-OLNG`). Chose function `del_ele` from build-view. Iteration 1: synthesized NEW inputs {'d_list': 'NULL', 'd_ele': '-1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": 2,
+          "rationality": "The mutant's guard (!d_list || !(!d_ele)) simplifies to (!d_list || d_ele), which is TRUE for every valid (non-NULL) element, so the mutant returns NULL on any legitimate deletion. The original guard (!d_list || !d_ele) is FALSE for valid inputs, so it unlinks the element and returns the list. I build a real list (new_list), create an element (new_ele), append it (append_ele), then call del_ele with valid pointers: the original returns the list handle while the mutant returns null on the return channel. A follow-up find_nth(l,1) confirms the state difference: the original emptied the list (first = NULL, so it returns null), while the mutant's early return left the element in place (it returns the element handle), giving a second distinguishing observation on the same channel.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -902,26 +271,64 @@
           "outcome": {
             "target_life": "Dead",
             "target_killed": true,
-            "collateral_kills": []
+            "collateral_kills": [
+              226,
+              227
+            ]
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3101,
+            "output": 3504,
+            "total": 6605,
+            "cached": 0,
+            "reasoning": 3176,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000334908,
+            "output": 0.0012264,
+            "total": 0.001561308,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4227.56
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 25434.819
         }
       ],
       "tokens_total": {
+        "input": 3101.0,
+        "output": 3504.0,
+        "total": 6605.0,
+        "cached": 0.0,
+        "reasoning": 3176.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.000334908,
+        "output": 0.0012264,
+        "total": 0.001561308,
+        "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 226,
+      "status": "KILLED",
+      "killed_by_mutant_target": 225,
+      "function_under_testing": "del_ele",
+      "scenario_id": "u-OLNG-m225-a1",
+      "rationality_summary": "Killed by scenario u-OLNG-m225-a1 generated for mutant 225.",
+      "initial_time": "2026-11-17T21:03:47.464847311+00:00",
+      "end_time": "2026-11-17T21:03:47.553652487+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -934,57 +341,23 @@
     {
       "mutant_number": 227,
       "status": "KILLED",
-      "killed_by_mutant_target": null,
+      "killed_by_mutant_target": 225,
       "function_under_testing": "del_ele",
-      "test_case_number": 7,
-      "rationality_summary": "Mutation-oriented input generation for Get on: `( (! ((! d_list) || (! d_ele))) )` (operator `u-OLNG`). Chose function `del_ele` from build-view. Iteration 1: synthesized NEW inputs {'d_list': 'NULL', 'd_ele': '-1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-      "initial_time": "2026-10-21T14:54:14.751349568+01:00",
-      "end_time": "2026-10-21T14:54:19.913188183+01:00",
-      "duration_ms": 5161.839,
-      "number_of_iterations": 1,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-21T14:54:14.873429307+01:00",
-          "end_time": "2026-10-21T14:54:19.591665085+01:00",
-          "function_under_testing": "del_ele",
-          "test_case_number": 7,
-          "proteum_tcase_index": 22,
-          "csv_values": {
-            "d_list": "NULL",
-            "d_ele": "-1",
-            "expected_output": "NULL"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( (! ((! d_list) || (! d_ele))) )` (operator `u-OLNG`). Chose function `del_ele` from build-view. Iteration 1: synthesized NEW inputs {'d_list': 'NULL', 'd_ele': '-1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Dead",
-            "target_killed": true,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4718.236
-        }
-      ],
+      "scenario_id": "u-OLNG-m225-a1",
+      "rationality_summary": "Killed by scenario u-OLNG-m225-a1 generated for mutant 225.",
+      "initial_time": "2026-11-17T21:03:47.640932605+00:00",
+      "end_time": "2026-11-17T21:03:47.750061098+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -999,62 +372,103 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "dispatch",
-      "test_case_number": 5,
-      "rationality_summary": "Get on: `((status != (- 1)) && (! status)) ;`. Operator `u-OLNG` in function `dispatch`. Semantic hypothesis: relational/logical change may agree on the CSV-expressible input subset. Build-view fragment (truncated): 'void dispatch(void)\\n{\\n int command;\\n int prio;\\n float ratio;\\n int status;\\n for (status = fscanf(mystdin, \"%d\", &command);\\n      @\\n((status != (-1)) && status);@\\n\\n      status = fscanf(mystdin, \"%d\", &command)) {\\n  switch (command) {\\n  case 6:\\n   finish_process();\\n   break;\\n  case 3:\\n   block_process();\\n   break;\\n  case 5:\\n   quantum_expire();\\n   break;\\n  case 4:\\n   fscanf(mystdin, \"%f\", &ratio);\\n '. After 5 mutation-directed probes (SSDL-aware when applicable) with oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: stronger multi-call scenarios or encodings outside this CSV schema might still kill it; mark as possible equivalent only under the current interface and generation budget.",
-      "initial_time": "2026-10-21T14:54:20.167728214+01:00",
-      "end_time": "2026-10-21T14:54:26.973426035+01:00",
-      "duration_ms": 6805.697999999999,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OLNG-m1717-a2",
+      "rationality_summary": "The `Get on:` change replaces the loop condition with `((status != -1) && (!status))`, which continues only when `fscanf` returns 0—not when it successfully reads a command. With ordinary valid input, the mutant would therefore stop dispatching immediately, so it could change subsequent state and observable output. The attempted scenarios supplied `file` values `\"1 5\"` and `\"1 1\"`, but the original runner failed on both, so they provide no valid comparison of return value, stdout, or stderr. The mutant remains only a possible equivalent if the scenario runner cannot exercise this input path or expose its effects; whether that is true is unresolved.",
+      "initial_time": "2026-11-17T21:03:48.010455504+00:00",
+      "end_time": "2026-11-17T21:04:31.702774798+00:00",
+      "generation_ms": 34253.868,
+      "execution_ms": 0.0,
+      "duration_ms": 34253.868,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-21T14:54:20.330801856+01:00",
-          "end_time": "2026-10-21T14:54:24.643111765+01:00",
+          "start_time": "2026-11-17T21:04:01.594924873+00:00",
+          "end_time": "2026-11-17T21:04:02.368702985+00:00",
+          "generation_ms": 13452.213,
+          "execution_ms": 0.0,
           "function_under_testing": "dispatch",
-          "test_case_number": 1,
-          "proteum_tcase_index": 23,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
+          "scenario_id": "u-OLNG-m1717-a1",
+          "scenario": {
+            "id": "u-OLNG-m1717-a1",
+            "steps": [
+              {
+                "call": "initialize",
+                "args": {}
+              },
+              {
+                "call": "dispatch",
+                "args": {
+                  "file": "1 5"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `((status != (- 1)) && (! status)) ;` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 1: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "The input '1 5' makes the first fscanf succeed with status 1 (command 1 = add_process). The original loop condition requires status != -1 && status (nonzero), so the original enters the loop body, reads prio 5, detects an invalid priority, prints '** invalid priority' to stdout and returns. The mutant's condition uses !status, which is false when status is 1, so the mutant skips the loop body entirely and produces no output. The stdout channel therefore differs between original and mutant.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": null,
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3308,
+            "output": 2092,
+            "total": 5400,
+            "cached": 0,
+            "reasoning": 1932,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00021502,
+            "output": 0.00050208,
+            "total": 0.0007171,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4312.31
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 13452.213
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-21T14:54:24.920177343+01:00",
-          "end_time": "2026-10-21T14:54:25.357566130+01:00",
+          "start_time": "2026-11-17T21:04:23.439998919+00:00",
+          "end_time": "2026-11-17T21:04:24.192657716+00:00",
+          "generation_ms": 20801.655,
+          "execution_ms": 0.0,
           "function_under_testing": "dispatch",
-          "test_case_number": 2,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
+          "scenario_id": "u-OLNG-m1717-a2",
+          "scenario": {
+            "id": "u-OLNG-m1717-a2",
+            "steps": [
+              {
+                "call": "initialize",
+                "args": {}
+              },
+              {
+                "call": "dispatch",
+                "args": {
+                  "file": "1 1"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `((status != (- 1)) && (! status)) ;` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 2: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "A successful command scan should let the original dispatch loop process command 1 and add a priority-1 process; the mutant condition rejects the successful scan, so it skips the command.",
           "validation": {
             "original_runner_exit_code": -11,
             "original_runner_ok": false,
@@ -1067,265 +481,367 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3409,
+            "output": 1858,
+            "total": 5267,
+            "cached": 0,
+            "reasoning": 1777,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00042605,
+            "output": 0.000929,
+            "total": 0.00135505,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 437.38899999999995
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-21T14:54:25.638995766+01:00",
-          "end_time": "2026-10-21T14:54:26.067242656+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 3,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `((status != (- 1)) && (! status)) ;` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 3: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": -11,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 428.247
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-21T14:54:26.346219278+01:00",
-          "end_time": "2026-10-21T14:54:26.349846448+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 4,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `((status != (- 1)) && (! status)) ;` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 4: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3.6270000000000002
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-21T14:54:26.621454711+01:00",
-          "end_time": "2026-10-21T14:54:26.625436766+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 5,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `((status != (- 1)) && (! status)) ;` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 5: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3.982
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 20801.655
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9141.0,
+        "output": 4376.0,
+        "total": 13517.0,
+        "cached": 0.0,
+        "reasoning": 3992.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.000943995,
+        "output": 0.00164408,
+        "total": 0.002588075,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2424,
+          "output": 426,
+          "total": 2850,
+          "cached": 0,
+          "reasoning": 283,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000302925,
+          "output": 0.000213,
+          "total": 0.000515925,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 1718,
-      "status": "KILLED",
+      "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "dispatch",
-      "test_case_number": 6,
-      "rationality_summary": "Mutation-oriented input generation for Get on: `((! (status != (- 1))) && status) ;` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 1: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-      "initial_time": "2026-10-21T14:54:27.167475039+01:00",
-      "end_time": "2026-10-21T14:54:31.595847361+01:00",
-      "duration_ms": 4428.372,
-      "number_of_iterations": 1,
+      "scenario_id": "u-OLNG-m1718-a2",
+      "rationality_summary": "The mutant changes `dispatch`’s loop condition to `status == -1 && status`, so it continues only when `fscanf` returns EOF; with a successfully read command, it skips the loop body entirely. Its return value and output may still match the original when the input contains only commands with no observable effect, though commands that change process state or print output could distinguish it. Two scenarios were tried: one called `initialize` before `dispatch`, and one called `dispatch` directly; neither had a usable original-runner result, so neither establishes equivalence. Residual doubt is substantial: on EOF, the mutant may enter the loop with `command` uninitialized and then repeat, potentially causing undefined behavior or a hang.",
+      "initial_time": "2026-11-17T21:04:31.894768554+00:00",
+      "end_time": "2026-11-17T21:05:21.861042795+00:00",
+      "generation_ms": 37680.518,
+      "execution_ms": 0.0,
+      "duration_ms": 37680.518,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-21T14:54:27.288190981+01:00",
-          "end_time": "2026-10-21T14:54:31.328204056+01:00",
+          "start_time": "2026-11-17T21:04:48.776521539+00:00",
+          "end_time": "2026-11-17T21:04:49.548124790+00:00",
+          "generation_ms": 16746.473,
+          "execution_ms": 0.0,
           "function_under_testing": "dispatch",
-          "test_case_number": 6,
-          "proteum_tcase_index": 24,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
+          "scenario_id": "u-OLNG-m1718-a1",
+          "scenario": {
+            "id": "u-OLNG-m1718-a1",
+            "steps": [
+              {
+                "call": "initialize",
+                "args": {},
+                "bind": "init0"
+              },
+              {
+                "call": "dispatch",
+                "args": {}
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `((! (status != (- 1))) && status) ;` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 1: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "The mutant rewires the fscanf loop guard from 'status != -1 && status' (keep going while reads succeed) to '! (status != -1) && status' (keep going only when fscanf fails/EOF). With an exhausted stdin, fscanf returns -1: the original guard is false, so dispatch exits the loop and returns normally on the return channel; the mutant's guard is true, so it enters the loop body and repeatedly calls fscanf, which keeps returning -1 forever, hanging the mutant (or diverging on stdout if a stale command dispatches). initialize() is called first to set up the scheduler state so the original run is well defined.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Dead",
-            "target_killed": true,
+            "target_life": null,
+            "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3309,
+            "output": 2496,
+            "total": 5805,
+            "cached": 0,
+            "reasoning": 2309,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000138978,
+            "output": 0.000459264,
+            "total": 0.000598242,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4040.014
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 16746.473
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-17T21:05:10.771035711+00:00",
+          "end_time": "2026-11-17T21:05:11.585146112+00:00",
+          "generation_ms": 20934.045,
+          "execution_ms": 0.0,
+          "function_under_testing": "dispatch",
+          "scenario_id": "u-OLNG-m1718-a2",
+          "scenario": {
+            "id": "u-OLNG-m1718-a2",
+            "steps": [
+              {
+                "call": "dispatch",
+                "args": {}
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "With no input available, fscanf returns EOF immediately. The mutant’s loop condition is true for EOF, so dispatch keeps looping, while the original exits the loop.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3410,
+            "output": 1800,
+            "total": 5210,
+            "cached": 0,
+            "reasoning": 1735,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000426175,
+            "output": 0.0009,
+            "total": 0.001326175,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 20934.045
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9127.0,
+        "output": 4940.0,
+        "total": 14067.0,
+        "cached": 0.0,
+        "reasoning": 4534.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0008660779999999999,
+        "output": 0.001681264,
+        "total": 0.002547342,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2408,
+          "output": 644,
+          "total": 3052,
+          "cached": 0,
+          "reasoning": 490,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000300925,
+          "output": 0.000322,
+          "total": 0.000622925,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 1719,
-      "status": "KILLED",
+      "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "dispatch",
-      "test_case_number": 7,
-      "rationality_summary": "Mutation-oriented input generation for Get on: `(! ((status != (- 1)) && status)) ;` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 1: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-      "initial_time": "2026-10-21T14:54:31.788282606+01:00",
-      "end_time": "2026-10-21T14:54:36.931930120+01:00",
-      "duration_ms": 5143.648,
-      "number_of_iterations": 1,
+      "scenario_id": "u-OLNG-m1719-a2",
+      "rationality_summary": "The `Get on` change negates the `for`-loop condition: instead of processing while `fscanf` succeeds, `dispatch` enters the loop when the scan fails or reaches EOF. With ordinary valid input, the mutant therefore skips the command body, which could look equivalent if a scenario observes only return value and output streams and does not expose scheduler state. I tried dispatching after initialization with `1 5\\n` and `1 0\\n`, but the original runner rejected both scenarios, so they provide no valid comparison. The mutant may also behave quite differently on failed scans or EOF, including repeatedly entering the loop, so equivalence remains doubtful.",
+      "initial_time": "2026-11-17T21:05:22.054966704+00:00",
+      "end_time": "2026-11-17T21:07:28.246342332+00:00",
+      "generation_ms": 117189.341,
+      "execution_ms": 0.0,
+      "duration_ms": 117189.341,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-21T14:54:31.910029218+01:00",
-          "end_time": "2026-10-21T14:54:36.668921468+01:00",
+          "start_time": "2026-11-17T21:07:14.286557359+00:00",
+          "end_time": "2026-11-17T21:07:15.054936044+00:00",
+          "generation_ms": 112098.418,
+          "execution_ms": 0.0,
           "function_under_testing": "dispatch",
-          "test_case_number": 7,
-          "proteum_tcase_index": 25,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
+          "scenario_id": "u-OLNG-m1719-a1",
+          "scenario": {
+            "id": "u-OLNG-m1719-a1",
+            "steps": [
+              {
+                "call": "initialize",
+                "args": {}
+              },
+              {
+                "call": "dispatch",
+                "args": {
+                  "file": "1 5\n"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `(! ((status != (- 1)) && status)) ;` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 1: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "The mutant negates the loop condition in dispatch: it loops while fscanf FAILS (!((status != -1) && status)) instead of while it succeeds. initialize() first sets up the queues, then dispatch() is given file contents '1 5' so that mystdin delivers a successful first fscanf (status = 1, command = 1). At the mutated condition the two versions diverge: the original's condition ((status != -1) && status) is true, so it enters the loop, executes case 1, reads prio = 5, and since 5 > 3 it prints '** invalid priority' to stdout and returns. The mutant's negated condition is false at the same point, so it skips the loop body entirely and returns without printing anything. The stdout channel therefore differs ('** invalid priority' plus newline versus empty output), reaching the get_on condition and killing the mutant.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Dead",
-            "target_killed": true,
+            "target_life": null,
+            "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3308,
+            "output": 21635,
+            "total": 24943,
+            "cached": 0,
+            "reasoning": 21376,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0004962,
+            "output": 0.0108175,
+            "total": 0.0113137,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4758.892000000001
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 112098.418
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-17T21:07:20.415754230+00:00",
+          "end_time": "2026-11-17T21:07:21.226103174+00:00",
+          "generation_ms": 5090.923,
+          "execution_ms": 0.0,
+          "function_under_testing": "dispatch",
+          "scenario_id": "u-OLNG-m1719-a2",
+          "scenario": {
+            "id": "u-OLNG-m1719-a2",
+            "steps": [
+              {
+                "call": "initialize",
+                "args": {}
+              },
+              {
+                "call": "dispatch",
+                "args": {
+                  "file": "1 0\n"
+                }
+              }
+            ],
+            "observe": [
+              "stdout"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The first fscanf succeeds. The original loop processes command 1 with invalid priority 0 and prints an error; the mutant's negated loop condition skips the command.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3410,
+            "output": 367,
+            "total": 3777,
+            "cached": 0,
+            "reasoning": 292,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000426175,
+            "output": 0.0001835,
+            "total": 0.000609675,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 5090.923
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9138.0,
+        "output": 22506.0,
+        "total": 31644.0,
+        "cached": 0.0,
+        "reasoning": 22032.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0012248,
+        "output": 0.011253,
+        "total": 0.012477799999999999,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2420,
+          "output": 504,
+          "total": 2924,
+          "cached": 0,
+          "reasoning": 364,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000302425,
+          "output": 0.000252,
+          "total": 0.000554425,
+          "source": "provider"
+        }
       }
     },
     {
@@ -1333,209 +849,165 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "dispatch",
-      "test_case_number": 12,
-      "rationality_summary": "Get on: `( ((prio > 3) || (! (prio <= 0))) )`. Operator `u-OLNG` in function `dispatch`. Semantic hypothesis: relational/logical change may agree on the CSV-expressible input subset. Build-view fragment (truncated): 'void dispatch(void)\\n{\\n int command;\\n int prio;\\n float ratio;\\n int status;\\n for (status = fscanf(mystdin, \"%d\", &command);\\n      ((status != (-1)) && status);\\n      status = fscanf(mystdin, \"%d\", &command)) {\\n  switch (command) {\\n  case 6:\\n   finish_process();\\n   break;\\n  case 3:\\n   block_process();\\n   break;\\n  case 5:\\n   quantum_expire();\\n   break;\\n  case 4:\\n   fscanf(mystdin, \"%f\", &ratio);\\n   un'. After 5 mutation-directed probes (SSDL-aware when applicable) with oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: stronger multi-call scenarios or encodings outside this CSV schema might still kill it; mark as possible equivalent only under the current interface and generation budget.",
-      "initial_time": "2026-10-21T14:54:37.126758622+01:00",
-      "end_time": "2026-10-21T14:54:41.685436322+01:00",
-      "duration_ms": 4558.678,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OLNG-m1720-a2",
+      "rationality_summary": "The `Get on:` condition simplifies to `prio > 0`, replacing the original invalid-priority check `prio > 3 || prio <= 0`. This changes behavior for priorities 1–3 and for priorities at or below 0, so the mutant is not generally equivalent: for example, priority 2 should be accepted by the original but rejected by the mutant. The attempted scenarios supplied priority 2 through `dispatch`, but the original runner failed on both attempts, so they could not establish a difference in return value, stdout, or stderr. The mutant may therefore appear equivalent under this scenario runner because the relevant behavior was never successfully observed; that is a limitation of the evidence, not proof of equivalence.",
+      "initial_time": "2026-11-17T21:07:28.453444661+00:00",
+      "end_time": "2026-11-17T21:08:20.575464684+00:00",
+      "generation_ms": 42994.496,
+      "execution_ms": 0.0,
+      "duration_ms": 42994.496,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-21T14:54:37.247365219+01:00",
-          "end_time": "2026-10-21T14:54:37.837993740+01:00",
+          "start_time": "2026-11-17T21:07:54.698052301+00:00",
+          "end_time": "2026-11-17T21:07:55.455999355+00:00",
+          "generation_ms": 26106.111,
+          "execution_ms": 0.0,
           "function_under_testing": "dispatch",
-          "test_case_number": 8,
-          "proteum_tcase_index": 26,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
+          "scenario_id": "u-OLNG-m1720-a1",
+          "scenario": {
+            "id": "u-OLNG-m1720-a1",
+            "steps": [
+              {
+                "call": "initialize",
+                "args": {}
+              },
+              {
+                "call": "dispatch",
+                "args": {
+                  "file": "2\n2\n0.5\n"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) || (! (prio <= 0))) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 1: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "Feed dispatch the command stream '2 2 0.5': command 2 (upgrade priority) with prio=2 and ratio=0.5. The mutant's condition ((prio > 3) || (!(prio <= 0))) is evaluated and evaluates TRUE for prio=2 (2>3 is false, but !(2<=0) is true), so the mutant prints '** invalid priority' to stdout and returns immediately. The original condition (prio > 3 || prio <= 0) is FALSE for prio=2, so the original takes the else branch and calls upgrade_process_prio(2, 0.5), producing no such message. Thus the mutant reaches the Get-on state (condition true) and the two versions differ on the stdout channel: the mutant emits '** invalid priority' while the original does not. initialize() is called first so the original's upgrade_process_prio path runs cleanly on initialized queues.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": null,
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3316,
+            "output": 2361,
+            "total": 5677,
+            "cached": 0,
+            "reasoning": 2231,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0001323084,
+            "output": 0.0001851024,
+            "total": 0.0003174108,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 590.628
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 26106.111
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-21T14:54:38.124476028+01:00",
-          "end_time": "2026-10-21T14:54:38.703363607+01:00",
+          "start_time": "2026-11-17T21:08:12.616465309+00:00",
+          "end_time": "2026-11-17T21:08:13.381542002+00:00",
+          "generation_ms": 16888.385,
+          "execution_ms": 0.0,
           "function_under_testing": "dispatch",
-          "test_case_number": 9,
-          "proteum_tcase_index": 27,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
+          "scenario_id": "u-OLNG-m1720-a2",
+          "scenario": {
+            "id": "u-OLNG-m1720-a2",
+            "steps": [
+              {
+                "call": "initialize",
+                "args": {}
+              },
+              {
+                "call": "add_process",
+                "args": {
+                  "prio": 2
+                }
+              },
+              {
+                "call": "dispatch",
+                "args": {
+                  "file": "2\n2\n0.5\n"
+                }
+              }
+            ],
+            "observe": [
+              "stdout"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) || (! (prio <= 0))) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 2: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "Adding a process before dispatch gives the original upgrade_process_prio call a valid process to operate on. For priority 2, the mutant incorrectly reports an invalid priority and returns, while the original proceeds with the upgrade.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": null,
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3418,
+            "output": 1135,
+            "total": 4553,
+            "cached": 0,
+            "reasoning": 1034,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000427175,
+            "output": 0.0005675,
+            "total": 0.000994675,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 578.8870000000001
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-21T14:54:38.974187990+01:00",
-          "end_time": "2026-10-21T14:54:39.581568942+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 10,
-          "proteum_tcase_index": 28,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) || (! (prio <= 0))) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 3: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 607.381
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-21T14:54:39.852183431+01:00",
-          "end_time": "2026-10-21T14:54:40.437879404+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 11,
-          "proteum_tcase_index": 29,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) || (! (prio <= 0))) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 4: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 585.696
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-21T14:54:40.710413843+01:00",
-          "end_time": "2026-10-21T14:54:41.340314379+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 12,
-          "proteum_tcase_index": 30,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) || (! (prio <= 0))) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 5: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 629.9010000000001
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 16888.385
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9182.0,
+        "output": 4001.0,
+        "total": 13183.0,
+        "cached": 0.0,
+        "reasoning": 3618.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0008654084,
+        "output": 0.0010051024,
+        "total": 0.0018705108,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2448,
+          "output": 505,
+          "total": 2953,
+          "cached": 0,
+          "reasoning": 353,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000305925,
+          "output": 0.0002525,
+          "total": 0.000558425,
+          "source": "provider"
+        }
       }
     },
     {
@@ -1543,209 +1015,162 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "dispatch",
-      "test_case_number": 17,
-      "rationality_summary": "Get on: `( ((! (prio > 3)) || (prio <= 0)) )`. Operator `u-OLNG` in function `dispatch`. Semantic hypothesis: relational/logical change may agree on the CSV-expressible input subset. Build-view fragment (truncated): 'void dispatch(void)\\n{\\n int command;\\n int prio;\\n float ratio;\\n int status;\\n for (status = fscanf(mystdin, \"%d\", &command);\\n      ((status != (-1)) && status);\\n      status = fscanf(mystdin, \"%d\", &command)) {\\n  switch (command) {\\n  case 6:\\n   finish_process();\\n   break;\\n  case 3:\\n   block_process();\\n   break;\\n  case 5:\\n   quantum_expire();\\n   break;\\n  case 4:\\n   fscanf(mystdin, \"%f\", &ratio);\\n   un'. After 5 mutation-directed probes (SSDL-aware when applicable) with oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: stronger multi-call scenarios or encodings outside this CSV schema might still kill it; mark as possible equivalent only under the current interface and generation budget.",
-      "initial_time": "2026-10-21T14:54:41.880119052+01:00",
-      "end_time": "2026-10-21T14:54:46.419711529+01:00",
-      "duration_ms": 4539.592,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OLNG-m1721-a2",
+      "rationality_summary": "The mutant changes the priority check from rejecting `prio > 3 || prio <= 0` to rejecting `prio <= 3`, so valid priorities 1–3 are rejected while priorities above 3 are accepted. Those paths should normally differ in stdout (`** invalid priority`) and in whether `upgrade_process_prio` runs, but `dispatch` reads its commands from `mystdin`, which these scenarios do not configure. The tried scenarios called `dispatch` after `initialize`, and once after adding a process, but the original runner failed in both cases, so neither provides a valid comparison. The mutant may therefore appear equivalent because the runner did not reach a meaningful, controlled priority input. Residual doubt is substantial: with suitable input, the changed condition should be observable.",
+      "initial_time": "2026-11-17T21:08:20.781247343+00:00",
+      "end_time": "2026-11-17T21:21:13.703918847+00:00",
+      "generation_ms": 765216.206,
+      "execution_ms": 0.0,
+      "duration_ms": 765216.206,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-21T14:54:42.003102490+01:00",
-          "end_time": "2026-10-21T14:54:42.600640653+01:00",
+          "start_time": "2026-11-17T21:20:43.848694563+00:00",
+          "end_time": "2026-11-17T21:20:44.627433117+00:00",
+          "generation_ms": 742934.006,
+          "execution_ms": 0.0,
           "function_under_testing": "dispatch",
-          "test_case_number": 13,
-          "proteum_tcase_index": 31,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
+          "scenario_id": "u-OLNG-m1721-a1",
+          "scenario": {
+            "id": "u-OLNG-m1721-a1",
+            "steps": [
+              {
+                "call": "initialize",
+                "args": {}
+              },
+              {
+                "call": "dispatch",
+                "args": {}
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((! (prio > 3)) || (prio <= 0)) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 1: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "The mutant rewrites dispatch's case-2 validity guard from (prio > 3 || prio <= 0) to (!(prio > 3) || prio <= 0), i.e. prio <= 3, so the two builds disagree exactly when the upgrade command's priority lies in 1..3 (original: guard false, silently calls upgrade_process_prio; mutant: guard true, prints '** invalid priority' on stdout and returns from dispatch immediately, skipping every later command the original still executes) or when it is > 3 (original prints and returns; mutant performs the upgrade instead). initialize() is run first so the priority queues are allocated and any queue-initialisation section at the head of the scheduler input stream is consumed by initialize, leaving the scheduler commands for dispatch(), which executes the command stream the harness supplies via mystdin. When dispatch processes the upgrade command (2) the mutated condition is evaluated (Get on reached), and exactly one build emits '** invalid priority' and/or the mutant abandons the remaining commands, so the stdout channel differs between original and mutant and the mutant is killed.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": null,
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3316,
+            "output": 86646,
+            "total": 89962,
+            "cached": 0,
+            "reasoning": 86375,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000358128,
+            "output": 0.0303261,
+            "total": 0.030684228,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 597.538
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 742934.006
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-21T14:54:42.867348694+01:00",
-          "end_time": "2026-10-21T14:54:43.439666402+01:00",
+          "start_time": "2026-11-17T21:21:07.181560855+00:00",
+          "end_time": "2026-11-17T21:21:07.960694845+00:00",
+          "generation_ms": 22282.2,
+          "execution_ms": 0.0,
           "function_under_testing": "dispatch",
-          "test_case_number": 14,
-          "proteum_tcase_index": 32,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
+          "scenario_id": "u-OLNG-m1721-a2",
+          "scenario": {
+            "id": "u-OLNG-m1721-a2",
+            "steps": [
+              {
+                "call": "initialize",
+                "args": {}
+              },
+              {
+                "call": "add_process",
+                "args": {
+                  "prio": 2
+                }
+              },
+              {
+                "call": "dispatch",
+                "args": {}
+              }
+            ],
+            "observe": [
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((! (prio > 3)) || (prio <= 0)) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 2: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "Initialize the scheduler and add a valid-priority process before dispatching, so the valid-priority upgrade path can expose the mutant's incorrect rejection.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": null,
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3407,
+            "output": 1862,
+            "total": 5269,
+            "cached": 0,
+            "reasoning": 1782,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0004258,
+            "output": 0.000931,
+            "total": 0.0013568,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 572.318
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-21T14:54:43.716278947+01:00",
-          "end_time": "2026-10-21T14:54:44.291596187+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 15,
-          "proteum_tcase_index": 33,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((! (prio > 3)) || (prio <= 0)) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 3: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 575.318
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-21T14:54:44.563532936+01:00",
-          "end_time": "2026-10-21T14:54:45.152565990+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 16,
-          "proteum_tcase_index": 34,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((! (prio > 3)) || (prio <= 0)) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 4: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 589.033
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-21T14:54:45.426770150+01:00",
-          "end_time": "2026-10-21T14:54:46.060929430+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 17,
-          "proteum_tcase_index": 35,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((! (prio > 3)) || (prio <= 0)) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 5: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 634.159
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 22282.2
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9152.0,
+        "output": 88893.0,
+        "total": 98045.0,
+        "cached": 0.0,
+        "reasoning": 88378.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.001087478,
+        "output": 0.0314496,
+        "total": 0.032537078000000004,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2429,
+          "output": 385,
+          "total": 2814,
+          "cached": 0,
+          "reasoning": 221,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.00030355,
+          "output": 0.0001925,
+          "total": 0.00049605,
+          "source": "provider"
+        }
       }
     },
     {
@@ -1753,209 +1178,162 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "dispatch",
-      "test_case_number": 22,
-      "rationality_summary": "Get on: `( (! ((prio > 3) || (prio <= 0))) )`. Operator `u-OLNG` in function `dispatch`. Semantic hypothesis: relational/logical change may agree on the CSV-expressible input subset. Build-view fragment (truncated): 'void dispatch(void)\\n{\\n int command;\\n int prio;\\n float ratio;\\n int status;\\n for (status = fscanf(mystdin, \"%d\", &command);\\n      ((status != (-1)) && status);\\n      status = fscanf(mystdin, \"%d\", &command)) {\\n  switch (command) {\\n  case 6:\\n   finish_process();\\n   break;\\n  case 3:\\n   block_process();\\n   break;\\n  case 5:\\n   quantum_expire();\\n   break;\\n  case 4:\\n   fscanf(mystdin, \"%f\", &ratio);\\n   un'. After 5 mutation-directed probes (SSDL-aware when applicable) with oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: stronger multi-call scenarios or encodings outside this CSV schema might still kill it; mark as possible equivalent only under the current interface and generation budget.",
-      "initial_time": "2026-10-21T14:54:46.615325129+01:00",
-      "end_time": "2026-10-21T14:54:51.185330215+01:00",
-      "duration_ms": 4570.005,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OLNG-m1722-a2",
+      "rationality_summary": "`Get on: (! ((prio > 3) || (prio <= 0)))` reverses the priority check: valid priorities are rejected with `** invalid priority`, while out-of-range priorities are passed to `upgrade_process_prio`. Those paths can only appear equivalent if the runner cannot reach them, or if the resulting state and output are unobservable; with a valid input, the stdout difference should be observable. Two scenarios were tried, using priorities 3 and 1, but both reported `original_runner_ok: false`, so neither provides a valid comparison. The mutant therefore remains a possible equivalent only because the runner attempts were inconclusive—not because its changed condition is behaviorally equivalent.",
+      "initial_time": "2026-11-17T21:21:13.919216659+00:00",
+      "end_time": "2026-11-17T21:26:03.602855588+00:00",
+      "generation_ms": 281497.359,
+      "execution_ms": 0.0,
+      "duration_ms": 281497.359,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-21T14:54:46.731875410+01:00",
-          "end_time": "2026-10-21T14:54:47.318414110+01:00",
+          "start_time": "2026-11-17T21:25:48.306872074+00:00",
+          "end_time": "2026-11-17T21:25:49.048593912+00:00",
+          "generation_ms": 274254.093,
+          "execution_ms": 0.0,
           "function_under_testing": "dispatch",
-          "test_case_number": 18,
-          "proteum_tcase_index": 36,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
+          "scenario_id": "u-OLNG-m1722-a1",
+          "scenario": {
+            "id": "u-OLNG-m1722-a1",
+            "steps": [
+              {
+                "call": "initialize",
+                "args": {}
+              },
+              {
+                "call": "dispatch",
+                "args": {
+                  "stdin": "2 3 0.5",
+                  "file": "2 3 0.5"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `( (! ((prio > 3) || (prio <= 0))) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 1: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "dispatch() reads scheduler commands from the program's input stream (mystdin), so the command bytes '2 3 0.5' are supplied with the dispatch call: command 2 (upgrade priority) followed by prio=3 and ratio=0.5. This is the only code path that evaluates the get-on condition !((prio>3)||(prio<=0)). initialize() runs first so every prio_queue[] entry is a valid empty list. In the original, (prio>3)||(prio<=0) is false for the valid priority 3, so upgrade_process_prio(3, 0.5) is invoked on the empty queues, which produces no output, and dispatch then hits EOF and returns silently. In the mutant the condition is negated, so the same valid priority 3 takes the invalid-priority branch: it prints '** invalid priority' to stdout and returns immediately. The original's stdout is therefore empty while the mutant's contains '** invalid priority', so the two runs differ on the stdout channel and the mutant is killed.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": null,
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3316,
+            "output": 49543,
+            "total": 52859,
+            "cached": 0,
+            "reasoning": 49234,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00039792,
+            "output": 0.01882634,
+            "total": 0.01922426,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 586.539
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 274254.093
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-21T14:54:47.611585945+01:00",
-          "end_time": "2026-10-21T14:54:48.204260864+01:00",
+          "start_time": "2026-11-17T21:25:56.554342687+00:00",
+          "end_time": "2026-11-17T21:25:57.308405431+00:00",
+          "generation_ms": 7243.266,
+          "execution_ms": 0.0,
           "function_under_testing": "dispatch",
-          "test_case_number": 19,
-          "proteum_tcase_index": 37,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
+          "scenario_id": "u-OLNG-m1722-a2",
+          "scenario": {
+            "id": "u-OLNG-m1722-a2",
+            "steps": [
+              {
+                "call": "initialize",
+                "args": {}
+              },
+              {
+                "call": "dispatch",
+                "args": {
+                  "file": "2 1 0.5"
+                }
+              }
+            ],
+            "observe": [
+              "stdout",
+              "stderr",
+              "return"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `( (! ((prio > 3) || (prio <= 0))) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 2: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "Command 2 with priority 1 uses a valid priority. The mutant mistakenly reports it as invalid and returns, while the original upgrades the process priority.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": null,
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3429,
+            "output": 467,
+            "total": 3896,
+            "cached": 0,
+            "reasoning": 388,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00042855,
+            "output": 0.0002335,
+            "total": 0.00066205,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 592.675
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-21T14:54:48.484453412+01:00",
-          "end_time": "2026-10-21T14:54:49.103111127+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 20,
-          "proteum_tcase_index": 38,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( (! ((prio > 3) || (prio <= 0))) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 3: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 618.658
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-21T14:54:49.380130041+01:00",
-          "end_time": "2026-10-21T14:54:49.956939343+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 21,
-          "proteum_tcase_index": 39,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( (! ((prio > 3) || (prio <= 0))) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 4: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 576.809
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-21T14:54:50.241208236+01:00",
-          "end_time": "2026-10-21T14:54:50.835071365+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 22,
-          "proteum_tcase_index": 40,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( (! ((prio > 3) || (prio <= 0))) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 5: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 593.863
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 7243.266
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9193.0,
+        "output": 50466.0,
+        "total": 59659.0,
+        "cached": 0.0,
+        "reasoning": 49932.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.001132395,
+        "output": 0.01928784,
+        "total": 0.020420235,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2448,
+          "output": 456,
+          "total": 2904,
+          "cached": 0,
+          "reasoning": 310,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000305925,
+          "output": 0.000228,
+          "total": 0.000533925,
+          "source": "provider"
+        }
       }
     },
     {
@@ -1963,209 +1341,162 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "dispatch",
-      "test_case_number": 27,
-      "rationality_summary": "Get on: `( ((prio > 3) || (! (prio <= 0))) )`. Operator `u-OLNG` in function `dispatch`. Semantic hypothesis: relational/logical change may agree on the CSV-expressible input subset. Build-view fragment (truncated): 'void dispatch(void)\\n{\\n int command;\\n int prio;\\n float ratio;\\n int status;\\n for (status = fscanf(mystdin, \"%d\", &command);\\n      ((status != (-1)) && status);\\n      status = fscanf(mystdin, \"%d\", &command)) {\\n  switch (command) {\\n  case 6:\\n   finish_process();\\n   break;\\n  case 3:\\n   block_process();\\n   break;\\n  case 5:\\n   quantum_expire();\\n   break;\\n  case 4:\\n   fscanf(mystdin, \"%f\", &ratio);\\n   un'. After 5 mutation-directed probes (SSDL-aware when applicable) with oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: stronger multi-call scenarios or encodings outside this CSV schema might still kill it; mark as possible equivalent only under the current interface and generation budget.",
-      "initial_time": "2026-10-21T14:54:51.380758379+01:00",
-      "end_time": "2026-10-21T14:54:56.027160287+01:00",
-      "duration_ms": 4646.402,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OLNG-m1723-a2",
+      "rationality_summary": "The `Get on:` expression changes the command-1 priority check from `prio > 3 || prio <= 0` to `prio > 3 || !(prio <= 0)`, which for integer priorities is effectively `prio > 0`. Thus, priorities 1–3 that the original accepts would instead print `** invalid priority` and return, while nonpositive priorities would be accepted. The two versions can still have the same observable return, stdout, and stderr when dispatch receives no command 1, or when it processes only other commands. Attempts tried `initialize` followed by `dispatch`, and `initialize`, `add_process(1)`, then `dispatch`; in both cases the original runner itself was not OK, so these attempts do not establish equivalence or provide a valid comparison. Residual doubt is substantial: a runnable scenario that feeds command 1 with priority 1–3 should distinguish the versions if the runner can observe dispatch’s output.",
+      "initial_time": "2026-11-17T21:26:03.813676676+00:00",
+      "end_time": "2026-11-17T21:28:19.820814644+00:00",
+      "generation_ms": 127530.271,
+      "execution_ms": 0.0,
+      "duration_ms": 127530.271,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-21T14:54:51.500470469+01:00",
-          "end_time": "2026-10-21T14:54:52.082432871+01:00",
+          "start_time": "2026-11-17T21:27:53.030407791+00:00",
+          "end_time": "2026-11-17T21:27:53.779577513+00:00",
+          "generation_ms": 109084.267,
+          "execution_ms": 0.0,
           "function_under_testing": "dispatch",
-          "test_case_number": 23,
-          "proteum_tcase_index": 41,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
+          "scenario_id": "u-OLNG-m1723-a1",
+          "scenario": {
+            "id": "u-OLNG-m1723-a1",
+            "steps": [
+              {
+                "call": "initialize",
+                "args": {}
+              },
+              {
+                "call": "dispatch",
+                "args": {}
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) || (! (prio <= 0))) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 1: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "Feed mystdin the bytes '1 1' (supplied in the stdin/mystdin fields): dispatch's loop first reads command=1, then case 1 reads prio=1, so the mutated guard ((prio > 3) || (! (prio <= 0))) is reached and evaluated. That guard simplifies to prio > 0, whereas the original guard is prio > 3 || prio <= 0. With prio=1 the original takes the else branch and silently executes add_process(1) (initialize() ran first, so prio_queue[1] is a valid empty list), then reads EOF and returns normally with no output. The mutant instead takes the invalid-priority branch: it writes '** invalid priority' to stdout and returns from dispatch immediately. The two versions therefore differ on the stdout channel (empty vs '** invalid priority'), while return and stderr remain empty in both, so the mutant is killed.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": null,
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3316,
+            "output": 18181,
+            "total": 21497,
+            "cached": 0,
+            "reasoning": 18867,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0004974,
+            "output": 0.0090905,
+            "total": 0.0095879,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 581.962
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 109084.267
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-21T14:54:52.377650950+01:00",
-          "end_time": "2026-10-21T14:54:52.973387339+01:00",
+          "start_time": "2026-11-17T21:28:12.489995201+00:00",
+          "end_time": "2026-11-17T21:28:13.249993357+00:00",
+          "generation_ms": 18446.004,
+          "execution_ms": 0.0,
           "function_under_testing": "dispatch",
-          "test_case_number": 24,
-          "proteum_tcase_index": 42,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
+          "scenario_id": "u-OLNG-m1723-a2",
+          "scenario": {
+            "id": "u-OLNG-m1723-a2",
+            "steps": [
+              {
+                "call": "initialize",
+                "args": {}
+              },
+              {
+                "call": "add_process",
+                "args": {
+                  "prio": 1
+                }
+              },
+              {
+                "call": "dispatch",
+                "args": {}
+              }
+            ],
+            "observe": [
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) || (! (prio <= 0))) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 2: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "Initialize the scheduler and add a valid priority-1 process before dispatching, avoiding the previously failing bare initialize/dispatch sequence while targeting the mutant's priority check.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": null,
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3407,
+            "output": 1741,
+            "total": 5148,
+            "cached": 0,
+            "reasoning": 1658,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0004258,
+            "output": 0.0008705,
+            "total": 0.0012963,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 595.737
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-21T14:54:53.263294581+01:00",
-          "end_time": "2026-10-21T14:54:53.865549188+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 25,
-          "proteum_tcase_index": 43,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) || (! (prio <= 0))) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 3: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 602.255
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-21T14:54:54.146249360+01:00",
-          "end_time": "2026-10-21T14:54:54.744348984+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 26,
-          "proteum_tcase_index": 44,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) || (! (prio <= 0))) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 4: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 598.099
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-21T14:54:55.049841390+01:00",
-          "end_time": "2026-10-21T14:54:55.640815618+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 27,
-          "proteum_tcase_index": 45,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((prio > 3) || (! (prio <= 0))) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 5: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 590.974
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 18446.004
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9152.0,
+        "output": 20473.0,
+        "total": 29625.0,
+        "cached": 0.0,
+        "reasoning": 20874.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00122675,
+        "output": 0.010236499999999999,
+        "total": 0.01146325,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2429,
+          "output": 551,
+          "total": 2980,
+          "cached": 0,
+          "reasoning": 349,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.00030355,
+          "output": 0.0002755,
+          "total": 0.00057905,
+          "source": "provider"
+        }
       }
     },
     {
@@ -2173,209 +1504,162 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "dispatch",
-      "test_case_number": 32,
-      "rationality_summary": "Get on: `( ((! (prio > 3)) || (prio <= 0)) )`. Operator `u-OLNG` in function `dispatch`. Semantic hypothesis: relational/logical change may agree on the CSV-expressible input subset. Build-view fragment (truncated): 'void dispatch(void)\\n{\\n int command;\\n int prio;\\n float ratio;\\n int status;\\n for (status = fscanf(mystdin, \"%d\", &command);\\n      ((status != (-1)) && status);\\n      status = fscanf(mystdin, \"%d\", &command)) {\\n  switch (command) {\\n  case 6:\\n   finish_process();\\n   break;\\n  case 3:\\n   block_process();\\n   break;\\n  case 5:\\n   quantum_expire();\\n   break;\\n  case 4:\\n   fscanf(mystdin, \"%f\", &ratio);\\n   un'. After 5 mutation-directed probes (SSDL-aware when applicable) with oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: stronger multi-call scenarios or encodings outside this CSV schema might still kill it; mark as possible equivalent only under the current interface and generation budget.",
-      "initial_time": "2026-10-21T14:54:56.243814143+01:00",
-      "end_time": "2026-10-21T14:55:00.819365798+01:00",
-      "duration_ms": 4575.5509999999995,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OLNG-m1724-a2",
+      "rationality_summary": "The `Get on:` condition changes the priority check from rejecting `prio > 3 || prio <= 0` to rejecting `prio <= 3 || prio <= 0`, so valid priorities 1–3 would now be reported as invalid and priorities above 3 accepted. If dispatch receives a command to add a process at priority 1–3, this should change stdout and stop dispatch early, potentially changing later behavior too. The attempts tried `initialize` followed by `dispatch`, and `initialize`, `add_process(prio=1)`, then `dispatch`, observing return/stdout/stderr or stdout/stderr. In both cases the original runner was not OK, so they did not establish that the relevant dispatch input was exercised or compare the mutant’s observable output. The mutant may therefore appear equivalent under these attempts, but the invalid-priority message on a suitable dispatch input remains a clear reason for doubt.",
+      "initial_time": "2026-11-17T21:28:20.063817754+00:00",
+      "end_time": "2026-11-17T21:29:01.262284498+00:00",
+      "generation_ms": 32905.322,
+      "execution_ms": 0.0,
+      "duration_ms": 32905.322,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-21T14:54:56.374387365+01:00",
-          "end_time": "2026-10-21T14:54:56.945716818+01:00",
+          "start_time": "2026-11-17T21:28:31.192353719+00:00",
+          "end_time": "2026-11-17T21:28:31.954603385+00:00",
+          "generation_ms": 10993.046,
+          "execution_ms": 0.0,
           "function_under_testing": "dispatch",
-          "test_case_number": 28,
-          "proteum_tcase_index": 46,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
+          "scenario_id": "u-OLNG-m1724-a1",
+          "scenario": {
+            "id": "u-OLNG-m1724-a1",
+            "steps": [
+              {
+                "call": "initialize",
+                "args": {}
+              },
+              {
+                "call": "dispatch",
+                "args": {}
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((! (prio > 3)) || (prio <= 0)) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 1: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "dispatch() reads command tokens from mystdin. Feeding command 1 (add_process) with priority 2 separates the mutant from the original: in the original, the guard is (prio > 3 || prio <= 0), so prio=2 is accepted and add_process(2) runs; in the mutant, the condition is replaced with (!(prio > 3) || (prio <= 0)), which is true for prio=2, so it prints '** invalid priority' to stdout and returns early. The original therefore never prints that message and additionally processes the trailing command 7 (finish_all_processes), so the stdout channels clearly differ and the mutant is killed.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": null,
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3316,
+            "output": 1828,
+            "total": 5144,
+            "cached": 0,
+            "reasoning": 1621,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000139272,
+            "output": 0.000336352,
+            "total": 0.000475624,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 571.329
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 10993.046
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-21T14:54:57.226555620+01:00",
-          "end_time": "2026-10-21T14:54:57.799079082+01:00",
+          "start_time": "2026-11-17T21:28:54.138045088+00:00",
+          "end_time": "2026-11-17T21:28:54.911142407+00:00",
+          "generation_ms": 21912.276,
+          "execution_ms": 0.0,
           "function_under_testing": "dispatch",
-          "test_case_number": 29,
-          "proteum_tcase_index": 47,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
+          "scenario_id": "u-OLNG-m1724-a2",
+          "scenario": {
+            "id": "u-OLNG-m1724-a2",
+            "steps": [
+              {
+                "call": "initialize",
+                "args": {}
+              },
+              {
+                "call": "add_process",
+                "args": {
+                  "prio": 1
+                }
+              },
+              {
+                "call": "dispatch",
+                "args": {}
+              }
+            ],
+            "observe": [
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((! (prio > 3)) || (prio <= 0)) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 2: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "Adds a valid-priority process before dispatching, aiming to exercise the priority-1 command path where the mutated validation rejects priorities 1 through 3.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": null,
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3407,
+            "output": 2029,
+            "total": 5436,
+            "cached": 0,
+            "reasoning": 1947,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0004258,
+            "output": 0.0010145,
+            "total": 0.0014403,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 572.524
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-21T14:54:58.077455092+01:00",
-          "end_time": "2026-10-21T14:54:58.679022949+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 30,
-          "proteum_tcase_index": 48,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((! (prio > 3)) || (prio <= 0)) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 3: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 601.567
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-21T14:54:58.954832020+01:00",
-          "end_time": "2026-10-21T14:54:59.556684179+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 31,
-          "proteum_tcase_index": 49,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((! (prio > 3)) || (prio <= 0)) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 4: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 601.8520000000001
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-21T14:54:59.871708957+01:00",
-          "end_time": "2026-10-21T14:55:00.466547505+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 32,
-          "proteum_tcase_index": 50,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( ((! (prio > 3)) || (prio <= 0)) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 5: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 594.839
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 21912.276
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9152.0,
+        "output": 4288.0,
+        "total": 13440.0,
+        "cached": 0.0,
+        "reasoning": 3807.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.000868622,
+        "output": 0.001566352,
+        "total": 0.002434974,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2429,
+          "output": 431,
+          "total": 2860,
+          "cached": 0,
+          "reasoning": 239,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.00030355,
+          "output": 0.0002155,
+          "total": 0.00051905,
+          "source": "provider"
+        }
       }
     },
     {
@@ -2383,209 +1667,166 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "dispatch",
-      "test_case_number": 37,
-      "rationality_summary": "Get on: `( (! ((prio > 3) || (prio <= 0))) )`. Operator `u-OLNG` in function `dispatch`. Semantic hypothesis: relational/logical change may agree on the CSV-expressible input subset. Build-view fragment (truncated): 'void dispatch(void)\\n{\\n int command;\\n int prio;\\n float ratio;\\n int status;\\n for (status = fscanf(mystdin, \"%d\", &command);\\n      ((status != (-1)) && status);\\n      status = fscanf(mystdin, \"%d\", &command)) {\\n  switch (command) {\\n  case 6:\\n   finish_process();\\n   break;\\n  case 3:\\n   block_process();\\n   break;\\n  case 5:\\n   quantum_expire();\\n   break;\\n  case 4:\\n   fscanf(mystdin, \"%f\", &ratio);\\n   un'. After 5 mutation-directed probes (SSDL-aware when applicable) with oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: stronger multi-call scenarios or encodings outside this CSV schema might still kill it; mark as possible equivalent only under the current interface and generation budget.",
-      "initial_time": "2026-10-21T14:55:01.024602664+01:00",
-      "end_time": "2026-10-21T14:55:05.552973925+01:00",
-      "duration_ms": 4528.371,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OLNG-m1725-a2",
+      "rationality_summary": "The `Get on` condition changes the `case 1` check from “priority is invalid” to “priority is valid,” reversing which priorities print `** invalid priority` and return versus calling `add_process`. Those paths can look the same only if the scenario runner never effectively reaches `case 1`, or if `add_process` and the error path happen to produce identical observed return, stdout, and stderr. Two attempts supplied dispatch input for command 1, but the original runner failed on both, so they did not establish whether the mutant differs. The mutant is therefore only a possible equivalent under a runner that cannot exercise or observe this branch; the condition itself creates a clear behavioral difference for valid priorities.",
+      "initial_time": "2026-11-17T21:29:01.472111762+00:00",
+      "end_time": "2026-11-17T21:37:35.523866939+00:00",
+      "generation_ms": 505633.194,
+      "execution_ms": 0.0,
+      "duration_ms": 505633.194,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-21T14:55:01.145480916+01:00",
-          "end_time": "2026-10-21T14:55:01.778244638+01:00",
+          "start_time": "2026-11-17T21:37:16.959038607+00:00",
+          "end_time": "2026-11-17T21:37:17.728746491+00:00",
+          "generation_ms": 495350.789,
+          "execution_ms": 0.0,
           "function_under_testing": "dispatch",
-          "test_case_number": 33,
-          "proteum_tcase_index": 51,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
+          "scenario_id": "u-OLNG-m1725-a1",
+          "scenario": {
+            "id": "u-OLNG-m1725-a1",
+            "steps": [
+              {
+                "call": "initialize",
+                "args": {
+                  "prio": 0,
+                  "num_proc": 0,
+                  "input": "0 1 1"
+                }
+              },
+              {
+                "call": "dispatch",
+                "args": {
+                  "command": 1,
+                  "prio": 1,
+                  "input": "1 1"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `( (! ((prio > 3) || (prio <= 0))) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 1: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "initialize is given a terminating priority 0 (with num_proc 0) so it creates the empty priority queues and stops consuming setup input. dispatch is then driven with command 1 (add_process) followed by priority 1, which reaches the mutated condition !((prio > 3) || (prio <= 0)) with prio = 1. In the original, (1 > 3) || (1 <= 0) is false, so the else branch silently calls add_process(1). In the mutant the inserted negation makes the condition true, so it prints '** invalid priority' to stdout and returns from dispatch immediately. The differing stdout (empty vs '** invalid priority') kills the mutant.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": null,
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3316,
+            "output": 65976,
+            "total": 69292,
+            "cached": 0,
+            "reasoning": 65736,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000358128,
+            "output": 0.0230916,
+            "total": 0.023449728,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 632.764
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 495350.789
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-21T14:55:02.049707207+01:00",
-          "end_time": "2026-10-21T14:55:02.649110256+01:00",
+          "start_time": "2026-11-17T21:37:28.288376536+00:00",
+          "end_time": "2026-11-17T21:37:29.057430941+00:00",
+          "generation_ms": 10282.405,
+          "execution_ms": 0.0,
           "function_under_testing": "dispatch",
-          "test_case_number": 34,
-          "proteum_tcase_index": 52,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
+          "scenario_id": "u-OLNG-m1725-a2",
+          "scenario": {
+            "id": "u-OLNG-m1725-a2",
+            "steps": [
+              {
+                "call": "initialize",
+                "args": {}
+              },
+              {
+                "call": "dispatch",
+                "args": {
+                  "input": "1 1"
+                }
+              }
+            ],
+            "observe": [
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `( (! ((prio > 3) || (prio <= 0))) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 2: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "Command 1 with valid priority 1 reaches the mutated condition. The original adds the process; the mutant treats the valid priority as invalid and prints an error.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": null,
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3447,
+            "output": 778,
+            "total": 4225,
+            "cached": 0,
+            "reasoning": 703,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0004308,
+            "output": 0.000389,
+            "total": 0.0008198,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 599.403
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-21T14:55:02.915373792+01:00",
-          "end_time": "2026-10-21T14:55:03.500182413+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 35,
-          "proteum_tcase_index": 53,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( (! ((prio > 3) || (prio <= 0))) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 3: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 584.809
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-21T14:55:03.772111483+01:00",
-          "end_time": "2026-10-21T14:55:04.346112693+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 36,
-          "proteum_tcase_index": 54,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( (! ((prio > 3) || (prio <= 0))) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 4: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 574.001
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-21T14:55:04.627424255+01:00",
-          "end_time": "2026-10-21T14:55:05.205157083+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 37,
-          "proteum_tcase_index": 55,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `( (! ((prio > 3) || (prio <= 0))) )` (operator `u-OLNG`). Chose function `dispatch` from build-view. Iteration 5: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 577.7330000000001
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 10282.405
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9222.0,
+        "output": 67245.0,
+        "total": 76467.0,
+        "cached": 0.0,
+        "reasoning": 66781.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0010962279999999999,
+        "output": 0.0237261,
+        "total": 0.024822328,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2459,
+          "output": 491,
+          "total": 2950,
+          "cached": 0,
+          "reasoning": 342,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.0003073,
+          "output": 0.0002455,
+          "total": 0.0005528,
+          "source": "provider"
+        }
       }
     }
   ]

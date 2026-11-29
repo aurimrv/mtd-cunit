@@ -3,38 +3,85 @@
   "program": "testPad",
   "operator": "u-OEBA",
   "session": "S_testPad",
-  "max_iterations": 5,
-  "llm_name": "composer-mutation-directed-v1",
-  "created_at": "2026-10-20T16:31:49.596659164+01:00",
-  "updated_at": "2026-10-20T16:33:06.242278886+01:00",
+  "llm_gen_models": [
+    "z-ai/glm-5.3-flash",
+    "openai/gpt-6-luna"
+  ],
+  "max_attempts": 2,
+  "llm_equiv_model": "openai/gpt-6-luna",
+  "created_at": "2026-11-22T22:52:55.860662440+00:00",
+  "updated_at": "2026-11-22T23:25:31.287510042+00:00",
   "mutants": [
     {
       "mutant_number": 201,
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "pat",
-      "test_case_number": 5,
-      "rationality_summary": "Get on: `(rtnIndex &= iSub) ;`. Operator `u-OEBA` in function `pat`. Semantic hypothesis: the rewritten expression may preserve return value and stdout for inputs expressible through this function's CSV harness. Build-view fragment (truncated): 'int pat(char subject[], int subjectLen, char pattern[], int patternLen)\\n{\\n int iSub = 0;\\n int rtnIndex = -1;\\n int isPat = 0;\\n int iPat = 0;\\n while (isPat == 0 && (iSub + patternLen - 1 < subjectLen)) {\\n  if (subject[iSub] == pattern[0]) {\\n   @\\nrtnIndex = iSub;@\\n\\n   isPat = 1;\\n   for (iPat = 1; iPat < patternLen; iPat++) {\\n    if (subject[iSub + iPat] != pattern[iPat]) {\\n     rtnIndex = -1;\\n     is'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-20T16:31:49.706543307+01:00",
-      "end_time": "2026-10-20T16:31:54.843606523+01:00",
-      "duration_ms": 5137.063,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OEBA-m201-a2",
+      "rationality_summary": "`Get on: (rtnIndex &= iSub) ;` changes the assignment of the match index into a bitwise AND with its current value. Since `rtnIndex` starts at `-1`, on ordinary two’s-complement systems `-1 & iSub` equals `iSub` for the nonnegative indices reached by the loop, so successful matches return the same index. The tried scenarios included matches at indices 0, 1, 2, 3, and 5, including an earlier partial mismatch; none distinguished the mutant. The runner observed return value, stdout, and stderr, and the change itself produces no output. Residual doubt is limited to unusual signed-integer representations or pathological inputs that make the loop index behave outside its normal nonnegative range.",
+      "initial_time": "2026-11-22T22:52:55.975068754+00:00",
+      "end_time": "2026-11-22T22:56:11.627910557+00:00",
+      "generation_ms": 188140.606,
+      "execution_ms": 580.7,
+      "duration_ms": 188721.306,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-20T16:31:49.822285655+01:00",
-          "end_time": "2026-10-20T16:31:50.438445520+01:00",
+          "start_time": "2026-11-22T22:55:41.533575195+00:00",
+          "end_time": "2026-11-22T22:55:42.037246984+00:00",
+          "generation_ms": 165429.77,
+          "execution_ms": 293.957,
           "function_under_testing": "pat",
-          "test_case_number": 1,
-          "proteum_tcase_index": 1,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "0",
-            "pattern": "abc",
-            "patternLen": "1",
-            "expected_output": "-1"
+          "scenario_id": "u-OEBA-m201-a1",
+          "scenario": {
+            "id": "u-OEBA-m201-a1",
+            "steps": [
+              {
+                "call": "pat",
+                "args": {
+                  "subject": "xxabc",
+                  "subjectLen": 5,
+                  "pattern": "abc",
+                  "patternLen": 3
+                }
+              },
+              {
+                "call": "pat",
+                "args": {
+                  "subject": "abxabc",
+                  "subjectLen": 6,
+                  "pattern": "abc",
+                  "patternLen": 3
+                }
+              },
+              {
+                "call": "pat",
+                "args": {
+                  "subject": "cb",
+                  "subjectLen": 2,
+                  "pattern": "b",
+                  "patternLen": 1
+                }
+              },
+              {
+                "call": "pat",
+                "args": {
+                  "subject": "abc",
+                  "subjectLen": 3,
+                  "pattern": "abc",
+                  "patternLen": 3
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(rtnIndex &= iSub) ;`. Chose function `pat` from build-view. Iteration 1: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '0', 'pattern': 'abc', 'patternLen': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "pat enters the mutated statement (rtnIndex &= iSub) on every candidate offset whose first character matches pattern[0], so all four calls reach the Get-on. Step 1 reaches it once and lets its result decide the return value (the original assignment rtnIndex = iSub yields 2). Step 2 exercises it twice in one run: first at offset 0, then, after the inner loop resets rtnIndex to -1 when the 'abx' continuation fails, again at offset 3 where its result again determines the return (original yields 3). Step 3 uses patternLen = 1 so the for-loop cannot run and the mutated statement's value is returned directly (original yields 1). Step 4 covers a full match at offset 0 (original yields 0). Together these drive rtnIndex through every state it can occupy when the mutated statement executes, so any deviation from the original (rtnIndex = iSub) would have to surface as a different integer on the return channel; stdout and stderr stay empty for both versions. Analysis caveat: rtnIndex provably holds -1 each time the statement executes (it is initialized to -1, and the only write that can occur before a re-execution resets it to -1), and -1 & iSub equals iSub for the non-negative offsets reachable here, so on these inputs the mutant reproduces the original exactly; these calls are the strongest reachable probe and will show a kill only if some execution escapes that invariant.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -47,34 +94,51 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 913,
+            "output": 22992,
+            "total": 23905,
+            "cached": 0,
+            "reasoning": 22460,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 9.17565e-05,
+            "output": 0.00770232,
+            "total": 0.0077940765,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 616.1600000000001
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 165723.727
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-20T16:31:50.737329521+01:00",
-          "end_time": "2026-10-20T16:31:51.356862675+01:00",
+          "start_time": "2026-11-22T22:56:05.031908511+00:00",
+          "end_time": "2026-11-22T22:56:05.526840188+00:00",
+          "generation_ms": 22710.836,
+          "execution_ms": 286.743,
           "function_under_testing": "pat",
-          "test_case_number": 2,
-          "proteum_tcase_index": 2,
-          "csv_values": {
-            "subject": "ab_m1",
-            "subjectLen": "1",
-            "pattern": "abc_m1",
-            "patternLen": "2",
-            "expected_output": "-1"
+          "scenario_id": "u-OEBA-m201-a2",
+          "scenario": {
+            "id": "u-OEBA-m201-a2",
+            "steps": [
+              {
+                "call": "pat",
+                "args": {
+                  "subject": "zzabxabc",
+                  "subjectLen": 8,
+                  "pattern": "abc",
+                  "patternLen": 3
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(rtnIndex &= iSub) ;`. Chose function `pat` from build-view. Iteration 2: synthesized NEW inputs {'subject': 'ab_m1', 'subjectLen': '1', 'pattern': 'abc_m1', 'patternLen': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "No defined-input scenario can kill this mutant. Each execution of the mutated statement has rtnIndex == -1: a failed partial match resets it to -1, and a successful match ends the search. Since iSub is nonnegative, -1 & iSub equals iSub, so the mutant and original return the same value.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -87,185 +151,95 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 1107,
+            "output": 2461,
+            "total": 3568,
+            "cached": 0,
+            "reasoning": 2343,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0001383,
+            "output": 0.0012305,
+            "total": 0.0013688,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 619.533
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-20T16:31:51.642962204+01:00",
-          "end_time": "2026-10-20T16:31:52.670765098+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 3,
-          "proteum_tcase_index": 3,
-          "csv_values": {
-            "subject": "ab_m2",
-            "subjectLen": "5",
-            "pattern": "abc_m2",
-            "patternLen": "3",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(rtnIndex &= iSub) ;`. Chose function `pat` from build-view. Iteration 3: synthesized NEW inputs {'subject': 'ab_m2', 'subjectLen': '5', 'pattern': 'abc_m2', 'patternLen': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1027.803
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-20T16:31:52.954352267+01:00",
-          "end_time": "2026-10-20T16:31:53.574695960+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 4,
-          "proteum_tcase_index": 4,
-          "csv_values": {
-            "subject": "ab_m3",
-            "subjectLen": "3",
-            "pattern": "abc_m3",
-            "patternLen": "4",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(rtnIndex &= iSub) ;`. Chose function `pat` from build-view. Iteration 4: synthesized NEW inputs {'subject': 'ab_m3', 'subjectLen': '3', 'pattern': 'abc_m3', 'patternLen': '4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 620.343
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-20T16:31:53.855654925+01:00",
-          "end_time": "2026-10-20T16:31:54.482123189+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 5,
-          "proteum_tcase_index": 5,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "4",
-            "pattern": "abc_m4",
-            "patternLen": "5",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(rtnIndex &= iSub) ;`. Chose function `pat` from build-view. Iteration 5: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '4', 'pattern': 'abc_m4', 'patternLen': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 626.469
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 22997.579
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 2960.0,
+        "output": 26015.0,
+        "total": 28975.0,
+        "cached": 0.0,
+        "reasoning": 25199.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0003240565,
+        "output": 0.009213820000000001,
+        "total": 0.0095378765,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 940,
+          "output": 562,
+          "total": 1502,
+          "cached": 0,
+          "reasoning": 396,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 9.4e-05,
+          "output": 0.000281,
+          "total": 0.000375,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 202,
-      "status": "EQUIVALENT",
+      "status": "KILLED",
       "killed_by_mutant_target": null,
       "function_under_testing": "pat",
-      "test_case_number": 10,
-      "rationality_summary": "Get on: `(rtnIndex ^= iSub) ;`. Operator `u-OEBA` in function `pat`. Semantic hypothesis: the rewritten expression may preserve return value and stdout for inputs expressible through this function's CSV harness. Build-view fragment (truncated): 'int pat(char subject[], int subjectLen, char pattern[], int patternLen)\\n{\\n int iSub = 0;\\n int rtnIndex = -1;\\n int isPat = 0;\\n int iPat = 0;\\n while (isPat == 0 && (iSub + patternLen - 1 < subjectLen)) {\\n  if (subject[iSub] == pattern[0]) {\\n   @\\nrtnIndex = iSub;@\\n\\n   isPat = 1;\\n   for (iPat = 1; iPat < patternLen; iPat++) {\\n    if (subject[iSub + iPat] != pattern[iPat]) {\\n     rtnIndex = -1;\\n     is'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-20T16:31:55.050263938+01:00",
-      "end_time": "2026-10-20T16:32:00.218104357+01:00",
-      "duration_ms": 5167.841,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OEBA-m202-a1",
+      "rationality_summary": "The mutation replaces the assignment 'rtnIndex = iSub' with 'rtnIndex ^= iSub', and rtnIndex is initialized to -1. With a pattern that fully matches at subject index 0, the original sets rtnIndex = 0 and returns 0, while the mutant computes -1 ^ 0 = -1 and returns -1. The call pat(\"hello\", 5, \"hel\", 3) reaches the mutated statement exactly once with iSub = 0, passes the inner verification loop, and makes original and mutant differ on the return channel.",
+      "initial_time": "2026-11-22T22:56:11.838408383+00:00",
+      "end_time": "2026-11-22T22:56:18.818055117+00:00",
+      "generation_ms": 5681.865,
+      "execution_ms": 657.521,
+      "duration_ms": 6339.386,
+      "number_of_iterations": 1,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-20T16:31:55.167844913+01:00",
-          "end_time": "2026-10-20T16:31:55.793770625+01:00",
+          "start_time": "2026-11-22T22:56:17.640240176+00:00",
+          "end_time": "2026-11-22T22:56:18.515139033+00:00",
+          "generation_ms": 5681.865,
+          "execution_ms": 657.521,
           "function_under_testing": "pat",
-          "test_case_number": 6,
-          "proteum_tcase_index": 6,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "0",
-            "pattern": "abc",
-            "patternLen": "1",
-            "expected_output": "-1"
+          "scenario_id": "u-OEBA-m202-a1",
+          "scenario": {
+            "id": "u-OEBA-m202-a1",
+            "steps": [
+              {
+                "call": "pat",
+                "args": {
+                  "subject": "hello",
+                  "subjectLen": 5,
+                  "pattern": "hel",
+                  "patternLen": 3
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(rtnIndex ^= iSub) ;`. Chose function `pat` from build-view. Iteration 1: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '0', 'pattern': 'abc', 'patternLen': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The mutation replaces the assignment 'rtnIndex = iSub' with 'rtnIndex ^= iSub', and rtnIndex is initialized to -1. With a pattern that fully matches at subject index 0, the original sets rtnIndex = 0 and returns 0, while the mutant computes -1 ^ 0 = -1 and returns -1. The call pat(\"hello\", 5, \"hel\", 3) reaches the mutated statement exactly once with iSub = 0, passes the inner verification loop, and makes original and mutant differ on the return channel.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -273,433 +247,65 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
+            "target_life": "Dead",
+            "target_killed": true,
             "collateral_kills": [
-              210
+              203
             ]
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 913,
+            "output": 1063,
+            "total": 1976,
+            "cached": 0,
+            "reasoning": 891,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 9.8604e-05,
+            "output": 0.00037205,
+            "total": 0.000470654,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 625.9259999999999
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-20T16:31:56.086196296+01:00",
-          "end_time": "2026-10-20T16:31:56.697063222+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 7,
-          "proteum_tcase_index": 7,
-          "csv_values": {
-            "subject": "ab_m1",
-            "subjectLen": "1",
-            "pattern": "abc_m1",
-            "patternLen": "2",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(rtnIndex ^= iSub) ;`. Chose function `pat` from build-view. Iteration 2: synthesized NEW inputs {'subject': 'ab_m1', 'subjectLen': '1', 'pattern': 'abc_m1', 'patternLen': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 610.8670000000001
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-20T16:31:56.973735221+01:00",
-          "end_time": "2026-10-20T16:31:57.998778322+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 8,
-          "proteum_tcase_index": 8,
-          "csv_values": {
-            "subject": "ab_m2",
-            "subjectLen": "5",
-            "pattern": "abc_m2",
-            "patternLen": "3",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(rtnIndex ^= iSub) ;`. Chose function `pat` from build-view. Iteration 3: synthesized NEW inputs {'subject': 'ab_m2', 'subjectLen': '5', 'pattern': 'abc_m2', 'patternLen': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1025.043
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-20T16:31:58.279643529+01:00",
-          "end_time": "2026-10-20T16:31:58.913686404+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 9,
-          "proteum_tcase_index": 9,
-          "csv_values": {
-            "subject": "ab_m3",
-            "subjectLen": "3",
-            "pattern": "abc_m3",
-            "patternLen": "4",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(rtnIndex ^= iSub) ;`. Chose function `pat` from build-view. Iteration 4: synthesized NEW inputs {'subject': 'ab_m3', 'subjectLen': '3', 'pattern': 'abc_m3', 'patternLen': '4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 634.043
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-20T16:31:59.197166939+01:00",
-          "end_time": "2026-10-20T16:31:59.807617697+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 10,
-          "proteum_tcase_index": 10,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "4",
-            "pattern": "abc_m4",
-            "patternLen": "5",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(rtnIndex ^= iSub) ;`. Chose function `pat` from build-view. Iteration 5: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '4', 'pattern': 'abc_m4', 'patternLen': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 610.451
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 6339.386
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 913.0,
+        "output": 1063.0,
+        "total": 1976.0,
+        "cached": 0.0,
+        "reasoning": 891.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 9.8604e-05,
+        "output": 0.00037205,
+        "total": 0.000470654,
+        "source": "reported"
       }
     },
     {
       "mutant_number": 203,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
+      "status": "KILLED",
+      "killed_by_mutant_target": 202,
       "function_under_testing": "pat",
-      "test_case_number": 15,
-      "rationality_summary": "Get on: `(rtnIndex |= iSub) ;`. Operator `u-OEBA` in function `pat`. Semantic hypothesis: the rewritten expression may preserve return value and stdout for inputs expressible through this function's CSV harness. Build-view fragment (truncated): 'int pat(char subject[], int subjectLen, char pattern[], int patternLen)\\n{\\n int iSub = 0;\\n int rtnIndex = -1;\\n int isPat = 0;\\n int iPat = 0;\\n while (isPat == 0 && (iSub + patternLen - 1 < subjectLen)) {\\n  if (subject[iSub] == pattern[0]) {\\n   @\\nrtnIndex = iSub;@\\n\\n   isPat = 1;\\n   for (iPat = 1; iPat < patternLen; iPat++) {\\n    if (subject[iSub + iPat] != pattern[iPat]) {\\n     rtnIndex = -1;\\n     is'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-20T16:32:00.438756729+01:00",
-      "end_time": "2026-10-20T16:32:05.629330509+01:00",
-      "duration_ms": 5190.574,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-20T16:32:00.562859062+01:00",
-          "end_time": "2026-10-20T16:32:01.179989667+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 11,
-          "proteum_tcase_index": 11,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "0",
-            "pattern": "abc",
-            "patternLen": "1",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(rtnIndex |= iSub) ;`. Chose function `pat` from build-view. Iteration 1: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '0', 'pattern': 'abc', 'patternLen': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 617.13
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-20T16:32:01.452477851+01:00",
-          "end_time": "2026-10-20T16:32:02.089932387+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 12,
-          "proteum_tcase_index": 12,
-          "csv_values": {
-            "subject": "ab_m1",
-            "subjectLen": "1",
-            "pattern": "abc_m1",
-            "patternLen": "2",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(rtnIndex |= iSub) ;`. Chose function `pat` from build-view. Iteration 2: synthesized NEW inputs {'subject': 'ab_m1', 'subjectLen': '1', 'pattern': 'abc_m1', 'patternLen': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 637.455
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-20T16:32:02.392444567+01:00",
-          "end_time": "2026-10-20T16:32:03.439275186+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 13,
-          "proteum_tcase_index": 13,
-          "csv_values": {
-            "subject": "ab_m2",
-            "subjectLen": "5",
-            "pattern": "abc_m2",
-            "patternLen": "3",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(rtnIndex |= iSub) ;`. Chose function `pat` from build-view. Iteration 3: synthesized NEW inputs {'subject': 'ab_m2', 'subjectLen': '5', 'pattern': 'abc_m2', 'patternLen': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1046.8310000000001
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-20T16:32:03.710955463+01:00",
-          "end_time": "2026-10-20T16:32:04.309781171+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 14,
-          "proteum_tcase_index": 14,
-          "csv_values": {
-            "subject": "ab_m3",
-            "subjectLen": "3",
-            "pattern": "abc_m3",
-            "patternLen": "4",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(rtnIndex |= iSub) ;`. Chose function `pat` from build-view. Iteration 4: synthesized NEW inputs {'subject': 'ab_m3', 'subjectLen': '3', 'pattern': 'abc_m3', 'patternLen': '4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 598.826
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-20T16:32:04.593890517+01:00",
-          "end_time": "2026-10-20T16:32:05.228693655+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 15,
-          "proteum_tcase_index": 15,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "4",
-            "pattern": "abc_m4",
-            "patternLen": "5",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(rtnIndex |= iSub) ;`. Chose function `pat` from build-view. Iteration 5: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '4', 'pattern': 'abc_m4', 'patternLen': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 634.803
-        }
-      ],
+      "scenario_id": "u-OEBA-m202-a1",
+      "rationality_summary": "Killed by scenario u-OEBA-m202-a1 generated for mutant 202.",
+      "initial_time": "2026-11-22T22:56:18.928286585+00:00",
+      "end_time": "2026-11-22T22:56:19.037416421+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -711,1441 +317,45 @@
     },
     {
       "mutant_number": 204,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "pat",
-      "test_case_number": 20,
-      "rationality_summary": "Get on: `(isPat &= 1) ;`. Operator `u-OEBA` in function `pat`. Semantic hypothesis: a constant rewrite may leave behaviour unchanged for the value domains this harness exercises, or the constant may be dominated by later logic. Build-view fragment (truncated): 'int pat(char subject[], int subjectLen, char pattern[], int patternLen)\\n{\\n int iSub = 0;\\n int rtnIndex = -1;\\n int isPat = 0;\\n int iPat = 0;\\n while (isPat == 0 && (iSub + patternLen - 1 < subjectLen)) {\\n  if (subject[iSub] == pattern[0]) {\\n   rtnIndex = iSub;\\n   @\\nisPat = 1;@\\n\\n   for (iPat = 1; iPat < patternLen; iPat++) {\\n    if (subject[iSub + iPat] != pattern[iPat]) {\\n     rtnIndex = -1;\\n     is'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-20T16:32:05.845226034+01:00",
-      "end_time": "2026-10-20T16:32:11.058635403+01:00",
-      "duration_ms": 5213.409000000001,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-20T16:32:05.966683323+01:00",
-          "end_time": "2026-10-20T16:32:06.586866379+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 16,
-          "proteum_tcase_index": 16,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "0",
-            "pattern": "abc",
-            "patternLen": "1",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat &= 1) ;`. Chose function `pat` from build-view. Iteration 1: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '0', 'pattern': 'abc', 'patternLen': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 620.183
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-20T16:32:06.893459376+01:00",
-          "end_time": "2026-10-20T16:32:07.533480171+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 17,
-          "proteum_tcase_index": 17,
-          "csv_values": {
-            "subject": "ab_m1",
-            "subjectLen": "1",
-            "pattern": "abc_m1",
-            "patternLen": "2",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat &= 1) ;`. Chose function `pat` from build-view. Iteration 2: synthesized NEW inputs {'subject': 'ab_m1', 'subjectLen': '1', 'pattern': 'abc_m1', 'patternLen': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 640.021
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-20T16:32:07.804460000+01:00",
-          "end_time": "2026-10-20T16:32:08.843210639+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 18,
-          "proteum_tcase_index": 18,
-          "csv_values": {
-            "subject": "ab_m2",
-            "subjectLen": "5",
-            "pattern": "abc_m2",
-            "patternLen": "3",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat &= 1) ;`. Chose function `pat` from build-view. Iteration 3: synthesized NEW inputs {'subject': 'ab_m2', 'subjectLen': '5', 'pattern': 'abc_m2', 'patternLen': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1038.75
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-20T16:32:09.124100666+01:00",
-          "end_time": "2026-10-20T16:32:09.736969851+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 19,
-          "proteum_tcase_index": 19,
-          "csv_values": {
-            "subject": "ab_m3",
-            "subjectLen": "3",
-            "pattern": "abc_m3",
-            "patternLen": "4",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat &= 1) ;`. Chose function `pat` from build-view. Iteration 4: synthesized NEW inputs {'subject': 'ab_m3', 'subjectLen': '3', 'pattern': 'abc_m3', 'patternLen': '4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 612.869
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-20T16:32:10.021355297+01:00",
-          "end_time": "2026-10-20T16:32:10.649021210+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 20,
-          "proteum_tcase_index": 20,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "4",
-            "pattern": "abc_m4",
-            "patternLen": "5",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat &= 1) ;`. Chose function `pat` from build-view. Iteration 5: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '4', 'pattern': 'abc_m4', 'patternLen': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 627.6659999999999
-        }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 205,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "pat",
-      "test_case_number": 25,
-      "rationality_summary": "Get on: `(isPat ^= 1) ;`. Operator `u-OEBA` in function `pat`. Semantic hypothesis: a constant rewrite may leave behaviour unchanged for the value domains this harness exercises, or the constant may be dominated by later logic. Build-view fragment (truncated): 'int pat(char subject[], int subjectLen, char pattern[], int patternLen)\\n{\\n int iSub = 0;\\n int rtnIndex = -1;\\n int isPat = 0;\\n int iPat = 0;\\n while (isPat == 0 && (iSub + patternLen - 1 < subjectLen)) {\\n  if (subject[iSub] == pattern[0]) {\\n   rtnIndex = iSub;\\n   @\\nisPat = 1;@\\n\\n   for (iPat = 1; iPat < patternLen; iPat++) {\\n    if (subject[iSub + iPat] != pattern[iPat]) {\\n     rtnIndex = -1;\\n     is'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-20T16:32:11.277629178+01:00",
-      "end_time": "2026-10-20T16:32:16.521818156+01:00",
-      "duration_ms": 5244.189,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-20T16:32:11.411798598+01:00",
-          "end_time": "2026-10-20T16:32:12.050550470+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 21,
-          "proteum_tcase_index": 21,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "0",
-            "pattern": "abc",
-            "patternLen": "1",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat ^= 1) ;`. Chose function `pat` from build-view. Iteration 1: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '0', 'pattern': 'abc', 'patternLen': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 638.752
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-20T16:32:12.323638299+01:00",
-          "end_time": "2026-10-20T16:32:12.939154253+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 22,
-          "proteum_tcase_index": 22,
-          "csv_values": {
-            "subject": "ab_m1",
-            "subjectLen": "1",
-            "pattern": "abc_m1",
-            "patternLen": "2",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat ^= 1) ;`. Chose function `pat` from build-view. Iteration 2: synthesized NEW inputs {'subject': 'ab_m1', 'subjectLen': '1', 'pattern': 'abc_m1', 'patternLen': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 615.516
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-20T16:32:13.224931133+01:00",
-          "end_time": "2026-10-20T16:32:14.280759928+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 23,
-          "proteum_tcase_index": 23,
-          "csv_values": {
-            "subject": "ab_m2",
-            "subjectLen": "5",
-            "pattern": "abc_m2",
-            "patternLen": "3",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat ^= 1) ;`. Chose function `pat` from build-view. Iteration 3: synthesized NEW inputs {'subject': 'ab_m2', 'subjectLen': '5', 'pattern': 'abc_m2', 'patternLen': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1055.828
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-20T16:32:14.591354630+01:00",
-          "end_time": "2026-10-20T16:32:15.233394979+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 24,
-          "proteum_tcase_index": 24,
-          "csv_values": {
-            "subject": "ab_m3",
-            "subjectLen": "3",
-            "pattern": "abc_m3",
-            "patternLen": "4",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat ^= 1) ;`. Chose function `pat` from build-view. Iteration 4: synthesized NEW inputs {'subject': 'ab_m3', 'subjectLen': '3', 'pattern': 'abc_m3', 'patternLen': '4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 642.0400000000001
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-20T16:32:15.518040094+01:00",
-          "end_time": "2026-10-20T16:32:16.152329395+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 25,
-          "proteum_tcase_index": 25,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "4",
-            "pattern": "abc_m4",
-            "patternLen": "5",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat ^= 1) ;`. Chose function `pat` from build-view. Iteration 5: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '4', 'pattern': 'abc_m4', 'patternLen': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 634.289
-        }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 206,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "pat",
-      "test_case_number": 30,
-      "rationality_summary": "Get on: `(isPat |= 1) ;`. Operator `u-OEBA` in function `pat`. Semantic hypothesis: a constant rewrite may leave behaviour unchanged for the value domains this harness exercises, or the constant may be dominated by later logic. Build-view fragment (truncated): 'int pat(char subject[], int subjectLen, char pattern[], int patternLen)\\n{\\n int iSub = 0;\\n int rtnIndex = -1;\\n int isPat = 0;\\n int iPat = 0;\\n while (isPat == 0 && (iSub + patternLen - 1 < subjectLen)) {\\n  if (subject[iSub] == pattern[0]) {\\n   rtnIndex = iSub;\\n   @\\nisPat = 1;@\\n\\n   for (iPat = 1; iPat < patternLen; iPat++) {\\n    if (subject[iSub + iPat] != pattern[iPat]) {\\n     rtnIndex = -1;\\n     is'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-20T16:32:16.730751827+01:00",
-      "end_time": "2026-10-20T16:32:21.881152435+01:00",
-      "duration_ms": 5150.401,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-20T16:32:16.862231616+01:00",
-          "end_time": "2026-10-20T16:32:17.478386898+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 26,
-          "proteum_tcase_index": 26,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "0",
-            "pattern": "abc",
-            "patternLen": "1",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat |= 1) ;`. Chose function `pat` from build-view. Iteration 1: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '0', 'pattern': 'abc', 'patternLen': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 616.155
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-20T16:32:17.762126637+01:00",
-          "end_time": "2026-10-20T16:32:18.406981015+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 27,
-          "proteum_tcase_index": 27,
-          "csv_values": {
-            "subject": "ab_m1",
-            "subjectLen": "1",
-            "pattern": "abc_m1",
-            "patternLen": "2",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat |= 1) ;`. Chose function `pat` from build-view. Iteration 2: synthesized NEW inputs {'subject': 'ab_m1', 'subjectLen': '1', 'pattern': 'abc_m1', 'patternLen': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 644.8549999999999
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-20T16:32:18.690504077+01:00",
-          "end_time": "2026-10-20T16:32:19.727004584+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 28,
-          "proteum_tcase_index": 28,
-          "csv_values": {
-            "subject": "ab_m2",
-            "subjectLen": "5",
-            "pattern": "abc_m2",
-            "patternLen": "3",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat |= 1) ;`. Chose function `pat` from build-view. Iteration 3: synthesized NEW inputs {'subject': 'ab_m2', 'subjectLen': '5', 'pattern': 'abc_m2', 'patternLen': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1036.5
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-20T16:32:20.013632163+01:00",
-          "end_time": "2026-10-20T16:32:20.625862941+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 29,
-          "proteum_tcase_index": 29,
-          "csv_values": {
-            "subject": "ab_m3",
-            "subjectLen": "3",
-            "pattern": "abc_m3",
-            "patternLen": "4",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat |= 1) ;`. Chose function `pat` from build-view. Iteration 4: synthesized NEW inputs {'subject': 'ab_m3', 'subjectLen': '3', 'pattern': 'abc_m3', 'patternLen': '4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 612.23
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-20T16:32:20.908735793+01:00",
-          "end_time": "2026-10-20T16:32:21.519837699+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 30,
-          "proteum_tcase_index": 30,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "4",
-            "pattern": "abc_m4",
-            "patternLen": "5",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat |= 1) ;`. Chose function `pat` from build-view. Iteration 5: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '4', 'pattern': 'abc_m4', 'patternLen': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 611.1020000000001
-        }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 207,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "pat",
-      "test_case_number": 35,
-      "rationality_summary": "Get on: `(iPat &= 1) ;`. Operator `u-OEBA` in function `pat`. Semantic hypothesis: a constant rewrite may leave behaviour unchanged for the value domains this harness exercises, or the constant may be dominated by later logic. Build-view fragment (truncated): 'int pat(char subject[], int subjectLen, char pattern[], int patternLen)\\n{\\n int iSub = 0;\\n int rtnIndex = -1;\\n int isPat = 0;\\n int iPat = 0;\\n while (isPat == 0 && (iSub + patternLen - 1 < subjectLen)) {\\n  if (subject[iSub] == pattern[0]) {\\n   rtnIndex = iSub;\\n   isPat = 1;\\n   for (@\\niPat = 1;@\\n iPat < patternLen; iPat++) {\\n    if (subject[iSub + iPat] != pattern[iPat]) {\\n     rtnIndex = -1;\\n     is'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-20T16:32:22.096250205+01:00",
-      "end_time": "2026-10-20T16:32:27.190756250+01:00",
-      "duration_ms": 5094.506,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-20T16:32:22.223044262+01:00",
-          "end_time": "2026-10-20T16:32:22.838268524+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 31,
-          "proteum_tcase_index": 31,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "0",
-            "pattern": "abc",
-            "patternLen": "1",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(iPat &= 1) ;`. Chose function `pat` from build-view. Iteration 1: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '0', 'pattern': 'abc', 'patternLen': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 615.224
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-20T16:32:23.121762659+01:00",
-          "end_time": "2026-10-20T16:32:23.738999619+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 32,
-          "proteum_tcase_index": 32,
-          "csv_values": {
-            "subject": "ab_m1",
-            "subjectLen": "1",
-            "pattern": "abc_m1",
-            "patternLen": "2",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(iPat &= 1) ;`. Chose function `pat` from build-view. Iteration 2: synthesized NEW inputs {'subject': 'ab_m1', 'subjectLen': '1', 'pattern': 'abc_m1', 'patternLen': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 617.2370000000001
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-20T16:32:24.022683362+01:00",
-          "end_time": "2026-10-20T16:32:25.015223472+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 33,
-          "proteum_tcase_index": 33,
-          "csv_values": {
-            "subject": "ab_m2",
-            "subjectLen": "5",
-            "pattern": "abc_m2",
-            "patternLen": "3",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(iPat &= 1) ;`. Chose function `pat` from build-view. Iteration 3: synthesized NEW inputs {'subject': 'ab_m2', 'subjectLen': '5', 'pattern': 'abc_m2', 'patternLen': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 992.54
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-20T16:32:25.302207752+01:00",
-          "end_time": "2026-10-20T16:32:25.937462299+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 34,
-          "proteum_tcase_index": 34,
-          "csv_values": {
-            "subject": "ab_m3",
-            "subjectLen": "3",
-            "pattern": "abc_m3",
-            "patternLen": "4",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(iPat &= 1) ;`. Chose function `pat` from build-view. Iteration 4: synthesized NEW inputs {'subject': 'ab_m3', 'subjectLen': '3', 'pattern': 'abc_m3', 'patternLen': '4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 635.255
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-20T16:32:26.222027218+01:00",
-          "end_time": "2026-10-20T16:32:26.826502514+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 35,
-          "proteum_tcase_index": 35,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "4",
-            "pattern": "abc_m4",
-            "patternLen": "5",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(iPat &= 1) ;`. Chose function `pat` from build-view. Iteration 5: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '4', 'pattern': 'abc_m4', 'patternLen': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 604.475
-        }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 208,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "pat",
-      "test_case_number": 40,
-      "rationality_summary": "Get on: `(iPat ^= 1) ;`. Operator `u-OEBA` in function `pat`. Semantic hypothesis: a constant rewrite may leave behaviour unchanged for the value domains this harness exercises, or the constant may be dominated by later logic. Build-view fragment (truncated): 'int pat(char subject[], int subjectLen, char pattern[], int patternLen)\\n{\\n int iSub = 0;\\n int rtnIndex = -1;\\n int isPat = 0;\\n int iPat = 0;\\n while (isPat == 0 && (iSub + patternLen - 1 < subjectLen)) {\\n  if (subject[iSub] == pattern[0]) {\\n   rtnIndex = iSub;\\n   isPat = 1;\\n   for (@\\niPat = 1;@\\n iPat < patternLen; iPat++) {\\n    if (subject[iSub + iPat] != pattern[iPat]) {\\n     rtnIndex = -1;\\n     is'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-20T16:32:27.401326932+01:00",
-      "end_time": "2026-10-20T16:32:32.556267386+01:00",
-      "duration_ms": 5154.941,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-20T16:32:27.534498047+01:00",
-          "end_time": "2026-10-20T16:32:28.160488093+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 36,
-          "proteum_tcase_index": 36,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "0",
-            "pattern": "abc",
-            "patternLen": "1",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(iPat ^= 1) ;`. Chose function `pat` from build-view. Iteration 1: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '0', 'pattern': 'abc', 'patternLen': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 625.99
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-20T16:32:28.449383620+01:00",
-          "end_time": "2026-10-20T16:32:29.051914163+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 37,
-          "proteum_tcase_index": 37,
-          "csv_values": {
-            "subject": "ab_m1",
-            "subjectLen": "1",
-            "pattern": "abc_m1",
-            "patternLen": "2",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(iPat ^= 1) ;`. Chose function `pat` from build-view. Iteration 2: synthesized NEW inputs {'subject': 'ab_m1', 'subjectLen': '1', 'pattern': 'abc_m1', 'patternLen': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 602.5310000000001
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-20T16:32:29.332265142+01:00",
-          "end_time": "2026-10-20T16:32:30.370409207+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 38,
-          "proteum_tcase_index": 38,
-          "csv_values": {
-            "subject": "ab_m2",
-            "subjectLen": "5",
-            "pattern": "abc_m2",
-            "patternLen": "3",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(iPat ^= 1) ;`. Chose function `pat` from build-view. Iteration 3: synthesized NEW inputs {'subject': 'ab_m2', 'subjectLen': '5', 'pattern': 'abc_m2', 'patternLen': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1038.144
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-20T16:32:30.661205504+01:00",
-          "end_time": "2026-10-20T16:32:31.260514034+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 39,
-          "proteum_tcase_index": 39,
-          "csv_values": {
-            "subject": "ab_m3",
-            "subjectLen": "3",
-            "pattern": "abc_m3",
-            "patternLen": "4",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(iPat ^= 1) ;`. Chose function `pat` from build-view. Iteration 4: synthesized NEW inputs {'subject': 'ab_m3', 'subjectLen': '3', 'pattern': 'abc_m3', 'patternLen': '4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 599.309
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-20T16:32:31.561735018+01:00",
-          "end_time": "2026-10-20T16:32:32.178829227+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 40,
-          "proteum_tcase_index": 40,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "4",
-            "pattern": "abc_m4",
-            "patternLen": "5",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(iPat ^= 1) ;`. Chose function `pat` from build-view. Iteration 5: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '4', 'pattern': 'abc_m4', 'patternLen': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 617.094
-        }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 209,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "pat",
-      "test_case_number": 45,
-      "rationality_summary": "Get on: `(iPat |= 1) ;`. Operator `u-OEBA` in function `pat`. Semantic hypothesis: a constant rewrite may leave behaviour unchanged for the value domains this harness exercises, or the constant may be dominated by later logic. Build-view fragment (truncated): 'int pat(char subject[], int subjectLen, char pattern[], int patternLen)\\n{\\n int iSub = 0;\\n int rtnIndex = -1;\\n int isPat = 0;\\n int iPat = 0;\\n while (isPat == 0 && (iSub + patternLen - 1 < subjectLen)) {\\n  if (subject[iSub] == pattern[0]) {\\n   rtnIndex = iSub;\\n   isPat = 1;\\n   for (@\\niPat = 1;@\\n iPat < patternLen; iPat++) {\\n    if (subject[iSub + iPat] != pattern[iPat]) {\\n     rtnIndex = -1;\\n     is'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-20T16:32:32.766571824+01:00",
-      "end_time": "2026-10-20T16:32:37.989263554+01:00",
-      "duration_ms": 5222.692,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-20T16:32:32.889823451+01:00",
-          "end_time": "2026-10-20T16:32:33.489403388+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 41,
-          "proteum_tcase_index": 41,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "0",
-            "pattern": "abc",
-            "patternLen": "1",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(iPat |= 1) ;`. Chose function `pat` from build-view. Iteration 1: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '0', 'pattern': 'abc', 'patternLen': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 599.58
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-20T16:32:33.790319484+01:00",
-          "end_time": "2026-10-20T16:32:34.495959481+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 42,
-          "proteum_tcase_index": 42,
-          "csv_values": {
-            "subject": "ab_m1",
-            "subjectLen": "1",
-            "pattern": "abc_m1",
-            "patternLen": "2",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(iPat |= 1) ;`. Chose function `pat` from build-view. Iteration 2: synthesized NEW inputs {'subject': 'ab_m1', 'subjectLen': '1', 'pattern': 'abc_m1', 'patternLen': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 705.6400000000001
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-20T16:32:34.775164691+01:00",
-          "end_time": "2026-10-20T16:32:35.765629288+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 43,
-          "proteum_tcase_index": 43,
-          "csv_values": {
-            "subject": "ab_m2",
-            "subjectLen": "5",
-            "pattern": "abc_m2",
-            "patternLen": "3",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(iPat |= 1) ;`. Chose function `pat` from build-view. Iteration 3: synthesized NEW inputs {'subject': 'ab_m2', 'subjectLen': '5', 'pattern': 'abc_m2', 'patternLen': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 990.465
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-20T16:32:36.089702627+01:00",
-          "end_time": "2026-10-20T16:32:36.707134857+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 44,
-          "proteum_tcase_index": 44,
-          "csv_values": {
-            "subject": "ab_m3",
-            "subjectLen": "3",
-            "pattern": "abc_m3",
-            "patternLen": "4",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(iPat |= 1) ;`. Chose function `pat` from build-view. Iteration 4: synthesized NEW inputs {'subject': 'ab_m3', 'subjectLen': '3', 'pattern': 'abc_m3', 'patternLen': '4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 617.432
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-20T16:32:36.985100541+01:00",
-          "end_time": "2026-10-20T16:32:37.596498901+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 45,
-          "proteum_tcase_index": 45,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "4",
-            "pattern": "abc_m4",
-            "patternLen": "5",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(iPat |= 1) ;`. Chose function `pat` from build-view. Iteration 5: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '4', 'pattern': 'abc_m4', 'patternLen': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              210
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 611.398
-        }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 210,
       "status": "KILLED",
       "killed_by_mutant_target": null,
       "function_under_testing": "pat",
-      "test_case_number": 46,
-      "rationality_summary": "Mutation-directed invent for Get on: `(rtnIndex &= (- 1)) ;`. Chose function `pat` from build-view. Iteration 1: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '0', 'pattern': 'abc', 'patternLen': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-      "initial_time": "2026-10-20T16:32:38.209102261+01:00",
-      "end_time": "2026-10-20T16:32:39.233095250+01:00",
-      "duration_ms": 1023.9929999999999,
+      "scenario_id": "u-OEBA-m204-a1",
+      "rationality_summary": "The mutant replaces 'isPat = 1;' with '(isPat &= 1);', which leaves isPat at 0, so the scan never stops after a full match. With subject \"abac\" and pattern \"ab\": the original matches fully at iSub=0, sets isPat=1, exits the loop, and returns 0. The mutant continues scanning; at iSub=2, subject[2]=='a' matches pattern[0], so rtnIndex becomes 2, but subject[3]=='c' != pattern[1] resets rtnIndex to -1. The loop condition (3+2-1=4 < 4) then fails, and the mutant returns -1, differing from the original's 0 on the return channel.",
+      "initial_time": "2026-11-22T22:56:19.256227739+00:00",
+      "end_time": "2026-11-22T22:57:35.409088180+00:00",
+      "generation_ms": 74896.035,
+      "execution_ms": 620.746,
+      "duration_ms": 75516.781,
       "number_of_iterations": 1,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-20T16:32:38.337429720+01:00",
-          "end_time": "2026-10-20T16:32:38.945627422+01:00",
+          "start_time": "2026-11-22T22:57:34.281088737+00:00",
+          "end_time": "2026-11-22T22:57:35.118757639+00:00",
+          "generation_ms": 74896.035,
+          "execution_ms": 620.746,
           "function_under_testing": "pat",
-          "test_case_number": 46,
-          "proteum_tcase_index": 46,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "0",
-            "pattern": "abc",
-            "patternLen": "1",
-            "expected_output": "-1"
+          "scenario_id": "u-OEBA-m204-a1",
+          "scenario": {
+            "id": "u-OEBA-m204-a1",
+            "steps": [
+              {
+                "call": "pat",
+                "args": {
+                  "subject": "abac",
+                  "subjectLen": 4,
+                  "pattern": "ab",
+                  "patternLen": 2
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(rtnIndex &= (- 1)) ;`. Chose function `pat` from build-view. Iteration 1: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '0', 'pattern': 'abc', 'patternLen': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 2,
+          "rationality": "The mutant replaces 'isPat = 1;' with '(isPat &= 1);', which leaves isPat at 0, so the scan never stops after a full match. With subject \"abac\" and pattern \"ab\": the original matches fully at iSub=0, sets isPat=1, exits the loop, and returns 0. The mutant continues scanning; at iSub=2, subject[2]=='a' matches pattern[0], so rtnIndex becomes 2, but subject[3]=='c' != pattern[1] resets rtnIndex to -1. The loop condition (3+2-1=4 < 4) then fails, and the mutant returns -1, differing from the original's 0 on the return channel.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -2158,23 +368,534 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 911,
+            "output": 2401,
+            "total": 3312,
+            "cached": 0,
+            "reasoning": 2165,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00010932,
+            "output": 0.0007203,
+            "total": 0.00082962,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 608.198
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 75516.781
         }
       ],
       "tokens_total": {
+        "input": 911.0,
+        "output": 2401.0,
+        "total": 3312.0,
+        "cached": 0.0,
+        "reasoning": 2165.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.00010932,
+        "output": 0.0007203,
+        "total": 0.00082962,
+        "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 205,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "pat",
+      "scenario_id": "u-OEBA-m205-a2",
+      "rationality_summary": "The mutation changes the match flag update to `(isPat ^= 1)`; whenever that line is reached, `isPat` is 0 because the loop continues only while it is 0, so toggling it to 1 has the same effect as assigning 1. If a later character mismatches, both versions reset the flag to 0, so their return values appear to match as well. The scenario tried `subject=\"aa\"` and `pattern=\"a\"` with both lengths set to 2 and 1, observing the return value; the original runner succeeded, but the mutant was not killed. One attempt failed before producing a scenario because the model response was missing. This is strong evidence the mutation is equivalent under these conditions, though broader inputs and any unobserved stdout or stderr behavior remain unverified.",
+      "initial_time": "2026-11-22T22:57:35.624441880+00:00",
+      "end_time": "2026-11-22T23:02:15.461731639+00:00",
+      "generation_ms": 274888.117,
+      "execution_ms": 284.898,
+      "duration_ms": 275173.015,
+      "number_of_iterations": 1,
+      "attempts": [
+        {
+          "iteration": 2,
+          "start_time": "2026-11-22T23:02:10.645853949+00:00",
+          "end_time": "2026-11-22T23:02:11.146610480+00:00",
+          "generation_ms": 4857.723,
+          "execution_ms": 284.898,
+          "function_under_testing": "pat",
+          "scenario_id": "u-OEBA-m205-a2",
+          "scenario": {
+            "id": "u-OEBA-m205-a2",
+            "steps": [
+              {
+                "call": "pat",
+                "args": {
+                  "subject": "aa",
+                  "subjectLen": 2,
+                  "pattern": "a",
+                  "patternLen": 1
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 3,
+          "rationality": "The mutant sets isPat after the first match and returns index 0; the original continues scanning and returns the later matching index 1.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 940,
+            "output": 330,
+            "total": 1270,
+            "cached": 0,
+            "reasoning": 257,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 9.4e-05,
+            "output": 0.000165,
+            "total": 0.000259,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 5142.621
+        }
+      ],
+      "tokens_total": {
+        "input": 1703.0,
+        "output": 698.0,
+        "total": 2401.0,
+        "cached": 0.0,
+        "reasoning": 453.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.0001703,
+        "output": 0.000349,
+        "total": 0.0005193,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 763,
+          "output": 368,
+          "total": 1131,
+          "cached": 0,
+          "reasoning": 196,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 7.63e-05,
+          "output": 0.000184,
+          "total": 0.0002603,
+          "source": "provider"
+        }
+      }
+    },
+    {
+      "mutant_number": 206,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "pat",
+      "scenario_id": "u-OEBA-m206-a2",
+      "rationality_summary": "The mutation changes `isPat = 1` to `(isPat |= 1)`, setting its low bit rather than assigning the value directly. Since `isPat` starts at 0 and is otherwise reset to 0, it remains either 0 or 1, so the two operations have the same effect on the pattern-search loop and its returned index. The runner tried `subject=\"aa\", pattern=\"a\"` and `subject=\"aab\", pattern=\"ab\"`, observing the return value; neither distinguished the mutant. No stdout or stderr distinction was tested in those scenarios. The mutant therefore appears equivalent for ordinary inputs, though unusual inputs or undefined behavior could still expose a difference.",
+      "initial_time": "2026-11-22T23:02:15.670581088+00:00",
+      "end_time": "2026-11-22T23:06:27.202800919+00:00",
+      "generation_ms": 246809.241,
+      "execution_ms": 563.765,
+      "duration_ms": 247373.006,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-22T23:06:07.798307706+00:00",
+          "end_time": "2026-11-22T23:06:08.280406254+00:00",
+          "generation_ms": 232000.422,
+          "execution_ms": 278.844,
+          "function_under_testing": "pat",
+          "scenario_id": "u-OEBA-m206-a1",
+          "scenario": {
+            "id": "u-OEBA-m206-a1",
+            "steps": [
+              {
+                "call": "pat",
+                "args": {
+                  "subject": "aa",
+                  "subjectLen": 2,
+                  "pattern": "a",
+                  "patternLen": 1
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 3,
+          "rationality": "With subject 'aa' and pattern 'a' (patternLen 1), the first character matches at iSub=0, so the call reaches the get_on statement (isPat |= 1). Because patternLen=1 the inner verification for-loop does not run. A second 'a' sits at iSub=1, which is still inside the scan window since iSub+patternLen-1 = 1 < subjectLen = 2. The two programs therefore diverge: whichever side latches isPat to 1 exits the while loop at the first hit and returns 0, while the side that keeps scanning continues to iSub=1 and returns 1. The return channel thus reports 0 for one program and 1 for the other, killing the mutant with a single call; no pointer binding or multi-step construction is needed.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 911,
+            "output": 41317,
+            "total": 42228,
+            "cached": 0,
+            "reasoning": 41058,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 5.9215e-05,
+            "output": 0.00991608,
+            "total": 0.009975295,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 232279.266
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-22T23:06:23.376474447+00:00",
+          "end_time": "2026-11-22T23:06:23.864628129+00:00",
+          "generation_ms": 14808.819,
+          "execution_ms": 284.921,
+          "function_under_testing": "pat",
+          "scenario_id": "u-OEBA-m206-a2",
+          "scenario": {
+            "id": "u-OEBA-m206-a2",
+            "steps": [
+              {
+                "call": "pat",
+                "args": {
+                  "subject": "aab",
+                  "subjectLen": 3,
+                  "pattern": "ab",
+                  "patternLen": 2
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 3,
+          "rationality": "The first candidate match fails on its second character, resetting isPat; the match starting at index 1 succeeds. This exercises the marked assignment after both a failed and successful candidate.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 991,
+            "output": 1634,
+            "total": 2625,
+            "cached": 0,
+            "reasoning": 1552,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 9.91e-05,
+            "output": 0.000817,
+            "total": 0.0009161,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 15093.74
+        }
+      ],
+      "tokens_total": {
+        "input": 2718.0,
+        "output": 43240.0,
+        "total": 45958.0,
+        "cached": 0.0,
+        "reasoning": 42753.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.000239915,
+        "output": 0.010877580000000001,
+        "total": 0.011117495,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 816,
+          "output": 289,
+          "total": 1105,
+          "cached": 0,
+          "reasoning": 143,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 8.16e-05,
+          "output": 0.0001445,
+          "total": 0.0002261,
+          "source": "provider"
+        }
+      }
+    },
+    {
+      "mutant_number": 207,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "pat",
+      "scenario_id": "u-OEBA-m207-a2",
+      "rationality_summary": "The mutation changes the `for`-loop initializer from resetting `iPat` to zero to applying `iPat &= 1`. Since `iPat` starts at zero, this behaves identically on the first match, and the tried scenario (`subject=\"ab\"`, `pattern=\"ab\"`) returned the same result. The scenario observed only the return value; this function produces no stdout or stderr. However, after a failed match, `iPat` may retain the mismatch position, and the mutation can make a later attempt skip comparisons and potentially change the result. One generation attempt produced no usable scenario, so the mutant remains a possible equivalent, not a confirmed equivalent.",
+      "initial_time": "2026-11-22T23:06:27.419945463+00:00",
+      "end_time": "2026-11-22T23:21:20.462713898+00:00",
+      "generation_ms": 886568.358,
+      "execution_ms": 289.721,
+      "duration_ms": 886858.079,
+      "number_of_iterations": 1,
+      "attempts": [
+        {
+          "iteration": 2,
+          "start_time": "2026-11-22T23:21:14.127610296+00:00",
+          "end_time": "2026-11-22T23:21:14.620287562+00:00",
+          "generation_ms": 9223.401,
+          "execution_ms": 289.721,
+          "function_under_testing": "pat",
+          "scenario_id": "u-OEBA-m207-a2",
+          "scenario": {
+            "id": "u-OEBA-m207-a2",
+            "steps": [
+              {
+                "call": "pat",
+                "args": {
+                  "subject": "ab",
+                  "subjectLen": 2,
+                  "pattern": "ab",
+                  "patternLen": 2
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 3,
+          "rationality": "The original returns index 0 for this match. In the mutant, the first pattern character matches, but `iPat &= 1` leaves `iPat` at 0, so the inner loop repeats indefinitely instead of advancing.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 939,
+            "output": 874,
+            "total": 1813,
+            "cached": 0,
+            "reasoning": 782,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 9.39e-05,
+            "output": 0.000437,
+            "total": 0.0005309,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 9513.122
+        }
+      ],
+      "tokens_total": {
+        "input": 1701.0,
+        "output": 1446.0,
+        "total": 3147.0,
+        "cached": 0.0,
+        "reasoning": 1212.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.00017010000000000001,
+        "output": 0.000723,
+        "total": 0.0008931,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 762,
+          "output": 572,
+          "total": 1334,
+          "cached": 0,
+          "reasoning": 430,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 7.62e-05,
+          "output": 0.000286,
+          "total": 0.0003622,
+          "source": "provider"
+        }
+      }
+    },
+    {
+      "mutant_number": 208,
+      "status": "KILLED",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "pat",
+      "scenario_id": "u-OEBA-m208-a1",
+      "rationality_summary": "Reach Get on (iPat ^= 1): the first candidate at iSub=0 ('a'=='a') evaluates the mutated for-init, so the mutation is reached. Trace both versions on subject='abXabY', pattern='abc' (subjectLen=6, patternLen=3). First candidate: original runs for(iPat=0..2), iPat=0 and 1 pass ('a','b'), mismatch at iPat=2 ('X' vs 'c') -> rtnIndex=-1, isPat=0, exit iPat=2. Mutant runs for(iPat = 0^1 = 1..2), mismatch at iPat=2 identically -> same state, iPat=2. While loop resumes (subject[1]='b', subject[2]='X' are not 'a'); at iSub=3 subject[3]=='a', a second candidate. Original re-inits iPat=0: subject[3]='a', subject[4]='b' pass, subject[5]='Y' vs pattern[2]='c' mismatches -> rtnIndex=-1, loop ends (iSub+patternLen-1=6<6 fails), returns -1. Mutant re-inits iPat = 2^1 = 3, and 3 < 3 is false, so the comparison loop is skipped entirely, isPat stays 1, while exits, returns 3. Return channel: original -1 vs mutant 3, so the mutant is killed. All accesses stay in bounds (max index read is subject[5], subjectLen=6).",
+      "initial_time": "2026-11-22T23:21:20.680904856+00:00",
+      "end_time": "2026-11-22T23:21:54.301089231+00:00",
+      "generation_ms": 32323.999,
+      "execution_ms": 633.162,
+      "duration_ms": 32957.161,
+      "number_of_iterations": 1,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-22T23:21:53.137072983+00:00",
+          "end_time": "2026-11-22T23:21:53.997657609+00:00",
+          "generation_ms": 32323.999,
+          "execution_ms": 633.162,
+          "function_under_testing": "pat",
+          "scenario_id": "u-OEBA-m208-a1",
+          "scenario": {
+            "id": "u-OEBA-m208-a1",
+            "steps": [
+              {
+                "call": "pat",
+                "args": {
+                  "subject": "abXabY",
+                  "subjectLen": 6,
+                  "pattern": "abc",
+                  "patternLen": 3
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 3,
+          "rationality": "Reach Get on (iPat ^= 1): the first candidate at iSub=0 ('a'=='a') evaluates the mutated for-init, so the mutation is reached. Trace both versions on subject='abXabY', pattern='abc' (subjectLen=6, patternLen=3). First candidate: original runs for(iPat=0..2), iPat=0 and 1 pass ('a','b'), mismatch at iPat=2 ('X' vs 'c') -> rtnIndex=-1, isPat=0, exit iPat=2. Mutant runs for(iPat = 0^1 = 1..2), mismatch at iPat=2 identically -> same state, iPat=2. While loop resumes (subject[1]='b', subject[2]='X' are not 'a'); at iSub=3 subject[3]=='a', a second candidate. Original re-inits iPat=0: subject[3]='a', subject[4]='b' pass, subject[5]='Y' vs pattern[2]='c' mismatches -> rtnIndex=-1, loop ends (iSub+patternLen-1=6<6 fails), returns -1. Mutant re-inits iPat = 2^1 = 3, and 3 < 3 is false, so the comparison loop is skipped entirely, isPat stays 1, while exits, returns 3. Return channel: original -1 vs mutant 3, so the mutant is killed. All accesses stay in bounds (max index read is subject[5], subjectLen=6).",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": [
+              209,
+              210,
+              211
+            ]
+          },
+          "tokens": {
+            "input": 910,
+            "output": 6074,
+            "total": 6984,
+            "cached": 0,
+            "reasoning": 5663,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 3.822e-05,
+            "output": 0.001117616,
+            "total": 0.001155836,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 32957.161
+        }
+      ],
+      "tokens_total": {
+        "input": 910.0,
+        "output": 6074.0,
+        "total": 6984.0,
+        "cached": 0.0,
+        "reasoning": 5663.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 3.822e-05,
+        "output": 0.001117616,
+        "total": 0.001155836,
+        "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 209,
+      "status": "KILLED",
+      "killed_by_mutant_target": 208,
+      "function_under_testing": "pat",
+      "scenario_id": "u-OEBA-m208-a1",
+      "rationality_summary": "Killed by scenario u-OEBA-m208-a1 generated for mutant 208.",
+      "initial_time": "2026-11-22T23:21:54.415017219+00:00",
+      "end_time": "2026-11-22T23:21:54.525438568+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 210,
+      "status": "KILLED",
+      "killed_by_mutant_target": 208,
+      "function_under_testing": "pat",
+      "scenario_id": "u-OEBA-m208-a1",
+      "rationality_summary": "Killed by scenario u-OEBA-m208-a1 generated for mutant 208.",
+      "initial_time": "2026-11-22T23:21:54.627850837+00:00",
+      "end_time": "2026-11-22T23:21:54.738706184+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -2186,220 +907,24 @@
     },
     {
       "mutant_number": 211,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
+      "status": "KILLED",
+      "killed_by_mutant_target": 208,
       "function_under_testing": "pat",
-      "test_case_number": 51,
-      "rationality_summary": "Get on: `(rtnIndex ^= (- 1)) ;`. Operator `u-OEBA` in function `pat`. Semantic hypothesis: an increment/decrement or ±1 rewrite may not change the asserted return/stdout if the counter is unused by this function's checks. Build-view fragment (truncated): 'int pat(char subject[], int subjectLen, char pattern[], int patternLen)\\n{\\n int iSub = 0;\\n int rtnIndex = -1;\\n int isPat = 0;\\n int iPat = 0;\\n while (isPat == 0 && (iSub + patternLen - 1 < subjectLen)) {\\n  if (subject[iSub] == pattern[0]) {\\n   rtnIndex = iSub;\\n   isPat = 1;\\n   for (iPat = 1; iPat < patternLen; iPat++) {\\n    if (subject[iSub + iPat] != pattern[iPat]) {\\n     @\\nrtnIndex = -1;@\\n\\n     is'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-20T16:32:39.439356297+01:00",
-      "end_time": "2026-10-20T16:32:44.547972730+01:00",
-      "duration_ms": 5108.616,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-20T16:32:39.568254768+01:00",
-          "end_time": "2026-10-20T16:32:40.161874223+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 47,
-          "proteum_tcase_index": 47,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "0",
-            "pattern": "abc",
-            "patternLen": "1",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(rtnIndex ^= (- 1)) ;`. Chose function `pat` from build-view. Iteration 1: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '0', 'pattern': 'abc', 'patternLen': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 593.62
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-20T16:32:40.472413750+01:00",
-          "end_time": "2026-10-20T16:32:41.095360855+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 48,
-          "proteum_tcase_index": 48,
-          "csv_values": {
-            "subject": "ab_m1",
-            "subjectLen": "1",
-            "pattern": "abc_m1",
-            "patternLen": "2",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(rtnIndex ^= (- 1)) ;`. Chose function `pat` from build-view. Iteration 2: synthesized NEW inputs {'subject': 'ab_m1', 'subjectLen': '1', 'pattern': 'abc_m1', 'patternLen': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 622.947
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-20T16:32:41.383606480+01:00",
-          "end_time": "2026-10-20T16:32:42.379347881+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 49,
-          "proteum_tcase_index": 49,
-          "csv_values": {
-            "subject": "ab_m2",
-            "subjectLen": "5",
-            "pattern": "abc_m2",
-            "patternLen": "3",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(rtnIndex ^= (- 1)) ;`. Chose function `pat` from build-view. Iteration 3: synthesized NEW inputs {'subject': 'ab_m2', 'subjectLen': '5', 'pattern': 'abc_m2', 'patternLen': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 995.741
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-20T16:32:42.668342890+01:00",
-          "end_time": "2026-10-20T16:32:43.273237237+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 50,
-          "proteum_tcase_index": 50,
-          "csv_values": {
-            "subject": "ab_m3",
-            "subjectLen": "3",
-            "pattern": "abc_m3",
-            "patternLen": "4",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(rtnIndex ^= (- 1)) ;`. Chose function `pat` from build-view. Iteration 4: synthesized NEW inputs {'subject': 'ab_m3', 'subjectLen': '3', 'pattern': 'abc_m3', 'patternLen': '4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 604.895
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-20T16:32:43.560699510+01:00",
-          "end_time": "2026-10-20T16:32:44.177627782+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 51,
-          "proteum_tcase_index": 51,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "4",
-            "pattern": "abc_m4",
-            "patternLen": "5",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(rtnIndex ^= (- 1)) ;`. Chose function `pat` from build-view. Iteration 5: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '4', 'pattern': 'abc_m4', 'patternLen': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 616.928
-        }
-      ],
+      "scenario_id": "u-OEBA-m208-a1",
+      "rationality_summary": "Killed by scenario u-OEBA-m208-a1 generated for mutant 208.",
+      "initial_time": "2026-11-22T23:21:54.845871794+00:00",
+      "end_time": "2026-11-22T23:21:54.964676253+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -2414,28 +939,42 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "pat",
-      "test_case_number": 56,
-      "rationality_summary": "Get on: `(rtnIndex |= (- 1)) ;`. Operator `u-OEBA` in function `pat`. Semantic hypothesis: an increment/decrement or ±1 rewrite may not change the asserted return/stdout if the counter is unused by this function's checks. Build-view fragment (truncated): 'int pat(char subject[], int subjectLen, char pattern[], int patternLen)\\n{\\n int iSub = 0;\\n int rtnIndex = -1;\\n int isPat = 0;\\n int iPat = 0;\\n while (isPat == 0 && (iSub + patternLen - 1 < subjectLen)) {\\n  if (subject[iSub] == pattern[0]) {\\n   rtnIndex = iSub;\\n   isPat = 1;\\n   for (iPat = 1; iPat < patternLen; iPat++) {\\n    if (subject[iSub + iPat] != pattern[iPat]) {\\n     @\\nrtnIndex = -1;@\\n\\n     is'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-20T16:32:44.764536787+01:00",
-      "end_time": "2026-10-20T16:32:49.846194124+01:00",
-      "duration_ms": 5081.658,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OEBA-m212-a2",
+      "rationality_summary": "The mutation changes the mismatch assignment to `(rtnIndex |= (-1))`; on the usual two’s-complement C implementation, OR-ing with `-1` sets `rtnIndex` to `-1`, just like the original assignment. It therefore appears to preserve the return value when a partial match fails, while leaving the search logic unchanged. I tried `subject=\"aa\", pattern=\"ax\"` and `subject=\"xax\", pattern=\"ab\"` with the supplied lengths, observing the return value; both scenarios ran on the original and did not distinguish the mutant. The function produces no stdout or stderr in these scenarios, so those channels offer no apparent difference either. Residual doubt is mainly that only these cases were tried, and the equivalence assumes the runner’s usual signed-integer representation.",
+      "initial_time": "2026-11-22T23:21:55.194930995+00:00",
+      "end_time": "2026-11-22T23:22:35.653341531+00:00",
+      "generation_ms": 33387.996,
+      "execution_ms": 568.51,
+      "duration_ms": 33956.506,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-20T16:32:44.892006951+01:00",
-          "end_time": "2026-10-20T16:32:45.509039131+01:00",
+          "start_time": "2026-11-22T23:22:10.928418672+00:00",
+          "end_time": "2026-11-22T23:22:11.424048143+00:00",
+          "generation_ms": 15602.694,
+          "execution_ms": 284.686,
           "function_under_testing": "pat",
-          "test_case_number": 52,
-          "proteum_tcase_index": 52,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "0",
-            "pattern": "abc",
-            "patternLen": "1",
-            "expected_output": "-1"
+          "scenario_id": "u-OEBA-m212-a1",
+          "scenario": {
+            "id": "u-OEBA-m212-a1",
+            "steps": [
+              {
+                "call": "pat",
+                "args": {
+                  "subject": "aa",
+                  "subjectLen": 2,
+                  "pattern": "ax",
+                  "patternLen": 2
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(rtnIndex |= (- 1)) ;`. Chose function `pat` from build-view. Iteration 1: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '0', 'pattern': 'abc', 'patternLen': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 4,
+          "rationality": "The mutant executes rtnIndex |= -1 whenever a partial match fails, which forces rtnIndex to -1; the original leaves rtnIndex at the index of the last first-character match. With subject \"aa\" (len 2) and pattern \"ax\" (len 2): at iSub=0 the loop condition (0+2-1=1 < 2) holds and subject[0]=='a'==pattern[0], so the original sets rtnIndex=0. The inner loop then mismatches subject[1]='a' vs pattern[1]='x', so the mutant ORs rtnIndex to -1 and sets isPat=0. No full match ever succeeds ('x' never appears), and at iSub=1 the condition (1+2-1=2 < 2) is false, so the loop exits. The original returns 0 while the mutant returns -1, a difference on the return channel, killing the mutant. No pointer binding or scenario_new is needed since pat returns an int and prints nothing; stdout and stderr are empty for both.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -2448,34 +987,49 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 915,
+            "output": 2849,
+            "total": 3764,
+            "cached": 0,
+            "reasoning": 2554,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 3.843e-05,
+            "output": 0.000524216,
+            "total": 0.000562646,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 617.033
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 15887.38
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-20T16:32:45.806218938+01:00",
-          "end_time": "2026-10-20T16:32:46.402931542+01:00",
+          "start_time": "2026-11-22T23:22:29.506190438+00:00",
+          "end_time": "2026-11-22T23:22:30.005583603+00:00",
+          "generation_ms": 17785.302,
+          "execution_ms": 283.824,
           "function_under_testing": "pat",
-          "test_case_number": 53,
-          "proteum_tcase_index": 53,
-          "csv_values": {
-            "subject": "ab_m1",
-            "subjectLen": "1",
-            "pattern": "abc_m1",
-            "patternLen": "2",
-            "expected_output": "-1"
+          "scenario_id": "u-OEBA-m212-a2",
+          "scenario": {
+            "id": "u-OEBA-m212-a2",
+            "steps": [
+              {
+                "call": "pat",
+                "args": {
+                  "subject": "xax",
+                  "subjectLen": 3,
+                  "pattern": "ab",
+                  "patternLen": 2
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(rtnIndex |= (- 1)) ;`. Chose function `pat` from build-view. Iteration 2: synthesized NEW inputs {'subject': 'ab_m1', 'subjectLen': '1', 'pattern': 'abc_m1', 'patternLen': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 4,
+          "rationality": "Exercises a partial match at a nonzero subject index, so the mismatch-reset expression is reached with rtnIndex set to 1.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -2488,150 +1042,52 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 995,
+            "output": 2142,
+            "total": 3137,
+            "cached": 0,
+            "reasoning": 2070,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 9.95e-05,
+            "output": 0.001071,
+            "total": 0.0011705,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 596.7130000000001
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-20T16:32:46.692075613+01:00",
-          "end_time": "2026-10-20T16:32:47.689571823+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 54,
-          "proteum_tcase_index": 54,
-          "csv_values": {
-            "subject": "ab_m2",
-            "subjectLen": "5",
-            "pattern": "abc_m2",
-            "patternLen": "3",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(rtnIndex |= (- 1)) ;`. Chose function `pat` from build-view. Iteration 3: synthesized NEW inputs {'subject': 'ab_m2', 'subjectLen': '5', 'pattern': 'abc_m2', 'patternLen': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 997.4960000000001
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-20T16:32:47.968256400+01:00",
-          "end_time": "2026-10-20T16:32:48.572597401+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 55,
-          "proteum_tcase_index": 55,
-          "csv_values": {
-            "subject": "ab_m3",
-            "subjectLen": "3",
-            "pattern": "abc_m3",
-            "patternLen": "4",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(rtnIndex |= (- 1)) ;`. Chose function `pat` from build-view. Iteration 4: synthesized NEW inputs {'subject': 'ab_m3', 'subjectLen': '3', 'pattern': 'abc_m3', 'patternLen': '4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 604.341
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-20T16:32:48.856556384+01:00",
-          "end_time": "2026-10-20T16:32:49.471158025+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 56,
-          "proteum_tcase_index": 56,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "4",
-            "pattern": "abc_m4",
-            "patternLen": "5",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(rtnIndex |= (- 1)) ;`. Chose function `pat` from build-view. Iteration 5: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '4', 'pattern': 'abc_m4', 'patternLen': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 614.602
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 18069.126
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 2730.0,
+        "output": 5532.0,
+        "total": 8262.0,
+        "cached": 0.0,
+        "reasoning": 4997.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00021993000000000002,
+        "output": 0.001865716,
+        "total": 0.002085646,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 820,
+          "output": 541,
+          "total": 1361,
+          "cached": 0,
+          "reasoning": 373,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 8.2e-05,
+          "output": 0.0002705,
+          "total": 0.0003525,
+          "source": "provider"
+        }
       }
     },
     {
@@ -2639,28 +1095,53 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "pat",
-      "test_case_number": 61,
-      "rationality_summary": "Get on: `(isPat &= 0) ;`. Operator `u-OEBA` in function `pat`. Semantic hypothesis: a constant rewrite may leave behaviour unchanged for the value domains this harness exercises, or the constant may be dominated by later logic. Build-view fragment (truncated): 'int pat(char subject[], int subjectLen, char pattern[], int patternLen)\\n{\\n int iSub = 0;\\n int rtnIndex = -1;\\n int isPat = 0;\\n int iPat = 0;\\n while (isPat == 0 && (iSub + patternLen - 1 < subjectLen)) {\\n  if (subject[iSub] == pattern[0]) {\\n   rtnIndex = iSub;\\n   isPat = 1;\\n   for (iPat = 1; iPat < patternLen; iPat++) {\\n    if (subject[iSub + iPat] != pattern[iPat]) {\\n     rtnIndex = -1;\\n     @\\nisPa'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-20T16:32:50.054652722+01:00",
-      "end_time": "2026-10-20T16:32:55.181412776+01:00",
-      "duration_ms": 5126.76,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OEBA-m213-a2",
+      "rationality_summary": "The mutation changes the mismatch reset to `(isPat &= 0)`, rather than assigning `0` directly. Since `isPat` is set to `1` before the pattern comparison, ANDing it with zero also sets it to zero, so the loop and returned index may behave identically. The runner tried `axab`/`ab` and `baab`/`ab`, observing return, stdout, and stderr, and `abxabc`/`abc`, observing the return; neither distinguished the mutant. This supports possible equivalence, though the tried cases are limited and do not establish matching behavior for every input.",
+      "initial_time": "2026-11-22T23:22:35.874243687+00:00",
+      "end_time": "2026-11-22T23:24:59.877718296+00:00",
+      "generation_ms": 138571.089,
+      "execution_ms": 572.283,
+      "duration_ms": 139143.372,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-20T16:32:50.181821357+01:00",
-          "end_time": "2026-10-20T16:32:50.808330564+01:00",
+          "start_time": "2026-11-22T23:24:38.961879317+00:00",
+          "end_time": "2026-11-22T23:24:39.457128898+00:00",
+          "generation_ms": 122958.75,
+          "execution_ms": 289.618,
           "function_under_testing": "pat",
-          "test_case_number": 57,
-          "proteum_tcase_index": 57,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "0",
-            "pattern": "abc",
-            "patternLen": "1",
-            "expected_output": "-1"
+          "scenario_id": "u-OEBA-m213-a1",
+          "scenario": {
+            "id": "u-OEBA-m213-a1",
+            "steps": [
+              {
+                "call": "pat",
+                "args": {
+                  "subject": "axab",
+                  "subjectLen": 4,
+                  "pattern": "ab",
+                  "patternLen": 2
+                }
+              },
+              {
+                "call": "pat",
+                "args": {
+                  "subject": "baab",
+                  "subjectLen": 4,
+                  "pattern": "ab",
+                  "patternLen": 2
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(isPat &= 0) ;`. Chose function `pat` from build-view. Iteration 1: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '0', 'pattern': 'abc', 'patternLen': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 4,
+          "rationality": "Get on '(isPat &= 0)' executes only when a candidate that matched pattern[0] later mismatches inside the pattern, so the input must contain a partial match that fails. The kill shape is: first candidate fails, a later candidate fully matches. The mutant clears isPat at the mismatch, so the outer while keeps scanning and returns the later match index; the original does not clear isPat at this site, so the scan stops at the first failed candidate and returns -1. Call 1: subject 'axab', pattern 'ab' - candidate at index 0 fails ('x' != 'b', reaching Get on), candidate at index 2 fully matches, so the mutant returns 2 while the original returns -1. Call 2: subject 'baab', pattern 'ab' - candidate at index 1 fails ('a' != 'b', reaching Get on), candidate at index 2 fully matches, giving the same -1 vs 2 split. Both calls differentiate the programs on the return channel.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -2673,34 +1154,49 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 911,
+            "output": 28045,
+            "total": 28956,
+            "cached": 0,
+            "reasoning": 27736,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00013665,
+            "output": 0.0140225,
+            "total": 0.01415915,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 626.509
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 123248.368
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-20T16:32:51.095945728+01:00",
-          "end_time": "2026-10-20T16:32:51.689639012+01:00",
+          "start_time": "2026-11-22T23:24:55.366465663+00:00",
+          "end_time": "2026-11-22T23:24:55.852822135+00:00",
+          "generation_ms": 15612.339,
+          "execution_ms": 282.665,
           "function_under_testing": "pat",
-          "test_case_number": 58,
-          "proteum_tcase_index": 58,
-          "csv_values": {
-            "subject": "ab_m1",
-            "subjectLen": "1",
-            "pattern": "abc_m1",
-            "patternLen": "2",
-            "expected_output": "-1"
+          "scenario_id": "u-OEBA-m213-a2",
+          "scenario": {
+            "id": "u-OEBA-m213-a2",
+            "steps": [
+              {
+                "call": "pat",
+                "args": {
+                  "subject": "abxabc",
+                  "subjectLen": 6,
+                  "pattern": "abc",
+                  "patternLen": 3
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(isPat &= 0) ;`. Chose function `pat` from build-view. Iteration 2: synthesized NEW inputs {'subject': 'ab_m1', 'subjectLen': '1', 'pattern': 'abc_m1', 'patternLen': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 4,
+          "rationality": "The candidate match at index 0 fails on its third character, so execution reaches the mutated line; scanning should then find the pattern at index 3.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -2713,179 +1209,95 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 1034,
+            "output": 1782,
+            "total": 2816,
+            "cached": 0,
+            "reasoning": 1704,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000129175,
+            "output": 0.000891,
+            "total": 0.001020175,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 593.6940000000001
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-20T16:32:52.004602245+01:00",
-          "end_time": "2026-10-20T16:32:52.968201025+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 59,
-          "proteum_tcase_index": 59,
-          "csv_values": {
-            "subject": "ab_m2",
-            "subjectLen": "5",
-            "pattern": "abc_m2",
-            "patternLen": "3",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat &= 0) ;`. Chose function `pat` from build-view. Iteration 3: synthesized NEW inputs {'subject': 'ab_m2', 'subjectLen': '5', 'pattern': 'abc_m2', 'patternLen': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 963.5989999999999
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-20T16:32:53.272516340+01:00",
-          "end_time": "2026-10-20T16:32:53.902229064+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 60,
-          "proteum_tcase_index": 60,
-          "csv_values": {
-            "subject": "ab_m3",
-            "subjectLen": "3",
-            "pattern": "abc_m3",
-            "patternLen": "4",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat &= 0) ;`. Chose function `pat` from build-view. Iteration 4: synthesized NEW inputs {'subject': 'ab_m3', 'subjectLen': '3', 'pattern': 'abc_m3', 'patternLen': '4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 629.713
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-20T16:32:54.186075351+01:00",
-          "end_time": "2026-10-20T16:32:54.787435253+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 61,
-          "proteum_tcase_index": 61,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "4",
-            "pattern": "abc_m4",
-            "patternLen": "5",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat &= 0) ;`. Chose function `pat` from build-view. Iteration 5: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '4', 'pattern': 'abc_m4', 'patternLen': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 601.36
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 15895.004
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 2805.0,
+        "output": 30138.0,
+        "total": 32943.0,
+        "cached": 0.0,
+        "reasoning": 29615.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.000351825,
+        "output": 0.015069,
+        "total": 0.015420825,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 860,
+          "output": 311,
+          "total": 1171,
+          "cached": 0,
+          "reasoning": 175,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 8.6e-05,
+          "output": 0.0001555,
+          "total": 0.0002415,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 214,
-      "status": "EQUIVALENT",
+      "status": "KILLED",
       "killed_by_mutant_target": null,
       "function_under_testing": "pat",
-      "test_case_number": 66,
-      "rationality_summary": "Get on: `(isPat ^= 0) ;`. Operator `u-OEBA` in function `pat`. Semantic hypothesis: a constant rewrite may leave behaviour unchanged for the value domains this harness exercises, or the constant may be dominated by later logic. Build-view fragment (truncated): 'int pat(char subject[], int subjectLen, char pattern[], int patternLen)\\n{\\n int iSub = 0;\\n int rtnIndex = -1;\\n int isPat = 0;\\n int iPat = 0;\\n while (isPat == 0 && (iSub + patternLen - 1 < subjectLen)) {\\n  if (subject[iSub] == pattern[0]) {\\n   rtnIndex = iSub;\\n   isPat = 1;\\n   for (iPat = 1; iPat < patternLen; iPat++) {\\n    if (subject[iSub + iPat] != pattern[iPat]) {\\n     rtnIndex = -1;\\n     @\\nisPa'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-20T16:32:55.388947185+01:00",
-      "end_time": "2026-10-20T16:33:00.538323616+01:00",
-      "duration_ms": 5149.376,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OEBA-m214-a1",
+      "rationality_summary": "The mutant replaces 'isPat = 0' with '(isPat ^= 0)', a no-op, so after a partial match fails, isPat stays 1 and the while loop exits instead of continuing the search. Subject 'aab' with pattern 'ab' forces a mismatch at index 0 (subject[1]='a' != pattern[1]='b') followed by a full match at index 1. The original resets isPat, keeps scanning, and returns 1; the mutant stops searching and returns -1, so the return channel differs.",
+      "initial_time": "2026-11-22T23:25:00.101224460+00:00",
+      "end_time": "2026-11-22T23:25:31.052860620+00:00",
+      "generation_ms": 29653.19,
+      "execution_ms": 582.84,
+      "duration_ms": 30236.03,
+      "number_of_iterations": 1,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-20T16:32:55.525351804+01:00",
-          "end_time": "2026-10-20T16:32:56.136004191+01:00",
+          "start_time": "2026-11-22T23:25:29.893820726+00:00",
+          "end_time": "2026-11-22T23:25:30.716947070+00:00",
+          "generation_ms": 29653.19,
+          "execution_ms": 582.84,
           "function_under_testing": "pat",
-          "test_case_number": 62,
-          "proteum_tcase_index": 62,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "0",
-            "pattern": "abc",
-            "patternLen": "1",
-            "expected_output": "-1"
+          "scenario_id": "u-OEBA-m214-a1",
+          "scenario": {
+            "id": "u-OEBA-m214-a1",
+            "steps": [
+              {
+                "call": "pat",
+                "args": {
+                  "subject": "aab",
+                  "subjectLen": 3,
+                  "pattern": "ab",
+                  "patternLen": 2
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(isPat ^= 0) ;`. Chose function `pat` from build-view. Iteration 1: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '0', 'pattern': 'abc', 'patternLen': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 4,
+          "rationality": "The mutant replaces 'isPat = 0' with '(isPat ^= 0)', a no-op, so after a partial match fails, isPat stays 1 and the while loop exits instead of continuing the search. Subject 'aab' with pattern 'ab' forces a mismatch at index 0 (subject[1]='a' != pattern[1]='b') followed by a full match at index 1. The original resets isPat, keeps scanning, and returns 1; the mutant stops searching and returns -1, so the return channel differs.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -2893,413 +1305,65 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": [
+              215
+            ]
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 911,
+            "output": 1234,
+            "total": 2145,
+            "cached": 0,
+            "reasoning": 1043,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 9.11e-05,
+            "output": 0.000617,
+            "total": 0.0007081,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 610.653
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-20T16:32:56.430748326+01:00",
-          "end_time": "2026-10-20T16:32:57.041545993+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 63,
-          "proteum_tcase_index": 63,
-          "csv_values": {
-            "subject": "ab_m1",
-            "subjectLen": "1",
-            "pattern": "abc_m1",
-            "patternLen": "2",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat ^= 0) ;`. Chose function `pat` from build-view. Iteration 2: synthesized NEW inputs {'subject': 'ab_m1', 'subjectLen': '1', 'pattern': 'abc_m1', 'patternLen': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 610.797
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-20T16:32:57.324359348+01:00",
-          "end_time": "2026-10-20T16:32:58.294128413+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 64,
-          "proteum_tcase_index": 64,
-          "csv_values": {
-            "subject": "ab_m2",
-            "subjectLen": "5",
-            "pattern": "abc_m2",
-            "patternLen": "3",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat ^= 0) ;`. Chose function `pat` from build-view. Iteration 3: synthesized NEW inputs {'subject': 'ab_m2', 'subjectLen': '5', 'pattern': 'abc_m2', 'patternLen': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 969.769
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-20T16:32:58.583174530+01:00",
-          "end_time": "2026-10-20T16:32:59.176567613+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 65,
-          "proteum_tcase_index": 65,
-          "csv_values": {
-            "subject": "ab_m3",
-            "subjectLen": "3",
-            "pattern": "abc_m3",
-            "patternLen": "4",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat ^= 0) ;`. Chose function `pat` from build-view. Iteration 4: synthesized NEW inputs {'subject': 'ab_m3', 'subjectLen': '3', 'pattern': 'abc_m3', 'patternLen': '4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 593.3929999999999
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-20T16:32:59.471943833+01:00",
-          "end_time": "2026-10-20T16:33:00.145747045+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 66,
-          "proteum_tcase_index": 66,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "4",
-            "pattern": "abc_m4",
-            "patternLen": "5",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat ^= 0) ;`. Chose function `pat` from build-view. Iteration 5: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '4', 'pattern': 'abc_m4', 'patternLen': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 673.804
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 30236.03
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 911.0,
+        "output": 1234.0,
+        "total": 2145.0,
+        "cached": 0.0,
+        "reasoning": 1043.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 9.11e-05,
+        "output": 0.000617,
+        "total": 0.0007081,
+        "source": "reported"
       }
     },
     {
       "mutant_number": 215,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
+      "status": "KILLED",
+      "killed_by_mutant_target": 214,
       "function_under_testing": "pat",
-      "test_case_number": 71,
-      "rationality_summary": "Get on: `(isPat |= 0) ;`. Operator `u-OEBA` in function `pat`. Semantic hypothesis: a constant rewrite may leave behaviour unchanged for the value domains this harness exercises, or the constant may be dominated by later logic. Build-view fragment (truncated): 'int pat(char subject[], int subjectLen, char pattern[], int patternLen)\\n{\\n int iSub = 0;\\n int rtnIndex = -1;\\n int isPat = 0;\\n int iPat = 0;\\n while (isPat == 0 && (iSub + patternLen - 1 < subjectLen)) {\\n  if (subject[iSub] == pattern[0]) {\\n   rtnIndex = iSub;\\n   isPat = 1;\\n   for (iPat = 1; iPat < patternLen; iPat++) {\\n    if (subject[iSub + iPat] != pattern[iPat]) {\\n     rtnIndex = -1;\\n     @\\nisPa'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-20T16:33:00.755234377+01:00",
-      "end_time": "2026-10-20T16:33:06.240081760+01:00",
-      "duration_ms": 5484.847000000001,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-20T16:33:00.886169741+01:00",
-          "end_time": "2026-10-20T16:33:01.602522056+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 67,
-          "proteum_tcase_index": 67,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "0",
-            "pattern": "abc",
-            "patternLen": "1",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat |= 0) ;`. Chose function `pat` from build-view. Iteration 1: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '0', 'pattern': 'abc', 'patternLen': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 716.3530000000001
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-20T16:33:01.928391504+01:00",
-          "end_time": "2026-10-20T16:33:02.563697563+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 68,
-          "proteum_tcase_index": 68,
-          "csv_values": {
-            "subject": "ab_m1",
-            "subjectLen": "1",
-            "pattern": "abc_m1",
-            "patternLen": "2",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat |= 0) ;`. Chose function `pat` from build-view. Iteration 2: synthesized NEW inputs {'subject': 'ab_m1', 'subjectLen': '1', 'pattern': 'abc_m1', 'patternLen': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 635.306
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-20T16:33:02.849576622+01:00",
-          "end_time": "2026-10-20T16:33:04.026569659+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 69,
-          "proteum_tcase_index": 69,
-          "csv_values": {
-            "subject": "ab_m2",
-            "subjectLen": "5",
-            "pattern": "abc_m2",
-            "patternLen": "3",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat |= 0) ;`. Chose function `pat` from build-view. Iteration 3: synthesized NEW inputs {'subject': 'ab_m2', 'subjectLen': '5', 'pattern': 'abc_m2', 'patternLen': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1176.993
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-20T16:33:04.348185986+01:00",
-          "end_time": "2026-10-20T16:33:04.959893614+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 70,
-          "proteum_tcase_index": 70,
-          "csv_values": {
-            "subject": "ab_m3",
-            "subjectLen": "3",
-            "pattern": "abc_m3",
-            "patternLen": "4",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat |= 0) ;`. Chose function `pat` from build-view. Iteration 4: synthesized NEW inputs {'subject': 'ab_m3', 'subjectLen': '3', 'pattern': 'abc_m3', 'patternLen': '4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 611.7080000000001
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-20T16:33:05.263676077+01:00",
-          "end_time": "2026-10-20T16:33:05.859848803+01:00",
-          "function_under_testing": "pat",
-          "test_case_number": 71,
-          "proteum_tcase_index": 71,
-          "csv_values": {
-            "subject": "ab_m4",
-            "subjectLen": "4",
-            "pattern": "abc_m4",
-            "patternLen": "5",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(isPat |= 0) ;`. Chose function `pat` from build-view. Iteration 5: synthesized NEW inputs {'subject': 'ab_m4', 'subjectLen': '4', 'pattern': 'abc_m4', 'patternLen': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 596.172
-        }
-      ],
+      "scenario_id": "u-OEBA-m214-a1",
+      "rationality_summary": "Killed by scenario u-OEBA-m214-a1 generated for mutant 214.",
+      "initial_time": "2026-11-22T23:25:31.166038682+00:00",
+      "end_time": "2026-11-22T23:25:31.285615057+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {

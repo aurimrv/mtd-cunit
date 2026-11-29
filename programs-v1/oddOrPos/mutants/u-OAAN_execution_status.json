@@ -3,36 +3,56 @@
   "program": "oddOrPos",
   "operator": "u-OAAN",
   "session": "S_oddOrPos",
-  "max_iterations": 5,
-  "llm_name": "composer-mutation-directed-v1",
-  "created_at": "2026-10-19T13:53:23.005464290+01:00",
-  "updated_at": "2026-10-19T13:53:39.836844215+01:00",
+  "llm_gen_models": [
+    "z-ai/glm-5.3-flash",
+    "openai/gpt-6-luna"
+  ],
+  "max_attempts": 2,
+  "llm_equiv_model": "openai/gpt-6-luna",
+  "created_at": "2026-11-12T13:52:12.475245474+00:00",
+  "updated_at": "2026-11-12T13:58:45.827316354+00:00",
   "mutants": [
     {
       "mutant_number": 88,
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "oddOrPos",
-      "test_case_number": 5,
-      "rationality_summary": "Get on: `( ((((x[i] + 2) == 1) || ((x[i] % 2) == (- 1))) || (x[i] > 0)) )`. Operator `u-OAAN` in function `oddOrPos`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'int oddOrPos(int x[], int length)\\n{\\n int count = 0;\\n int i;\\n for (i = 0; i < length; i++) {\\n  if @\\n(x[i] % 2 == 1 || x[i] % 2 == -1 || x[i] > 0)@\\n {\\n   count++;\\n  }\\n }\\n return count;\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T13:53:23.114530150+01:00",
-      "end_time": "2026-10-19T13:53:27.772730687+01:00",
-      "duration_ms": 4658.2,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OAAN-m88-a2",
+      "rationality_summary": "The mutant changes the first test from `x[i] % 2 == 1` to `x[i] + 2 == 1`, which ordinarily recognizes only `x[i] == -1`. The other clauses still count negative odd numbers and all positive numbers, so the condition appears to select the same values as the original for ordinary integers. The runner tried `[-3]` while observing the return, and `[2147483647]` while observing the return and stderr; neither produced a difference. The second case is not conclusive: adding 2 to `INT_MAX` causes signed integer overflow in C, which is undefined behavior, even if the observed run still returned the same count. Thus the mutant may be equivalent for defined executions, but the overflow case leaves residual doubt.",
+      "initial_time": "2026-11-12T13:52:12.642624657+00:00",
+      "end_time": "2026-11-12T13:53:41.730902466+00:00",
+      "generation_ms": 79299.253,
+      "execution_ms": 827.751,
+      "duration_ms": 80127.004,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-19T13:53:23.238124054+01:00",
-          "end_time": "2026-10-19T13:53:23.886694735+01:00",
+          "start_time": "2026-11-12T13:53:11.665255677+00:00",
+          "end_time": "2026-11-12T13:53:12.366419497+00:00",
+          "generation_ms": 58846.831,
+          "execution_ms": 400.298,
           "function_under_testing": "oddOrPos",
-          "test_case_number": 1,
-          "proteum_tcase_index": 1,
-          "csv_values": {
-            "x": "-2",
-            "length": "-2",
-            "expected_output": "0"
+          "scenario_id": "u-OAAN-m88-a1",
+          "scenario": {
+            "id": "u-OAAN-m88-a1",
+            "steps": [
+              {
+                "call": "oddOrPos",
+                "args": {
+                  "x": [
+                    -3
+                  ],
+                  "length": 1
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( ((((x[i] + 2) == 1) || ((x[i] % 2) == (- 1))) || (x[i] > 0)) )`. Chose function `oddOrPos` from build-view. Iteration 1: synthesized NEW inputs {'x': '-2', 'length': '-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant rewrites the odd-value test 'x[i] % 2 == 1' as '(x[i] + 2) == 1', which only holds when x[i] == -1, so it loses the general odd detection the original performs with 'x[i] % 2 == 1'. Feeding a single negative odd element, x = [-3] with length 1, reaches the mutated condition (get_on): the original classifies -3 as odd via 'x[i] % 2 == 1' and returns 1, while the mutant's replacement test fails for -3 (-3 + 2 = -1 != 1) and -3 is not greater than 0, so it returns 0. The differing return values (1 vs 0) kill the mutant on the return channel.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -45,32 +65,50 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 636,
+            "output": 14006,
+            "total": 14642,
+            "cached": 0,
+            "reasoning": 13788,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 7.632e-05,
+            "output": 0.0042018,
+            "total": 0.00427812,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 648.5699999999999
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 59247.129
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-19T13:53:24.176651781+01:00",
-          "end_time": "2026-10-19T13:53:24.808986764+01:00",
+          "start_time": "2026-11-12T13:53:33.202738952+00:00",
+          "end_time": "2026-11-12T13:53:33.908535155+00:00",
+          "generation_ms": 20452.422,
+          "execution_ms": 427.453,
           "function_under_testing": "oddOrPos",
-          "test_case_number": 2,
-          "proteum_tcase_index": 2,
-          "csv_values": {
-            "x": "-1",
-            "length": "-1",
-            "expected_output": "0"
+          "scenario_id": "u-OAAN-m88-a2",
+          "scenario": {
+            "id": "u-OAAN-m88-a2",
+            "steps": [
+              {
+                "call": "oddOrPos",
+                "args": {
+                  "x": [
+                    2147483647
+                  ],
+                  "length": 1
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( ((((x[i] + 2) == 1) || ((x[i] % 2) == (- 1))) || (x[i] > 0)) )`. Chose function `oddOrPos` from build-view. Iteration 2: synthesized NEW inputs {'x': '-1', 'length': '-1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant evaluates x[i] + 2 for INT_MAX, causing signed integer overflow, while the original only evaluates modulo and comparisons. This may expose a sanitizer diagnostic on stderr; without overflow instrumentation, the two expressions are equivalent for representable inputs and this mutant may be unkillable.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -83,144 +121,52 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 706,
+            "output": 1553,
+            "total": 2259,
+            "cached": 0,
+            "reasoning": 1453,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 7.06e-05,
+            "output": 0.0007765,
+            "total": 0.0008471,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 632.335
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T13:53:25.098580486+01:00",
-          "end_time": "2026-10-19T13:53:25.721522534+01:00",
-          "function_under_testing": "oddOrPos",
-          "test_case_number": 3,
-          "proteum_tcase_index": 3,
-          "csv_values": {
-            "x": "10",
-            "length": "0",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((((x[i] + 2) == 1) || ((x[i] % 2) == (- 1))) || (x[i] > 0)) )`. Chose function `oddOrPos` from build-view. Iteration 3: synthesized NEW inputs {'x': '10', 'length': '0'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 622.942
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T13:53:26.009853016+01:00",
-          "end_time": "2026-10-19T13:53:27.100102963+01:00",
-          "function_under_testing": "oddOrPos",
-          "test_case_number": 4,
-          "proteum_tcase_index": 4,
-          "csv_values": {
-            "x": "1",
-            "length": "1",
-            "expected_output": "1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((((x[i] + 2) == 1) || ((x[i] % 2) == (- 1))) || (x[i] > 0)) )`. Chose function `oddOrPos` from build-view. Iteration 4: synthesized NEW inputs {'x': '1', 'length': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1090.249
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T13:53:27.408009383+01:00",
-          "end_time": "2026-10-19T13:53:27.412562322+01:00",
-          "function_under_testing": "oddOrPos",
-          "test_case_number": 5,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "x": "2",
-            "length": "2",
-            "expected_output": "2"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((((x[i] + 2) == 1) || ((x[i] % 2) == (- 1))) || (x[i] > 0)) )`. Chose function `oddOrPos` from build-view. Iteration 5: synthesized NEW inputs {'x': '2', 'length': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.553
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 20879.875
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 1870.0,
+        "output": 15992.0,
+        "total": 17862.0,
+        "cached": 0.0,
+        "reasoning": 15507.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00019972,
+        "output": 0.0051948,
+        "total": 0.00539452,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 528,
+          "output": 433,
+          "total": 961,
+          "cached": 0,
+          "reasoning": 266,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 5.28e-05,
+          "output": 0.0002165,
+          "total": 0.0002693,
+          "source": "provider"
+        }
       }
     },
     {
@@ -228,180 +174,51 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "oddOrPos",
-      "test_case_number": 10,
-      "rationality_summary": "Get on: `( ((((x[i] - 2) == 1) || ((x[i] % 2) == (- 1))) || (x[i] > 0)) )`. Operator `u-OAAN` in function `oddOrPos`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'int oddOrPos(int x[], int length)\\n{\\n int count = 0;\\n int i;\\n for (i = 0; i < length; i++) {\\n  if @\\n(x[i] % 2 == 1 || x[i] % 2 == -1 || x[i] > 0)@\\n {\\n   count++;\\n  }\\n }\\n return count;\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T13:53:28.006323048+01:00",
-      "end_time": "2026-10-19T13:53:32.548797533+01:00",
-      "duration_ms": 4542.474,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OAAN-m89-a2",
+      "rationality_summary": "The mutant changes the first test from `x[i] % 2 == 1` to `(x[i] - 2) == 1`, which is equivalent to `x[i] == 3`. For `x[i] == 3`, the existing `x[i] > 0` test already makes the condition true; negative odd values are still caught by the unchanged `x[i] % 2 == -1` test, so the return value can match. A mixed positive/negative test was attempted, but the original runner did not execute successfully. A second attempt used `INT_MIN` and observed the return value and stderr, with no difference; stdout was not observed. There is residual doubt because subtracting 2 from `INT_MIN` can cause signed overflow in C, and the first test did not provide a valid comparison.",
+      "initial_time": "2026-11-12T13:53:42.036578645+00:00",
+      "end_time": "2026-11-12T13:54:43.225729816+00:00",
+      "generation_ms": 52080.321,
+      "execution_ms": 408.098,
+      "duration_ms": 52488.419,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-19T13:53:28.138272864+01:00",
-          "end_time": "2026-10-19T13:53:28.781071052+01:00",
+          "start_time": "2026-11-12T13:54:20.444204494+00:00",
+          "end_time": "2026-11-12T13:54:20.446657701+00:00",
+          "generation_ms": 38224.198,
+          "execution_ms": 0.0,
           "function_under_testing": "oddOrPos",
-          "test_case_number": 6,
-          "proteum_tcase_index": 5,
-          "csv_values": {
-            "x": "-2",
-            "length": "-2",
-            "expected_output": "0"
+          "scenario_id": "u-OAAN-m89-a1",
+          "scenario": {
+            "id": "u-OAAN-m89-a1",
+            "steps": [
+              {
+                "call": "oddOrPos",
+                "args": {
+                  "x": [
+                    3,
+                    1,
+                    5,
+                    -3,
+                    -2,
+                    0,
+                    7
+                  ],
+                  "length": 7
+                },
+                "bind": null
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( ((((x[i] - 2) == 1) || ((x[i] % 2) == (- 1))) || (x[i] > 0)) )`. Chose function `oddOrPos` from build-view. Iteration 1: synthesized NEW inputs {'x': '-2', 'length': '-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 642.799
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-19T13:53:29.083462652+01:00",
-          "end_time": "2026-10-19T13:53:29.680562831+01:00",
-          "function_under_testing": "oddOrPos",
-          "test_case_number": 7,
-          "proteum_tcase_index": 6,
-          "csv_values": {
-            "x": "-1",
-            "length": "-1",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((((x[i] - 2) == 1) || ((x[i] % 2) == (- 1))) || (x[i] > 0)) )`. Chose function `oddOrPos` from build-view. Iteration 2: synthesized NEW inputs {'x': '-1', 'length': '-1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 597.0999999999999
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T13:53:29.975716305+01:00",
-          "end_time": "2026-10-19T13:53:30.581189694+01:00",
-          "function_under_testing": "oddOrPos",
-          "test_case_number": 8,
-          "proteum_tcase_index": 7,
-          "csv_values": {
-            "x": "10",
-            "length": "0",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((((x[i] - 2) == 1) || ((x[i] % 2) == (- 1))) || (x[i] > 0)) )`. Chose function `oddOrPos` from build-view. Iteration 3: synthesized NEW inputs {'x': '10', 'length': '0'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 605.4730000000001
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T13:53:30.873364559+01:00",
-          "end_time": "2026-10-19T13:53:31.906754886+01:00",
-          "function_under_testing": "oddOrPos",
-          "test_case_number": 9,
-          "proteum_tcase_index": 8,
-          "csv_values": {
-            "x": "1",
-            "length": "1",
-            "expected_output": "1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((((x[i] - 2) == 1) || ((x[i] % 2) == (- 1))) || (x[i] > 0)) )`. Chose function `oddOrPos` from build-view. Iteration 4: synthesized NEW inputs {'x': '1', 'length': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1033.39
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T13:53:32.196702245+01:00",
-          "end_time": "2026-10-19T13:53:32.200906961+01:00",
-          "function_under_testing": "oddOrPos",
-          "test_case_number": 10,
           "proteum_tcase_index": null,
-          "csv_values": {
-            "x": "2",
-            "length": "2",
-            "expected_output": "2"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((((x[i] - 2) == 1) || ((x[i] % 2) == (- 1))) || (x[i] > 0)) )`. Chose function `oddOrPos` from build-view. Iteration 5: synthesized NEW inputs {'x': '2', 'length': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "rationality": "The mutant replaces the disjunct (x[i] % 2 == 1) with (x[i] - 2 == 1), i.e., x[i] == 3. This scenario feeds values that directly probe that clause: 3 satisfies both the original (3 % 2 == 1) and mutant (3 - 2 == 1) forms; other positive odds like 1, 5, 7 satisfy the original clause x % 2 == 1 but not the mutant's x == 3 form; -3 exercises the x % 2 == -1 disjunct shared by both; -2 and 0 satisfy neither condition in either version. The count over this mixed array is compared on the return channel to expose any divergence caused by the mutated arithmetic/logical expression.",
           "validation": {
-            "original_runner_exit_code": 1,
+            "original_runner_exit_code": null,
             "original_runner_ok": false,
             "tcase_add_ok": false,
             "exemuta_exec_ok": false
@@ -412,57 +229,151 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 636,
+            "output": 2076,
+            "total": 2712,
+            "cached": 0,
+            "reasoning": 1846,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 2.6712e-05,
+            "output": 0.000381984,
+            "total": 0.000408696,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.204000000000001
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 38224.198
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-12T13:54:34.621952897+00:00",
+          "end_time": "2026-11-12T13:54:35.302238354+00:00",
+          "generation_ms": 13856.123,
+          "execution_ms": 408.098,
+          "function_under_testing": "oddOrPos",
+          "scenario_id": "u-OAAN-m89-a2",
+          "scenario": {
+            "id": "u-OAAN-m89-a2",
+            "steps": [
+              {
+                "call": "oddOrPos",
+                "args": {
+                  "x": [
+                    -2147483648
+                  ],
+                  "length": 1
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "INT_MIN makes the mutant evaluate x[i] - 2, which overflows a 32-bit int; the original expression does not.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 728,
+            "output": 1105,
+            "total": 1833,
+            "cached": 0,
+            "reasoning": 1034,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 7.28e-05,
+            "output": 0.0005525,
+            "total": 0.0006253,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 14264.221
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 1914.0,
+        "output": 3729.0,
+        "total": 5643.0,
+        "cached": 0.0,
+        "reasoning": 3249.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.000154512,
+        "output": 0.0012084840000000001,
+        "total": 0.001362996,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 550,
+          "output": 548,
+          "total": 1098,
+          "cached": 0,
+          "reasoning": 369,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 5.5e-05,
+          "output": 0.000274,
+          "total": 0.000329,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 90,
-      "status": "KILLED",
+      "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "oddOrPos",
-      "test_case_number": 15,
-      "rationality_summary": "Mutation-directed invent for Get on: `( ((((x[i] * 2) == 1) || ((x[i] % 2) == (- 1))) || (x[i] > 0)) )`. Chose function `oddOrPos` from build-view. Iteration 5: synthesized NEW inputs {'x': '2', 'length': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-      "initial_time": "2026-10-19T13:53:32.767431877+01:00",
-      "end_time": "2026-10-19T13:53:38.631200852+01:00",
-      "duration_ms": 5863.768999999999,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OAAN-m90-a2",
+      "rationality_summary": "The mutant replaces `x[i] % 2 == 1` with `x[i] * 2 == 1`, while leaving the negative-odd and positive-value checks intact. For ordinary integers, the replacement is always false, but the removed check is redundant: every positive odd value is already counted by `x[i] > 0`, and negative odd values are caught by `% 2 == -1`. The runner tried `[-3]` observing the return, and `[-2147483648]` observing the return and stderr; neither distinguished the mutant. The function itself prints nothing, so stdout is not expected to differ. There is residual doubt around signed overflow in `x[i] * 2` for extreme values such as `INT_MIN`, since that can be undefined behavior in C and may depend on compiler and runtime.",
+      "initial_time": "2026-11-12T13:54:43.524691152+00:00",
+      "end_time": "2026-11-12T13:57:22.494641448+00:00",
+      "generation_ms": 150884.799,
+      "execution_ms": 579.398,
+      "duration_ms": 151464.197,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-19T13:53:32.908244670+01:00",
-          "end_time": "2026-10-19T13:53:33.570960694+01:00",
+          "start_time": "2026-11-12T13:56:58.460887861+00:00",
+          "end_time": "2026-11-12T13:56:58.972281566+00:00",
+          "generation_ms": 134796.782,
+          "execution_ms": 293.04,
           "function_under_testing": "oddOrPos",
-          "test_case_number": 11,
-          "proteum_tcase_index": 9,
-          "csv_values": {
-            "x": "-2",
-            "length": "-2",
-            "expected_output": "0"
+          "scenario_id": "u-OAAN-m90-a1",
+          "scenario": {
+            "id": "u-OAAN-m90-a1",
+            "steps": [
+              {
+                "call": "oddOrPos",
+                "args": {
+                  "x": [
+                    -3
+                  ],
+                  "length": 1
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( ((((x[i] * 2) == 1) || ((x[i] % 2) == (- 1))) || (x[i] > 0)) )`. Chose function `oddOrPos` from build-view. Iteration 1: synthesized NEW inputs {'x': '-2', 'length': '-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant replaces the disjunct (x[i] % 2 == 1) with (x[i] * 2 == 1). For an integer x, x * 2 is always even, so the mutant's first disjunct can never be true — the mutant permanently loses the original's first oddness test. Feeding the array [-3] with length 1 drives both versions through the loop body and evaluates the mutated Get-on condition. For x[0] = -3, the original's condition holds through its oddness test (x[i] % 2 == 1 is satisfied, and the other disjuncts x[i] % 2 == -1 and x[i] > 0 do not mask a divergence in the first disjunct), so the original increments count and returns 1. In the mutant, x[0] * 2 == -6 != 1, and with the oddness-via-+1 remainder test gone the element is not counted, so the mutant returns 0. The differing values on the return channel (1 vs 0) kill the mutant.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -475,32 +386,50 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 636,
+            "output": 6604,
+            "total": 7240,
+            "cached": 192,
+            "reasoning": 6331,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 2.652e-05,
+            "output": 0.001215136,
+            "total": 0.001241656,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 662.716
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 135089.822
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-19T13:53:33.857568389+01:00",
-          "end_time": "2026-10-19T13:53:34.461231173+01:00",
+          "start_time": "2026-11-12T13:57:15.356352109+00:00",
+          "end_time": "2026-11-12T13:57:15.847198880+00:00",
+          "generation_ms": 16088.017,
+          "execution_ms": 286.358,
           "function_under_testing": "oddOrPos",
-          "test_case_number": 12,
-          "proteum_tcase_index": 10,
-          "csv_values": {
-            "x": "-1",
-            "length": "-1",
-            "expected_output": "0"
+          "scenario_id": "u-OAAN-m90-a2",
+          "scenario": {
+            "id": "u-OAAN-m90-a2",
+            "steps": [
+              {
+                "call": "oddOrPos",
+                "args": {
+                  "x": [
+                    -2147483648
+                  ],
+                  "length": 1
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( ((((x[i] * 2) == 1) || ((x[i] % 2) == (- 1))) || (x[i] > 0)) )`. Chose function `oddOrPos` from build-view. Iteration 2: synthesized NEW inputs {'x': '-1', 'length': '-1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "INT_MIN makes the mutant evaluate x[i] * 2, which overflows a typical 32-bit int and may be reported on stderr by a sanitizer; the original does not perform that multiplication.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -513,32 +442,100 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 706,
+            "output": 1175,
+            "total": 1881,
+            "cached": 0,
+            "reasoning": 1092,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 7.06e-05,
+            "output": 0.0005875,
+            "total": 0.0006581,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 603.6629999999999
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 16374.375
+        }
+      ],
+      "tokens_total": {
+        "input": 1870.0,
+        "output": 8242.0,
+        "total": 10112.0,
+        "cached": 192.0,
+        "reasoning": 7708.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.00014992,
+        "output": 0.0020341359999999998,
+        "total": 0.002184056,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 528,
+          "output": 463,
+          "total": 991,
+          "cached": 0,
+          "reasoning": 285,
+          "source": "provider"
         },
+        "cost_usd": {
+          "input": 5.28e-05,
+          "output": 0.0002315,
+          "total": 0.0002843,
+          "source": "provider"
+        }
+      }
+    },
+    {
+      "mutant_number": 91,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "oddOrPos",
+      "scenario_id": "u-OAAN-m91-a2",
+      "rationality_summary": "The `Get on` change replaces `(x[i] % 2 == 1)` with `(x[i] / 2 == 1)`. The added condition is true only for positive values (2 or 3 in C integer arithmetic), which already satisfy `x[i] > 0`; the other conditions are unchanged, so the count—and thus the return value—matches for valid integer inputs. Two mixed-array scenarios were tried, and neither distinguished the mutant; both observed only the return value. No stdout or stderr observations were made. The evidence is limited to those scenarios, though the redundant-condition reasoning suggests the mutant is equivalent for this function.",
+      "initial_time": "2026-11-12T13:57:22.723760228+00:00",
+      "end_time": "2026-11-12T13:58:35.391408047+00:00",
+      "generation_ms": 65366.969,
+      "execution_ms": 623.202,
+      "duration_ms": 65990.171,
+      "number_of_iterations": 2,
+      "attempts": [
         {
-          "iteration": 3,
-          "start_time": "2026-10-19T13:53:34.817944257+01:00",
-          "end_time": "2026-10-19T13:53:35.432321446+01:00",
+          "iteration": 1,
+          "start_time": "2026-11-12T13:58:19.648062560+00:00",
+          "end_time": "2026-11-12T13:58:20.187384830+00:00",
+          "generation_ms": 56799.775,
+          "execution_ms": 283.002,
           "function_under_testing": "oddOrPos",
-          "test_case_number": 13,
-          "proteum_tcase_index": 11,
-          "csv_values": {
-            "x": "10",
-            "length": "0",
-            "expected_output": "0"
+          "scenario_id": "u-OAAN-m91-a1",
+          "scenario": {
+            "id": "u-OAAN-m91-a1",
+            "steps": [
+              {
+                "call": "oddOrPos",
+                "args": {
+                  "x": [
+                    2,
+                    3,
+                    5,
+                    -3,
+                    -2,
+                    0
+                  ],
+                  "length": 6
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( ((((x[i] * 2) == 1) || ((x[i] % 2) == (- 1))) || (x[i] > 0)) )`. Chose function `oddOrPos` from build-view. Iteration 3: synthesized NEW inputs {'x': '10', 'length': '0'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The mutation rewrites the first disjunct x[i]%2==1 into x[i]/2==1. The probe drives every disjunct of the mutated condition: 2 and 3 are the only integers where x/2==1 is true while x%2==1 is false, so they hit the mutated clause directly; 5 is an odd positive where x%2==1 holds but x/2==1 fails; -3 exercises the shared x%2==-1 clause for negative odds; -2 (negative even) and 0 must be rejected by both versions. Expected count is 5 (2,3,5,-3 counted; -2,0 not). Note: under C99 truncating division, {x : x/2==1} == {2,3}, which is entirely subsumed by the disjunct x[i]>0 that appears in BOTH the original and the mutant, and x%2==1 already implies x>0. Hence the two conditions are logically equivalent for every int, and no input can make the return values differ; this mutant is equivalent, and this scenario is the maximal-strength probe against it.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -551,32 +548,54 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 636,
+            "output": 5842,
+            "total": 6478,
+            "cached": 0,
+            "reasoning": 5545,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 3.339e-05,
+            "output": 0.0014605,
+            "total": 0.00149389,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 614.377
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 57082.777
         },
         {
-          "iteration": 4,
-          "start_time": "2026-10-19T13:53:35.736161035+01:00",
-          "end_time": "2026-10-19T13:53:36.834557312+01:00",
+          "iteration": 2,
+          "start_time": "2026-11-12T13:58:29.074671104+00:00",
+          "end_time": "2026-11-12T13:58:29.650241020+00:00",
+          "generation_ms": 8567.194,
+          "execution_ms": 340.2,
           "function_under_testing": "oddOrPos",
-          "test_case_number": 14,
-          "proteum_tcase_index": 12,
-          "csv_values": {
-            "x": "1",
-            "length": "1",
-            "expected_output": "1"
+          "scenario_id": "u-OAAN-m91-a2",
+          "scenario": {
+            "id": "u-OAAN-m91-a2",
+            "steps": [
+              {
+                "call": "oddOrPos",
+                "args": {
+                  "x": [
+                    -5,
+                    -2,
+                    0,
+                    1,
+                    2,
+                    3
+                  ],
+                  "length": 6
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( ((((x[i] * 2) == 1) || ((x[i] % 2) == (- 1))) || (x[i] > 0)) )`. Chose function `oddOrPos` from build-view. Iteration 4: synthesized NEW inputs {'x': '1', 'length': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "No scenario can kill this mutant. The added condition x[i] / 2 == 1 is true only for positive values 2 or 3, which are already counted by x[i] > 0. The mutant is therefore equivalent to the original for all defined inputs.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -589,32 +608,95 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 721,
+            "output": 620,
+            "total": 1341,
+            "cached": 0,
+            "reasoning": 516,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 7.21e-05,
+            "output": 0.00031,
+            "total": 0.0003821,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1098.396
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 8907.394
+        }
+      ],
+      "tokens_total": {
+        "input": 1909.0,
+        "output": 6827.0,
+        "total": 8736.0,
+        "cached": 0.0,
+        "reasoning": 6288.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.00016069,
+        "output": 0.0019529999999999999,
+        "total": 0.00211369,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 552,
+          "output": 365,
+          "total": 917,
+          "cached": 0,
+          "reasoning": 227,
+          "source": "provider"
         },
+        "cost_usd": {
+          "input": 5.52e-05,
+          "output": 0.0001825,
+          "total": 0.0002377,
+          "source": "provider"
+        }
+      }
+    },
+    {
+      "mutant_number": 92,
+      "status": "KILLED",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "oddOrPos",
+      "scenario_id": "u-OAAN-m92-a1",
+      "rationality_summary": "For x = -5: the original condition x[i] % 2 == -1 is true (C truncation gives -5 % 2 == -1), so the original counts it and returns 1. The mutant replaced the middle disjunct with (x[i] + 2) == -1: for -5, x[i] % 2 == 1 is false (-5 % 2 == -1, not 1), x[i] + 2 == -3 != -1, and x[i] > 0 is false, so the mutant returns 0. The differing return values (1 vs 0) on the return channel kill the mutant. Note x = -3 would not work since -3 + 2 == -1 satisfies the mutant's replacement disjunct; -5 avoids that accidental match.",
+      "initial_time": "2026-11-12T13:58:35.623086627+00:00",
+      "end_time": "2026-11-12T13:58:45.188828732+00:00",
+      "generation_ms": 8260.036,
+      "execution_ms": 656.334,
+      "duration_ms": 8916.37,
+      "number_of_iterations": 1,
+      "attempts": [
         {
-          "iteration": 5,
-          "start_time": "2026-10-19T13:53:37.161586211+01:00",
-          "end_time": "2026-10-19T13:53:38.344689578+01:00",
+          "iteration": 1,
+          "start_time": "2026-11-12T13:58:44.016475690+00:00",
+          "end_time": "2026-11-12T13:58:44.888709095+00:00",
+          "generation_ms": 8260.036,
+          "execution_ms": 656.334,
           "function_under_testing": "oddOrPos",
-          "test_case_number": 15,
-          "proteum_tcase_index": 13,
-          "csv_values": {
-            "x": "2",
-            "length": "2",
-            "expected_output": "1"
+          "scenario_id": "u-OAAN-m92-a1",
+          "scenario": {
+            "id": "u-OAAN-m92-a1",
+            "steps": [
+              {
+                "call": "oddOrPos",
+                "args": {
+                  "x": [
+                    -5
+                  ],
+                  "length": 1
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( ((((x[i] * 2) == 1) || ((x[i] % 2) == (- 1))) || (x[i] > 0)) )`. Chose function `oddOrPos` from build-view. Iteration 5: synthesized NEW inputs {'x': '2', 'length': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "For x = -5: the original condition x[i] % 2 == -1 is true (C truncation gives -5 % 2 == -1), so the original counts it and returns 1. The mutant replaced the middle disjunct with (x[i] + 2) == -1: for -5, x[i] % 2 == 1 is false (-5 % 2 == -1, not 1), x[i] + 2 == -3 != -1, and x[i] > 0 is false, so the mutant returns 0. The differing return values (1 vs 0) on the return channel kill the mutant. Note x = -3 would not work since -3 + 2 == -1 satisfies the mutant's replacement disjunct; -5 avoids that accidental match.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -625,103 +707,64 @@
             "target_life": "Dead",
             "target_killed": true,
             "collateral_kills": [
-              91,
-              92,
               93,
               94,
               95
             ]
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 636,
+            "output": 504,
+            "total": 1140,
+            "cached": 0,
+            "reasoning": 289,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 2.6712e-05,
+            "output": 9.2736e-05,
+            "total": 0.000119448,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1183.103
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 8916.37
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 636.0,
+        "output": 504.0,
+        "total": 1140.0,
+        "cached": 0.0,
+        "reasoning": 289.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 91,
-      "status": "KILLED",
-      "killed_by_mutant_target": 90,
-      "function_under_testing": "oddOrPos",
-      "test_case_number": 15,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T13:53:38.739553807+01:00",
-      "end_time": "2026-10-19T13:53:38.861351886+01:00",
-      "duration_ms": 121.798,
-      "number_of_iterations": 0,
-      "attempts": [],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 92,
-      "status": "KILLED",
-      "killed_by_mutant_target": 90,
-      "function_under_testing": "oddOrPos",
-      "test_case_number": 15,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T13:53:39.010068595+01:00",
-      "end_time": "2026-10-19T13:53:39.150437800+01:00",
-      "duration_ms": 140.369,
-      "number_of_iterations": 0,
-      "attempts": [],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 2.6712e-05,
+        "output": 9.2736e-05,
+        "total": 0.000119448,
+        "source": "reported"
       }
     },
     {
       "mutant_number": 93,
       "status": "KILLED",
-      "killed_by_mutant_target": 90,
+      "killed_by_mutant_target": 92,
       "function_under_testing": "oddOrPos",
-      "test_case_number": 15,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T13:53:39.259502120+01:00",
-      "end_time": "2026-10-19T13:53:39.381712803+01:00",
-      "duration_ms": 122.21,
+      "scenario_id": "u-OAAN-m92-a1",
+      "rationality_summary": "Killed by scenario u-OAAN-m92-a1 generated for mutant 92.",
+      "initial_time": "2026-11-12T13:58:45.299120515+00:00",
+      "end_time": "2026-11-12T13:58:45.405722414+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
       "number_of_iterations": 0,
       "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -734,18 +777,23 @@
     {
       "mutant_number": 94,
       "status": "KILLED",
-      "killed_by_mutant_target": 90,
+      "killed_by_mutant_target": 92,
       "function_under_testing": "oddOrPos",
-      "test_case_number": 15,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T13:53:39.495594900+01:00",
-      "end_time": "2026-10-19T13:53:39.608766761+01:00",
-      "duration_ms": 113.172,
+      "scenario_id": "u-OAAN-m92-a1",
+      "rationality_summary": "Killed by scenario u-OAAN-m92-a1 generated for mutant 92.",
+      "initial_time": "2026-11-12T13:58:45.518799839+00:00",
+      "end_time": "2026-11-12T13:58:45.628254088+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
       "number_of_iterations": 0,
       "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -758,18 +806,23 @@
     {
       "mutant_number": 95,
       "status": "KILLED",
-      "killed_by_mutant_target": 90,
+      "killed_by_mutant_target": 92,
       "function_under_testing": "oddOrPos",
-      "test_case_number": 15,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T13:53:39.729474053+01:00",
-      "end_time": "2026-10-19T13:53:39.834885616+01:00",
-      "duration_ms": 105.411,
+      "scenario_id": "u-OAAN-m92-a1",
+      "rationality_summary": "Killed by scenario u-OAAN-m92-a1 generated for mutant 92.",
+      "initial_time": "2026-11-12T13:58:45.726880306+00:00",
+      "end_time": "2026-11-12T13:58:45.825519847+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
       "number_of_iterations": 0,
       "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {

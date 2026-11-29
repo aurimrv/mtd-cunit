@@ -1,4 +1,5 @@
 #include <stdio.h>
+int takeOut(int a, int b);
 
 void trash(int x)
 {

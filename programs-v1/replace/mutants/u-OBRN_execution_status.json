@@ -1,0 +1,795 @@
+{
+  "schema_version": 1,
+  "program": "replace",
+  "operator": "u-OBRN",
+  "session": "S_replace",
+  "llm_gen_models": [
+    "z-ai/glm-5.3-flash",
+    "openai/gpt-6-luna"
+  ],
+  "max_attempts": 2,
+  "llm_equiv_model": "openai/gpt-6-luna",
+  "created_at": "2026-11-18T20:23:08.327079845+00:00",
+  "updated_at": "2026-11-18T20:40:54.129416093+00:00",
+  "mutants": [
+    {
+      "mutant_number": 1462,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "dodash",
+      "scenario_id": "u-OBRN-m1462-a2",
+      "rationality_summary": "The mutant replaces `isalnum(src[*i - 1])` with a comparison of the ctype table value against `_ISalnum`; the right endpoint check and character-order check remain unchanged. On a valid range such as `a-z`, the altered condition may still accept the range, so the expansion can match the original. The probes tried a normal `a-z` range (including via `getccl`) and a range with a space as the left endpoint, but the latter observed only `return`. Because `dodash` is `void`, and these observations do not expose changes to `dest` or `j`, an incorrectly expanded range can go undetected. Residual doubt remains that the mutant changes range membership for some inputs, and the exact comparison’s effect depends on the platform’s ctype masks.",
+      "initial_time": "2026-11-18T20:23:08.511193561+00:00",
+      "end_time": "2026-11-18T20:25:35.433024502+00:00",
+      "generation_ms": 132259.427,
+      "execution_ms": 408.284,
+      "duration_ms": 132667.711,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-18T20:25:05.147369730+00:00",
+          "end_time": "2026-11-18T20:25:05.729975338+00:00",
+          "generation_ms": 116496.023,
+          "execution_ms": 375.107,
+          "function_under_testing": "dodash",
+          "scenario_id": "u-OBRN-m1462-a1",
+          "scenario": {
+            "id": "u-OBRN-m1462-a1",
+            "steps": [
+              {
+                "call": "dodash",
+                "args": {
+                  "delim": "z",
+                  "src": "a-z",
+                  "i": [
+                    1
+                  ],
+                  "dest": "0123456789012345678901234567890123456789",
+                  "j": [
+                    5
+                  ],
+                  "maxset": 100
+                }
+              },
+              {
+                "call": "getccl",
+                "args": {
+                  "arg": "[a-z]",
+                  "i": [
+                    0
+                  ],
+                  "pat": "0123456789012345678901234567890123456789",
+                  "j": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "Step 1 calls dodash directly with delim z, src a-z, i=1, j=5, so the loop reaches the mutated dash condition (src[i] is DASH, src[i-1] is not ESCAPE, j>1, src[i+1] is not ENDSTR). Original: isalnum(a) && isalnum(z) && a<=z holds, so the range expands: dest[5..29] receive b..z, j ends at 30 and i at 3. Mutant: the rewritten test ctype_table[src[i-1]] < _ISalnum is false for a (its table entry is far larger than 8), so the else branch stores a literal dash: dest[5]=dash, j ends at 6 and i at 2. The differing dest, j and i contents are reported on the return channel. Step 2 (getccl on [a-z]) reaches the same mutated condition via getccl->dodash and leaves pat[1]=26 followed by a..z in the original versus pat[1]=3 followed by a, dash, z in the mutant, giving a second observable divergence.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 4934,
+            "output": 28377,
+            "total": 33311,
+            "cached": 0,
+            "reasoning": 27943,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0007401,
+            "output": 0.0141885,
+            "total": 0.0149286,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 116871.13
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-18T20:25:21.801840695+00:00",
+          "end_time": "2026-11-18T20:25:22.041263512+00:00",
+          "generation_ms": 15763.404,
+          "execution_ms": 33.177,
+          "function_under_testing": "dodash",
+          "scenario_id": "u-OBRN-m1462-a2",
+          "scenario": {
+            "id": "u-OBRN-m1462-a2",
+            "steps": [
+              {
+                "call": "dodash",
+                "args": {
+                  "delim": ";",
+                  "src": " -a;",
+                  "i": [
+                    2
+                  ],
+                  "dest": "XX",
+                  "j": [
+                    2
+                  ],
+                  "maxset": 100
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "With a space immediately before the dash, the original does not expand a range because space is not alphanumeric; it appends '-'. The mutant's changed test treats the space's ctype flags as less than _ISalnum, so it expands the range from '!' through 'a'. The resulting dest array differs.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 5087,
+            "output": 1359,
+            "total": 6446,
+            "cached": 0,
+            "reasoning": 1238,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0006358,
+            "output": 0.0006795,
+            "total": 0.0013153,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 15796.581
+        }
+      ],
+      "tokens_total": {
+        "input": 13495.0,
+        "output": 30660.0,
+        "total": 44155.0,
+        "cached": 0.0,
+        "reasoning": 29934.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.001810075,
+        "output": 0.01533,
+        "total": 0.017140075,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3474,
+          "output": 924,
+          "total": 4398,
+          "cached": 0,
+          "reasoning": 753,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000434175,
+          "output": 0.000462,
+          "total": 0.000896175,
+          "source": "provider"
+        }
+      }
+    },
+    {
+      "mutant_number": 1463,
+      "status": "KILLED",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "dodash",
+      "scenario_id": "u-OBRN-m1463-a1",
+      "rationality_summary": "The mutant rewrites the first isalnum(src[*i-1]) in dodash's dash test as (*__ctype_b_loc())[src[*i-1]] > _ISalnum, i.e. '&' became '>'. For any non-alnum character whose ctype table entry exceeds 4 (space has entry 24577: print|space|blank), the mutant clause is true while isalnum is false. getpat('[abcdefgh -z]') drives makepat -> getccl -> dodash: after storing literals a..h and space, j=11 when dodash sits on '-' at i=10 with src[i-1]=' ', src[i+1]='z', *j>1 and src[i+1]!=NUL, so the mutated predicate is reached and evaluated. Original: isalnum(' ')=0, so it stores '-' literally, the pattern stays tiny, makepat's final addstr(ENDSTR) succeeds, makepat returns 13 and getpat returns 1. Mutant: the range branch executes, storing chars 33..122 (90 addstr calls); j reaches maxset=100, so makepat's final addstr(ENDSTR) fails, junk=false, makepat returns 0 and getpat returns 0. The return channel therefore shows 1 for the original vs 0 for the mutant, killing it.",
+      "initial_time": "2026-11-18T20:25:35.647033593+00:00",
+      "end_time": "2026-11-18T20:27:16.157361733+00:00",
+      "generation_ms": 98905.457,
+      "execution_ms": 951.017,
+      "duration_ms": 99856.474,
+      "number_of_iterations": 1,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-18T20:27:14.692501305+00:00",
+          "end_time": "2026-11-18T20:27:15.858643340+00:00",
+          "generation_ms": 98905.457,
+          "execution_ms": 951.017,
+          "function_under_testing": "dodash",
+          "scenario_id": "u-OBRN-m1463-a1",
+          "scenario": {
+            "id": "u-OBRN-m1463-a1",
+            "steps": [
+              {
+                "call": "getpat",
+                "args": {
+                  "arg": "[abcdefgh -z]",
+                  "pat": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant rewrites the first isalnum(src[*i-1]) in dodash's dash test as (*__ctype_b_loc())[src[*i-1]] > _ISalnum, i.e. '&' became '>'. For any non-alnum character whose ctype table entry exceeds 4 (space has entry 24577: print|space|blank), the mutant clause is true while isalnum is false. getpat('[abcdefgh -z]') drives makepat -> getccl -> dodash: after storing literals a..h and space, j=11 when dodash sits on '-' at i=10 with src[i-1]=' ', src[i+1]='z', *j>1 and src[i+1]!=NUL, so the mutated predicate is reached and evaluated. Original: isalnum(' ')=0, so it stores '-' literally, the pattern stays tiny, makepat's final addstr(ENDSTR) succeeds, makepat returns 13 and getpat returns 1. Mutant: the range branch executes, storing chars 33..122 (90 addstr calls); j reaches maxset=100, so makepat's final addstr(ENDSTR) fails, junk=false, makepat returns 0 and getpat returns 0. The return channel therefore shows 1 for the original vs 0 for the mutant, killing it.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": [
+              1465,
+              1467
+            ]
+          },
+          "tokens": {
+            "input": 4934,
+            "output": 23394,
+            "total": 28328,
+            "cached": 0,
+            "reasoning": 22982,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0007401,
+            "output": 0.011697,
+            "total": 0.0124371,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 99856.474
+        }
+      ],
+      "tokens_total": {
+        "input": 4934.0,
+        "output": 23394.0,
+        "total": 28328.0,
+        "cached": 0.0,
+        "reasoning": 22982.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.0007401,
+        "output": 0.011697,
+        "total": 0.0124371,
+        "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 1465,
+      "status": "KILLED",
+      "killed_by_mutant_target": 1463,
+      "function_under_testing": "dodash",
+      "scenario_id": "u-OBRN-m1463-a1",
+      "rationality_summary": "Killed by scenario u-OBRN-m1463-a1 generated for mutant 1463.",
+      "initial_time": "2026-11-18T20:27:16.266939068+00:00",
+      "end_time": "2026-11-18T20:27:16.366874654+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 1467,
+      "status": "KILLED",
+      "killed_by_mutant_target": 1463,
+      "function_under_testing": "dodash",
+      "scenario_id": "u-OBRN-m1463-a1",
+      "rationality_summary": "Killed by scenario u-OBRN-m1463-a1 generated for mutant 1463.",
+      "initial_time": "2026-11-18T20:27:16.462537936+00:00",
+      "end_time": "2026-11-18T20:27:16.557795658+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 1464,
+      "status": "KILLED",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "dodash",
+      "scenario_id": "u-OBRN-m1464-a1",
+      "rationality_summary": "The mutant replaces isalnum(src[i-1]) with ctype_table[src[i-1]] <= _ISalnum (=8): true for control characters (table entry 2) but false for letters/digits (entries ~50000), inverting the range-expansion guard. Step 1 reaches the mutated condition directly: scanning src = SOH SOH SOH - 9 from i=1, at the dash j=2>1, src[i-1] is control char 1 (entry 2 <= 8) and src[i+1]='9' carries the alnum bit, so only the mutant takes the range branch; dest/j end as chars 1,1,2..57 with j=58 versus the original's literal dash giving 1,1,'-','9' with j=4, which differs on the return channel if void-call arrays are reported. Step 2 reaches the same condition through getpat on the class [char1 - 'z']: only the mutant expands the range, addstr succeeds for k=2..98 driving j to exactly MAXPAT=100, so makepat's final addstr(ENDSTR) fails (junk=false) and getpat returns 0, while the original stores '-' as a literal set member and returns 1 - a clean return-channel kill that needs no state carryover. If the pat buffer persists across steps, amatch('5') then returns 1 vs -1, and subline substitutes both '5' and the newline (both lie in the mutated set 1..98), printing XX instead of 5 followed by a newline on stdout.",
+      "initial_time": "2026-11-18T20:27:16.760606272+00:00",
+      "end_time": "2026-11-18T20:34:13.754664870+00:00",
+      "generation_ms": 415091.028,
+      "execution_ms": 1236.678,
+      "duration_ms": 416327.706,
+      "number_of_iterations": 1,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-18T20:34:12.001245466+00:00",
+          "end_time": "2026-11-18T20:34:13.459212467+00:00",
+          "generation_ms": 415091.028,
+          "execution_ms": 1236.678,
+          "function_under_testing": "dodash",
+          "scenario_id": "u-OBRN-m1464-a1",
+          "scenario": {
+            "id": "u-OBRN-m1464-a1",
+            "steps": [
+              {
+                "call": "dodash",
+                "args": {
+                  "delim": "]",
+                  "src": "\u0001\u0001\u0001-9",
+                  "i": [
+                    1
+                  ],
+                  "dest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "j": [
+                    0
+                  ],
+                  "maxset": 100
+                }
+              },
+              {
+                "call": "getpat",
+                "args": {
+                  "arg": "[\u0001-z]",
+                  "pat": "[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }
+              },
+              {
+                "call": "amatch",
+                "args": {
+                  "lin": "5",
+                  "offset": 0,
+                  "pat": "[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "j": 0
+                }
+              },
+              {
+                "call": "subline",
+                "args": {
+                  "lin": "5\n",
+                  "pat": "[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "sub": "X"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 2,
+          "rationality": "The mutant replaces isalnum(src[i-1]) with ctype_table[src[i-1]] <= _ISalnum (=8): true for control characters (table entry 2) but false for letters/digits (entries ~50000), inverting the range-expansion guard. Step 1 reaches the mutated condition directly: scanning src = SOH SOH SOH - 9 from i=1, at the dash j=2>1, src[i-1] is control char 1 (entry 2 <= 8) and src[i+1]='9' carries the alnum bit, so only the mutant takes the range branch; dest/j end as chars 1,1,2..57 with j=58 versus the original's literal dash giving 1,1,'-','9' with j=4, which differs on the return channel if void-call arrays are reported. Step 2 reaches the same condition through getpat on the class [char1 - 'z']: only the mutant expands the range, addstr succeeds for k=2..98 driving j to exactly MAXPAT=100, so makepat's final addstr(ENDSTR) fails (junk=false) and getpat returns 0, while the original stores '-' as a literal set member and returns 1 - a clean return-channel kill that needs no state carryover. If the pat buffer persists across steps, amatch('5') then returns 1 vs -1, and subline substitutes both '5' and the newline (both lie in the mutated set 1..98), printing XX instead of 5 followed by a newline on stdout.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 4934,
+            "output": 55219,
+            "total": 60153,
+            "cached": 0,
+            "reasoning": 54610,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000532872,
+            "output": 0.01932665,
+            "total": 0.019859522,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 416327.706
+        }
+      ],
+      "tokens_total": {
+        "input": 4934.0,
+        "output": 55219.0,
+        "total": 60153.0,
+        "cached": 0.0,
+        "reasoning": 54610.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.000532872,
+        "output": 0.01932665,
+        "total": 0.019859522,
+        "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 1466,
+      "status": "KILLED",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "dodash",
+      "scenario_id": "u-OBRN-m1466-a1",
+      "rationality_summary": "The mutation rewrites isalnum(src[*i-1]) as ctype_table[src[*i-1]] == _ISalnum. In the C locale every alnum character's table entry also carries the print/graph and alpha/digit bits, so the entry never equals _ISalnum (8) alone; the mutant's range test is always false, so it always stores '-' literally instead of expanding a dash range. Step 1 calls getpat(\"[a-z][a-z][a-z][a-z]\", buf), which reaches dodash through makepat/getccl: each '-' is processed with *j>1 and right operand 'z' (and left operand 'a' != ESCAPE), so the mutated condition is evaluated four times. Original: each class expands to 26 characters (28 bytes per class), so during the 4th class addstr reaches maxset=100, the final addstr(ENDSTR) fails, junk=false, makepat returns 0 and getpat returns 0. Mutant: each class stores only 'a','-','z' (5 bytes per class), the buffer never fills, ENDSTR is added successfully, makepat returns 20 and getpat returns 1. The return channel therefore differs (0 vs 1). Step 2 calls dodash directly on \"[a-c]\" with *j=2 so the condition is evaluated again; the original fills dest with 'a','b','c' while the mutant stores 'a','-','c' (dest[3] 'b' vs '-'), so any reported array state differs as well.",
+      "initial_time": "2026-11-18T20:34:13.968610719+00:00",
+      "end_time": "2026-11-18T20:37:51.581987100+00:00",
+      "generation_ms": 216091.716,
+      "execution_ms": 868.839,
+      "duration_ms": 216960.555,
+      "number_of_iterations": 1,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-18T20:37:50.199834920+00:00",
+          "end_time": "2026-11-18T20:37:51.287234827+00:00",
+          "generation_ms": 216091.716,
+          "execution_ms": 868.839,
+          "function_under_testing": "dodash",
+          "scenario_id": "u-OBRN-m1466-a1",
+          "scenario": {
+            "id": "u-OBRN-m1466-a1",
+            "steps": [
+              {
+                "call": "getpat",
+                "args": {
+                  "arg": "[a-z][a-z][a-z][a-z]",
+                  "pat": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                }
+              },
+              {
+                "call": "dodash",
+                "args": {
+                  "delim": "]",
+                  "src": "[a-c]",
+                  "i": [
+                    1
+                  ],
+                  "dest": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+                  "j": [
+                    2
+                  ],
+                  "maxset": 100
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 3,
+          "rationality": "The mutation rewrites isalnum(src[*i-1]) as ctype_table[src[*i-1]] == _ISalnum. In the C locale every alnum character's table entry also carries the print/graph and alpha/digit bits, so the entry never equals _ISalnum (8) alone; the mutant's range test is always false, so it always stores '-' literally instead of expanding a dash range. Step 1 calls getpat(\"[a-z][a-z][a-z][a-z]\", buf), which reaches dodash through makepat/getccl: each '-' is processed with *j>1 and right operand 'z' (and left operand 'a' != ESCAPE), so the mutated condition is evaluated four times. Original: each class expands to 26 characters (28 bytes per class), so during the 4th class addstr reaches maxset=100, the final addstr(ENDSTR) fails, junk=false, makepat returns 0 and getpat returns 0. Mutant: each class stores only 'a','-','z' (5 bytes per class), the buffer never fills, ENDSTR is added successfully, makepat returns 20 and getpat returns 1. The return channel therefore differs (0 vs 1). Step 2 calls dodash directly on \"[a-c]\" with *j=2 so the condition is evaluated again; the original fills dest with 'a','b','c' while the mutant stores 'a','-','c' (dest[3] 'b' vs '-'), so any reported array state differs as well.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": [
+              1468,
+              1470,
+              1472
+            ]
+          },
+          "tokens": {
+            "input": 4934,
+            "output": 43116,
+            "total": 48050,
+            "cached": 0,
+            "reasoning": 42563,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0007401,
+            "output": 0.021558,
+            "total": 0.0222981,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 216960.555
+        }
+      ],
+      "tokens_total": {
+        "input": 4934.0,
+        "output": 43116.0,
+        "total": 48050.0,
+        "cached": 0.0,
+        "reasoning": 42563.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.0007401,
+        "output": 0.021558,
+        "total": 0.0222981,
+        "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 1468,
+      "status": "KILLED",
+      "killed_by_mutant_target": 1466,
+      "function_under_testing": "dodash",
+      "scenario_id": "u-OBRN-m1466-a1",
+      "rationality_summary": "Killed by scenario u-OBRN-m1466-a1 generated for mutant 1466.",
+      "initial_time": "2026-11-18T20:37:51.693643081+00:00",
+      "end_time": "2026-11-18T20:37:51.805653585+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 1470,
+      "status": "KILLED",
+      "killed_by_mutant_target": 1466,
+      "function_under_testing": "dodash",
+      "scenario_id": "u-OBRN-m1466-a1",
+      "rationality_summary": "Killed by scenario u-OBRN-m1466-a1 generated for mutant 1466.",
+      "initial_time": "2026-11-18T20:37:51.917118158+00:00",
+      "end_time": "2026-11-18T20:37:52.027044867+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 1472,
+      "status": "KILLED",
+      "killed_by_mutant_target": 1466,
+      "function_under_testing": "dodash",
+      "scenario_id": "u-OBRN-m1466-a1",
+      "rationality_summary": "Killed by scenario u-OBRN-m1466-a1 generated for mutant 1466.",
+      "initial_time": "2026-11-18T20:37:52.128738218+00:00",
+      "end_time": "2026-11-18T20:37:52.231065669+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 1469,
+      "status": "KILLED",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "dodash",
+      "scenario_id": "u-OBRN-m1469-a1",
+      "rationality_summary": "The mutant replaces isalnum(src[i+1]) with (__ctype_b_loc()[src[i+1]] > _ISalnum). For a printable non-alnum char like '~' the table entry is print|graph|punct = 49216, which is > 128 (_ISalnum), so the mutant accepts '~' as a range endpoint, while the original isalnum('~') is false. Calling getpat on '[0-~0-~0-~]' drives makepat -> getccl -> dodash, so the mutated condition is evaluated (Get reached). In the original, each '-' inside the class just adds a dash (j ends at 11, pattern length small). In the mutant, each '0-~' expands k = 49..126 (78 addstr calls); the second range pushes j to MAXPAT = 100, so the final addstr(ENDSTR) in makepat fails (junk = false) and makepat returns 0, making getpat return 0. The original getpat returns 1 (makepat returns 11 > 0). Thus original and mutant differ on the return channel (1 vs 0). The pat buffer is a 100-char scratch string, large enough for the writes capped at index 99 by maxset = 100, and no out-of-bounds access occurs.",
+      "initial_time": "2026-11-18T20:37:52.436546408+00:00",
+      "end_time": "2026-11-18T20:40:53.704840143+00:00",
+      "generation_ms": 179475.122,
+      "execution_ms": 1134.834,
+      "duration_ms": 180609.956,
+      "number_of_iterations": 1,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-18T20:40:52.056228558+00:00",
+          "end_time": "2026-11-18T20:40:53.405302777+00:00",
+          "generation_ms": 179475.122,
+          "execution_ms": 1134.834,
+          "function_under_testing": "dodash",
+          "scenario_id": "u-OBRN-m1469-a1",
+          "scenario": {
+            "id": "u-OBRN-m1469-a1",
+            "steps": [
+              {
+                "call": "getpat",
+                "args": {
+                  "arg": "[0-~0-~0-~]",
+                  "pat": "0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 4,
+          "rationality": "The mutant replaces isalnum(src[i+1]) with (__ctype_b_loc()[src[i+1]] > _ISalnum). For a printable non-alnum char like '~' the table entry is print|graph|punct = 49216, which is > 128 (_ISalnum), so the mutant accepts '~' as a range endpoint, while the original isalnum('~') is false. Calling getpat on '[0-~0-~0-~]' drives makepat -> getccl -> dodash, so the mutated condition is evaluated (Get reached). In the original, each '-' inside the class just adds a dash (j ends at 11, pattern length small). In the mutant, each '0-~' expands k = 49..126 (78 addstr calls); the second range pushes j to MAXPAT = 100, so the final addstr(ENDSTR) in makepat fails (junk = false) and makepat returns 0, making getpat return 0. The original getpat returns 1 (makepat returns 11 > 0). Thus original and mutant differ on the return channel (1 vs 0). The pat buffer is a 100-char scratch string, large enough for the writes capped at index 99 by maxset = 100, and no out-of-bounds access occurs.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": [
+              1471,
+              1473
+            ]
+          },
+          "tokens": {
+            "input": 4934,
+            "output": 24419,
+            "total": 29353,
+            "cached": 0,
+            "reasoning": 24009,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000532872,
+            "output": 0.00854665,
+            "total": 0.009079522,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 180609.956
+        }
+      ],
+      "tokens_total": {
+        "input": 4934.0,
+        "output": 24419.0,
+        "total": 29353.0,
+        "cached": 0.0,
+        "reasoning": 24009.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.000532872,
+        "output": 0.00854665,
+        "total": 0.009079522,
+        "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 1471,
+      "status": "KILLED",
+      "killed_by_mutant_target": 1469,
+      "function_under_testing": "dodash",
+      "scenario_id": "u-OBRN-m1469-a1",
+      "rationality_summary": "Killed by scenario u-OBRN-m1469-a1 generated for mutant 1469.",
+      "initial_time": "2026-11-18T20:40:53.816139841+00:00",
+      "end_time": "2026-11-18T20:40:53.923992424+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 1473,
+      "status": "KILLED",
+      "killed_by_mutant_target": 1469,
+      "function_under_testing": "dodash",
+      "scenario_id": "u-OBRN-m1469-a1",
+      "rationality_summary": "Killed by scenario u-OBRN-m1469-a1 generated for mutant 1469.",
+      "initial_time": "2026-11-18T20:40:54.025838814+00:00",
+      "end_time": "2026-11-18T20:40:54.127706456+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    }
+  ]
+}

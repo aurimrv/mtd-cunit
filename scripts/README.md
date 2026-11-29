@@ -9,6 +9,7 @@ Shared flags:
 | `--programs-dir <path>` | Directory with one subdirectory per program. |
 | `--programs-file <path>` | Program names, one per line. `#` starts a comment. The path is used as given and is not prefixed with `--programs-dir`. |
 | `--program <name>` | One program. When set, `--programs-file` is ignored. Accepted by `prepare-programs.py` and `clean-programs.sh` only. |
+| `--project <name>` | One name from `--programs-file`. The other names are not run. Accepted by `02-run-adequate-suites.sh` only. |
 | `--operators-list <path>` | Operator rows `OP_CODE,OP_ACRONYM`. Default: `scripts/unit-operators-list.txt`. |
 
 `00-create-test-session.sh` and `02-run-adequate-suites.sh` require `--programs-file`.
@@ -16,7 +17,7 @@ Shared flags:
 ## Pipeline
 
 ```text
-prepare-programs.py          programs-c99-with-cunit → experiment directory
+prepare-programs.py          programs-c99-clean → experiment directory
 00-create-test-session.sh    Proteum session, unit mutants, mutant inventory
 02-run-adequate-suites.sh    adequate scenario set per unit operator
 clean-programs.sh            drop a session and generated scenarios
@@ -26,7 +27,7 @@ clean-programs.sh            drop a session and generated scenarios
 
 ### `prepare-programs.py`
 
-Copies each selected program from `programs-c99-with-cunit` and writes `scenario_dispatch.c`, `compile_cunit.txt`, and `compile_cunit_instrum.txt`. Scenarios, golden traces, and `testset.txt` start empty. A program that already has a Proteum session is left untouched. `functions.txt` is copied with the sources; its names must be the real C function names (`abss` in Calculation).
+Copies each selected program from `programs-c99-clean` and writes `scenario_dispatch.c`, `compile_cunit.txt`, and `compile_cunit_instrum.txt`. Scenarios, golden traces, and `testset.txt` start empty. A program that already has a Proteum session is left untouched. `functions.txt` is copied with the sources; its names must be the real C function names (`abss` in Calculation).
 
 ```bash
 python3 scripts/prepare-programs.py \
@@ -85,6 +86,11 @@ cp .env.example .env
 scripts/02-run-adequate-suites.sh \
   --programs-dir programs-v2 \
   --programs-file programs-v2/files-next.txt
+
+scripts/02-run-adequate-suites.sh \
+  --programs-dir programs-v1 \
+  --programs-file programs-v1/files.txt \
+  --project Calculation
 ```
 
 Logs: `<prog>/mutants/adequate-run-logs/<OP>.log`. Summary after each operator: `<prog>/mutants/adequate-suite-summary.json` and `.csv`, with `sum_generation_ms` (LLM calls), `sum_execution_ms` (`exemuta -exec`), and `sum_duration_ms` (their sum). Operators that already have a status file and no alive mutants are skipped.

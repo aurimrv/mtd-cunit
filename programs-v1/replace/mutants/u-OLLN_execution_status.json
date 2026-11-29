@@ -1,0 +1,1828 @@
+{
+  "schema_version": 1,
+  "program": "replace",
+  "operator": "u-OLLN",
+  "session": "S_replace",
+  "llm_gen_models": [
+    "z-ai/glm-5.3-flash",
+    "openai/gpt-6-luna"
+  ],
+  "max_attempts": 2,
+  "llm_equiv_model": "openai/gpt-6-luna",
+  "created_at": "2026-11-19T19:40:34.704619526+00:00",
+  "updated_at": "2026-11-19T20:43:14.762103147+00:00",
+  "mutants": [
+    {
+      "mutant_number": 1623,
+      "status": "KILLED",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "dodash",
+      "scenario_id": "u-OLLN-m1623-a1",
+      "rationality_summary": "The mutant swaps && for || in dodash's loop guard, giving ((src[i]!=delim)||(src[i]!=0)), which is a tautology whenever delim is not NUL: it can only be false if src[i] equals delim and NUL at the same time. The step calls getccl on '[a-c]' with i=[0] and j=[0], so dodash runs with delim=']' and the guard is reached. Original: the guard fails at the ']' at index 4 after emitting a, b, c (the a-c range goes through the alnum branch), pat[1] is set to 3, and getccl returns 1 on the return channel. Mutant: at src[i]=']' the guard evaluates (false||true)=true and at the trailing NUL (true||false)=true, so the loop can never terminate; i keeps advancing past the end of the argument buffer, reading out-of-bounds memory (addstr stores are capped by maxset=100, so the destination stays in bounds) until the process segfaults or hangs. The original returns 1 while the mutant crashes or times out, so the observed channels differ and the mutant is killed.",
+      "initial_time": "2026-11-19T19:40:34.887560229+00:00",
+      "end_time": "2026-11-19T19:41:59.623659238+00:00",
+      "generation_ms": 82419.721,
+      "execution_ms": 1628.911,
+      "duration_ms": 84048.632,
+      "number_of_iterations": 1,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-19T19:41:57.448600117+00:00",
+          "end_time": "2026-11-19T19:41:59.326880044+00:00",
+          "generation_ms": 82419.721,
+          "execution_ms": 1628.911,
+          "function_under_testing": "dodash",
+          "scenario_id": "u-OLLN-m1623-a1",
+          "scenario": {
+            "id": "u-OLLN-m1623-a1",
+            "steps": [
+              {
+                "call": "getccl",
+                "args": {
+                  "arg": "[a-c]",
+                  "i": [
+                    0
+                  ],
+                  "pat": "aaaaaaaaaaaaaaaaaaaa",
+                  "j": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant swaps && for || in dodash's loop guard, giving ((src[i]!=delim)||(src[i]!=0)), which is a tautology whenever delim is not NUL: it can only be false if src[i] equals delim and NUL at the same time. The step calls getccl on '[a-c]' with i=[0] and j=[0], so dodash runs with delim=']' and the guard is reached. Original: the guard fails at the ']' at index 4 after emitting a, b, c (the a-c range goes through the alnum branch), pat[1] is set to 3, and getccl returns 1 on the return channel. Mutant: at src[i]=']' the guard evaluates (false||true)=true and at the trailing NUL (true||false)=true, so the loop can never terminate; i keeps advancing past the end of the argument buffer, reading out-of-bounds memory (addstr stores are capped by maxset=100, so the destination stays in bounds) until the process segfaults or hangs. The original returns 1 while the mutant crashes or times out, so the observed channels differ and the mutant is killed.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 4867,
+            "output": 19220,
+            "total": 24087,
+            "cached": 0,
+            "reasoning": 18883,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00073005,
+            "output": 0.00961,
+            "total": 0.01034005,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 84048.632
+        }
+      ],
+      "tokens_total": {
+        "input": 4867.0,
+        "output": 19220.0,
+        "total": 24087.0,
+        "cached": 0.0,
+        "reasoning": 18883.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.00073005,
+        "output": 0.00961,
+        "total": 0.01034005,
+        "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 1624,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "dodash",
+      "scenario_id": "u-OLLN-m1624-a2",
+      "rationality_summary": "The `Get on` change replaces `(*j <= 1 || src[*i + 1] == '\\0')` with `(*j <= 1 && src[*i + 1] == '\\0')`, so a dash is treated literally only when both conditions hold. The runner tried `a-e` and `a-b` with `j == 0`, where the original treats the dash literally but the mutant can expand a range; it also tried `x-`, where both versions treat the trailing dash literally. These cases can still match under the runner because `dodash` is `void` and the observations were limited to return value, stdout, and stderr—not changes to `dest`, `j`, or `i`. Thus the mutant may alter the parsed character set without changing anything the scenario observes. There is residual doubt because callers that inspect the destination or updated indices could distinguish the versions.",
+      "initial_time": "2026-11-19T19:41:59.832317308+00:00",
+      "end_time": "2026-11-19T19:44:19.087670080+00:00",
+      "generation_ms": 130636.607,
+      "execution_ms": 858.772,
+      "duration_ms": 131495.379,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-19T19:43:55.316845028+00:00",
+          "end_time": "2026-11-19T19:43:56.050466127+00:00",
+          "generation_ms": 115340.099,
+          "execution_ms": 488.84,
+          "function_under_testing": "dodash",
+          "scenario_id": "u-OLLN-m1624-a1",
+          "scenario": {
+            "id": "u-OLLN-m1624-a1",
+            "steps": [
+              {
+                "call": "dodash",
+                "args": {
+                  "delim": "e",
+                  "src": "a-e",
+                  "i": [
+                    1
+                  ],
+                  "dest": "0000000000",
+                  "j": [
+                    0
+                  ],
+                  "maxset": 100
+                }
+              },
+              {
+                "call": "dodash",
+                "args": {
+                  "delim": "]",
+                  "src": "x-",
+                  "i": [
+                    1
+                  ],
+                  "dest": "0000000000",
+                  "j": [
+                    0
+                  ],
+                  "maxset": 100
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 2,
+          "rationality": "The u-OLLN mutation changes dodash's literal-dash guard from (*j <= 1 || src[*i+1] == ENDSTR) to (*j <= 1 && src[*i+1] == ENDSTR). getccl always enters dodash with *j already 2, so *j <= 1 is only reachable by calling dodash directly. Step 1 (delim='e', src=\"a-e\", i=[1], j=[0]): the original takes the dash branch because *j=0 <= 1, writes '-', then stops at the delim, ending with i=2, j=1 and dest beginning with '-'. The mutant's AND is false because src[2]='e' is not the null terminator, so it falls through to the isalnum range branch ('a' and 'e' are alnum and 'a' <= 'e'), writes 'b','c','d','e' and skips the range end, ending with i=3, j=4 and dest beginning with \"bcde\". The final dest, i and j arrays reported on the return channel therefore differ between original and mutant. Step 2 (delim=']', src=\"x-\", i=[1], j=[0]) makes the mutated AND-condition itself true (*j=0 <= 1 and src[2] is the null terminator); both versions then write '-' identically, so the mutated predicate is exercised in its true state as well, without disturbing the divergence produced in step 1.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 4874,
+            "output": 24955,
+            "total": 29829,
+            "cached": 0,
+            "reasoning": 24476,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0007311,
+            "output": 0.0124775,
+            "total": 0.0132086,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 115828.939
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-19T19:44:11.670265814+00:00",
+          "end_time": "2026-11-19T19:44:12.240462307+00:00",
+          "generation_ms": 15296.508,
+          "execution_ms": 369.932,
+          "function_under_testing": "dodash",
+          "scenario_id": "u-OLLN-m1624-a2",
+          "scenario": {
+            "id": "u-OLLN-m1624-a2",
+            "steps": [
+              {
+                "call": "dodash",
+                "args": {
+                  "delim": "!",
+                  "src": "a-b",
+                  "i": [
+                    1
+                  ],
+                  "dest": "XXXXXXXXXX",
+                  "j": [
+                    0
+                  ],
+                  "maxset": 10
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 2,
+          "rationality": "At the dash, j is 0 and the next source character is not NUL. The original condition treats the dash literally because j <= 1; the mutant's conjunction is false and expands the a-b range instead, producing a different destination array.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 5016,
+            "output": 1145,
+            "total": 6161,
+            "cached": 0,
+            "reasoning": 1034,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000626925,
+            "output": 0.0005725,
+            "total": 0.001199425,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 15666.44
+        }
+      ],
+      "tokens_total": {
+        "input": 13300.0,
+        "output": 26565.0,
+        "total": 39865.0,
+        "cached": 0.0,
+        "reasoning": 25784.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.0017842000000000001,
+        "output": 0.013282500000000001,
+        "total": 0.015066699999999999,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3410,
+          "output": 465,
+          "total": 3875,
+          "cached": 0,
+          "reasoning": 274,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000426175,
+          "output": 0.0002325,
+          "total": 0.000658675,
+          "source": "provider"
+        }
+      }
+    },
+    {
+      "mutant_number": 1625,
+      "status": "KILLED",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "dodash",
+      "scenario_id": "u-OLLN-m1625-a1",
+      "rationality_summary": "The mutant changes dodash's dash-range guard from (isalnum(prev) && isalnum(next) && prev<=next) to (isalnum(prev) || isalnum(next)) && prev<=next. Using the character class '[5-]' reaches that exact condition: at the dash, src[i-1]='5' is alnum, src[i+1]=']' (the CCLEND/delim) is not alnum, and '5'(53) <= ']'(93), so exactly one isalnum holds. Original: guard fails, a literal '-' is stored, i stays on ']' so getccl returns true, makepat finishes normally at i=4 and getpat returns 1. Mutant: guard passes, the range branch expands chars 54..93 into dest and its extra *i=*i+1 steps past ']' onto the string terminator, so getccl returns false (arg[i] is no longer CCLEND), makepat sets done and returns 0, so getpat returns 0. The return channel therefore differs (1 vs 0), killing the mutant. The direct dodash(']', '[5-]', i=[1], dest, j=[2], 100) step is a hedge reaching the same mutated condition: it ends with different i (3 vs 4), different j (4 vs 43) and different dest contents ('AA5-...' vs 'AA5' + chars 54..93), so any array-reporting convention also shows a difference.",
+      "initial_time": "2026-11-19T19:44:19.299471382+00:00",
+      "end_time": "2026-11-19T20:34:18.457726206+00:00",
+      "generation_ms": 134136.314,
+      "execution_ms": 1409.408,
+      "duration_ms": 135545.722,
+      "number_of_iterations": 1,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-19T20:34:16.507765403+00:00",
+          "end_time": "2026-11-19T20:34:18.168689801+00:00",
+          "generation_ms": 134136.314,
+          "execution_ms": 1409.408,
+          "function_under_testing": "dodash",
+          "scenario_id": "u-OLLN-m1625-a1",
+          "scenario": {
+            "id": "u-OLLN-m1625-a1",
+            "steps": [
+              {
+                "call": "getpat",
+                "args": {
+                  "arg": "[5-]",
+                  "pat": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+                }
+              },
+              {
+                "call": "dodash",
+                "args": {
+                  "delim": "]",
+                  "src": "[5-]",
+                  "i": [
+                    1
+                  ],
+                  "dest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                  "j": [
+                    2
+                  ],
+                  "maxset": 100
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant changes dodash's dash-range guard from (isalnum(prev) && isalnum(next) && prev<=next) to (isalnum(prev) || isalnum(next)) && prev<=next. Using the character class '[5-]' reaches that exact condition: at the dash, src[i-1]='5' is alnum, src[i+1]=']' (the CCLEND/delim) is not alnum, and '5'(53) <= ']'(93), so exactly one isalnum holds. Original: guard fails, a literal '-' is stored, i stays on ']' so getccl returns true, makepat finishes normally at i=4 and getpat returns 1. Mutant: guard passes, the range branch expands chars 54..93 into dest and its extra *i=*i+1 steps past ']' onto the string terminator, so getccl returns false (arg[i] is no longer CCLEND), makepat sets done and returns 0, so getpat returns 0. The return channel therefore differs (1 vs 0), killing the mutant. The direct dodash(']', '[5-]', i=[1], dest, j=[2], 100) step is a hedge reaching the same mutated condition: it ends with different i (3 vs 4), different j (4 vs 43) and different dest contents ('AA5-...' vs 'AA5' + chars 54..93), so any array-reporting convention also shows a difference.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": [
+              1626
+            ]
+          },
+          "tokens": {
+            "input": 4934,
+            "output": 24776,
+            "total": 29710,
+            "cached": 0,
+            "reasoning": 24322,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00059208,
+            "output": 0.00941488,
+            "total": 0.01000696,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 135545.722
+        }
+      ],
+      "tokens_total": {
+        "input": 4934.0,
+        "output": 24776.0,
+        "total": 29710.0,
+        "cached": 0.0,
+        "reasoning": 24322.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.00059208,
+        "output": 0.00941488,
+        "total": 0.01000696,
+        "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 1626,
+      "status": "KILLED",
+      "killed_by_mutant_target": 1625,
+      "function_under_testing": "dodash",
+      "scenario_id": "u-OLLN-m1625-a1",
+      "rationality_summary": "Killed by scenario u-OLLN-m1625-a1 generated for mutant 1625.",
+      "initial_time": "2026-11-19T20:34:18.563029037+00:00",
+      "end_time": "2026-11-19T20:34:18.658724228+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 3312,
+      "status": "KILLED",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "in_set_2",
+      "scenario_id": "u-OLLN-m3312-a1",
+      "rationality_summary": "The mutant rewrites in_set_2's return to (((c=='%') && (c=='$')) || (c=='*')). Since a single char cannot equal both '%' and '$', the conjunction is always false, so the mutant only returns true for '*'. Calling in_set_2 directly with c='%' executes the mutated return statement (get-on reached): the original evaluates (c==BOL) as true and returns 1, while the mutant evaluates (('%'=='%') && ('%'=='$')) = false and ('%'!='*') = false, returning 0. The return channel therefore shows 1 for the original versus 0 for the mutant, killing mutant 3312.",
+      "initial_time": "2026-11-19T20:34:18.858979847+00:00",
+      "end_time": "2026-11-19T20:35:08.701000785+00:00",
+      "generation_ms": 48184.34,
+      "execution_ms": 971.686,
+      "duration_ms": 49156.026,
+      "number_of_iterations": 1,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-19T20:35:07.191480620+00:00",
+          "end_time": "2026-11-19T20:35:08.405257345+00:00",
+          "generation_ms": 48184.34,
+          "execution_ms": 971.686,
+          "function_under_testing": "in_set_2",
+          "scenario_id": "u-OLLN-m3312-a1",
+          "scenario": {
+            "id": "u-OLLN-m3312-a1",
+            "steps": [
+              {
+                "call": "in_set_2",
+                "args": {
+                  "c": "%"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 2,
+          "rationality": "The mutant rewrites in_set_2's return to (((c=='%') && (c=='$')) || (c=='*')). Since a single char cannot equal both '%' and '$', the conjunction is always false, so the mutant only returns true for '*'. Calling in_set_2 directly with c='%' executes the mutated return statement (get-on reached): the original evaluates (c==BOL) as true and returns 1, while the mutant evaluates (('%'=='%') && ('%'=='$')) = false and ('%'!='*') = false, returning 0. The return channel therefore shows 1 for the original versus 0 for the mutant, killing mutant 3312.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": [
+              3313
+            ]
+          },
+          "tokens": {
+            "input": 4537,
+            "output": 8896,
+            "total": 13433,
+            "cached": 0,
+            "reasoning": 8724,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000489996,
+            "output": 0.0031136,
+            "total": 0.003603596,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 49156.026
+        }
+      ],
+      "tokens_total": {
+        "input": 4537.0,
+        "output": 8896.0,
+        "total": 13433.0,
+        "cached": 0.0,
+        "reasoning": 8724.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.000489996,
+        "output": 0.0031136,
+        "total": 0.003603596,
+        "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 3313,
+      "status": "KILLED",
+      "killed_by_mutant_target": 3312,
+      "function_under_testing": "in_set_2",
+      "scenario_id": "u-OLLN-m3312-a1",
+      "rationality_summary": "Killed by scenario u-OLLN-m3312-a1 generated for mutant 3312.",
+      "initial_time": "2026-11-19T20:35:08.807270035+00:00",
+      "end_time": "2026-11-19T20:35:08.905208054+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 3601,
+      "status": "KILLED",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "in_pat_set",
+      "scenario_id": "u-OLLN-m3601-a1",
+      "rationality_summary": "Calling in_pat_set('c') executes the get-on return statement. In the original, c == LITCHAR ('c') is true, so it returns 1. In the mutant, the first disjunct (c == 'c' && c == '%') can never hold, and 'c' is not among '$', '?', '[', '!', '*', so it returns 0. The return channel therefore differs (1 vs 0), killing the mutant.",
+      "initial_time": "2026-11-19T20:35:09.109991997+00:00",
+      "end_time": "2026-11-19T20:35:17.282392912+00:00",
+      "generation_ms": 6518.695,
+      "execution_ms": 985.901,
+      "duration_ms": 7504.596,
+      "number_of_iterations": 1,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-19T20:35:15.765180336+00:00",
+          "end_time": "2026-11-19T20:35:16.985875094+00:00",
+          "generation_ms": 6518.695,
+          "execution_ms": 985.901,
+          "function_under_testing": "in_pat_set",
+          "scenario_id": "u-OLLN-m3601-a1",
+          "scenario": {
+            "id": "u-OLLN-m3601-a1",
+            "steps": [
+              {
+                "call": "in_pat_set",
+                "args": {
+                  "c": "c"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 3,
+          "rationality": "Calling in_pat_set('c') executes the get-on return statement. In the original, c == LITCHAR ('c') is true, so it returns 1. In the mutant, the first disjunct (c == 'c' && c == '%') can never hold, and 'c' is not among '$', '?', '[', '!', '*', so it returns 0. The return channel therefore differs (1 vs 0), killing the mutant.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": [
+              3602,
+              3603,
+              3604,
+              3605,
+              3606
+            ]
+          },
+          "tokens": {
+            "input": 4586,
+            "output": 1137,
+            "total": 5723,
+            "cached": 0,
+            "reasoning": 986,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000495288,
+            "output": 0.00039795,
+            "total": 0.000893238,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 7504.596
+        }
+      ],
+      "tokens_total": {
+        "input": 4586.0,
+        "output": 1137.0,
+        "total": 5723.0,
+        "cached": 0.0,
+        "reasoning": 986.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.000495288,
+        "output": 0.00039795,
+        "total": 0.000893238,
+        "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 3602,
+      "status": "KILLED",
+      "killed_by_mutant_target": 3601,
+      "function_under_testing": "in_pat_set",
+      "scenario_id": "u-OLLN-m3601-a1",
+      "rationality_summary": "Killed by scenario u-OLLN-m3601-a1 generated for mutant 3601.",
+      "initial_time": "2026-11-19T20:35:17.389744091+00:00",
+      "end_time": "2026-11-19T20:35:17.487862090+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 3603,
+      "status": "KILLED",
+      "killed_by_mutant_target": 3601,
+      "function_under_testing": "in_pat_set",
+      "scenario_id": "u-OLLN-m3601-a1",
+      "rationality_summary": "Killed by scenario u-OLLN-m3601-a1 generated for mutant 3601.",
+      "initial_time": "2026-11-19T20:35:17.585369161+00:00",
+      "end_time": "2026-11-19T20:35:17.681506499+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 3604,
+      "status": "KILLED",
+      "killed_by_mutant_target": 3601,
+      "function_under_testing": "in_pat_set",
+      "scenario_id": "u-OLLN-m3601-a1",
+      "rationality_summary": "Killed by scenario u-OLLN-m3601-a1 generated for mutant 3601.",
+      "initial_time": "2026-11-19T20:35:17.783079403+00:00",
+      "end_time": "2026-11-19T20:35:17.882945015+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 3605,
+      "status": "KILLED",
+      "killed_by_mutant_target": 3601,
+      "function_under_testing": "in_pat_set",
+      "scenario_id": "u-OLLN-m3601-a1",
+      "rationality_summary": "Killed by scenario u-OLLN-m3601-a1 generated for mutant 3601.",
+      "initial_time": "2026-11-19T20:35:17.979257586+00:00",
+      "end_time": "2026-11-19T20:35:18.075731964+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 3606,
+      "status": "KILLED",
+      "killed_by_mutant_target": 3601,
+      "function_under_testing": "in_pat_set",
+      "scenario_id": "u-OLLN-m3601-a1",
+      "rationality_summary": "Killed by scenario u-OLLN-m3601-a1 generated for mutant 3601.",
+      "initial_time": "2026-11-19T20:35:18.172317242+00:00",
+      "end_time": "2026-11-19T20:35:18.269333825+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 5025,
+      "status": "KILLED",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "makepat",
+      "scenario_id": "u-OLLN-m5025-a1",
+      "rationality_summary": "Call makepat directly with a non-NUL delimiter ',' and input 'ab,cd'. The original loop condition (!done && arg[i]!=delim && arg[i]!=NUL) stops at the delimiter at i=2, appends NUL, and since arg[i]==delim returns i=2. The mutant's condition ((!done || arg[i]!=delim) && arg[i]!=NUL) is satisfied when done is false even though arg[i]==delim, so it keeps looping: it consumes the ',' as a literal (LITCHAR 'c' ','), then 'c' and 'd', and only stops at the NUL. Afterwards arg[i]==NUL != delim, so the mutant returns 0 while the original returns 2, a clear difference on the return channel.",
+      "initial_time": "2026-11-19T20:35:18.469207422+00:00",
+      "end_time": "2026-11-19T20:35:54.362473337+00:00",
+      "generation_ms": 34219.83,
+      "execution_ms": 980.426,
+      "duration_ms": 35200.256,
+      "number_of_iterations": 1,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-19T20:35:52.835664273+00:00",
+          "end_time": "2026-11-19T20:35:54.061168219+00:00",
+          "generation_ms": 34219.83,
+          "execution_ms": 980.426,
+          "function_under_testing": "makepat",
+          "scenario_id": "u-OLLN-m5025-a1",
+          "scenario": {
+            "id": "u-OLLN-m5025-a1",
+            "steps": [
+              {
+                "call": "makepat",
+                "args": {
+                  "arg": "ab,cd",
+                  "start": 0,
+                  "delim": ",",
+                  "pat": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 4,
+          "rationality": "Call makepat directly with a non-NUL delimiter ',' and input 'ab,cd'. The original loop condition (!done && arg[i]!=delim && arg[i]!=NUL) stops at the delimiter at i=2, appends NUL, and since arg[i]==delim returns i=2. The mutant's condition ((!done || arg[i]!=delim) && arg[i]!=NUL) is satisfied when done is false even though arg[i]==delim, so it keeps looping: it consumes the ',' as a literal (LITCHAR 'c' ','), then 'c' and 'd', and only stops at the NUL. Afterwards arg[i]==NUL != delim, so the mutant returns 0 while the original returns 2, a clear difference on the return channel.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": [
+              5026
+            ]
+          },
+          "tokens": {
+            "input": 4991,
+            "output": 3826,
+            "total": 8817,
+            "cached": 17,
+            "reasoning": 3393,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000249125,
+            "output": 0.0017217,
+            "total": 0.001970825,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 35200.256
+        }
+      ],
+      "tokens_total": {
+        "input": 4991.0,
+        "output": 3826.0,
+        "total": 8817.0,
+        "cached": 17.0,
+        "reasoning": 3393.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.000249125,
+        "output": 0.0017217,
+        "total": 0.001970825,
+        "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 5026,
+      "status": "KILLED",
+      "killed_by_mutant_target": 5025,
+      "function_under_testing": "makepat",
+      "scenario_id": "u-OLLN-m5025-a1",
+      "rationality_summary": "Killed by scenario u-OLLN-m5025-a1 generated for mutant 5025.",
+      "initial_time": "2026-11-19T20:35:54.472530150+00:00",
+      "end_time": "2026-11-19T20:35:54.573596895+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 5027,
+      "status": "KILLED",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "makepat",
+      "scenario_id": "u-OLLN-m5027-a1",
+      "rationality_summary": "Calling makepat with arg='a*,', start=0, delim=',' evaluates the mutated guard at i=0, where ((arg[i]=='%')||(i==start)) is true only via the i==start disjunct since arg[0] is 'a'. The mutant therefore stores BOL '%' at pat[0], whereas the original guard (arg[i]==BOL && i==start) is false and falls through to the literal branch storing the pair 'c','a'. At i=1 the closure branch for '*' reads pat[lastj]=pat[0]: the original sees 'c', which is not in {BOL,EOL,CLOSURE}, so stclose executes, the loop then exits at the ',' delimiter, and makepat returns 2; the mutant sees '%' so in_set_2 succeeds, done is set to true, and makepat returns 0. The return channel thus differs (original 2 vs mutant 0), which kills the mutant.",
+      "initial_time": "2026-11-19T20:35:54.778656242+00:00",
+      "end_time": "2026-11-19T20:37:06.833209089+00:00",
+      "generation_ms": 70430.843,
+      "execution_ms": 928.95,
+      "duration_ms": 71359.793,
+      "number_of_iterations": 1,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-19T20:37:05.359997586+00:00",
+          "end_time": "2026-11-19T20:37:06.529701767+00:00",
+          "generation_ms": 70430.843,
+          "execution_ms": 928.95,
+          "function_under_testing": "makepat",
+          "scenario_id": "u-OLLN-m5027-a1",
+          "scenario": {
+            "id": "u-OLLN-m5027-a1",
+            "steps": [
+              {
+                "call": "makepat",
+                "args": {
+                  "arg": "a*,",
+                  "start": 0,
+                  "delim": ",",
+                  "pat": ""
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 5,
+          "rationality": "Calling makepat with arg='a*,', start=0, delim=',' evaluates the mutated guard at i=0, where ((arg[i]=='%')||(i==start)) is true only via the i==start disjunct since arg[0] is 'a'. The mutant therefore stores BOL '%' at pat[0], whereas the original guard (arg[i]==BOL && i==start) is false and falls through to the literal branch storing the pair 'c','a'. At i=1 the closure branch for '*' reads pat[lastj]=pat[0]: the original sees 'c', which is not in {BOL,EOL,CLOSURE}, so stclose executes, the loop then exits at the ',' delimiter, and makepat returns 2; the mutant sees '%' so in_set_2 succeeds, done is set to true, and makepat returns 0. The return channel thus differs (original 2 vs mutant 0), which kills the mutant.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 4964,
+            "output": 15287,
+            "total": 20251,
+            "cached": 128,
+            "reasoning": 15012,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00072924,
+            "output": 0.0076435,
+            "total": 0.00837274,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 71359.793
+        }
+      ],
+      "tokens_total": {
+        "input": 4964.0,
+        "output": 15287.0,
+        "total": 20251.0,
+        "cached": 128.0,
+        "reasoning": 15012.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.00072924,
+        "output": 0.0076435,
+        "total": 0.00837274,
+        "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 5028,
+      "status": "KILLED",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "makepat",
+      "scenario_id": "u-OLLN-m5028-a2",
+      "rationality_summary": "The mutant treats the escape character immediately before the delimiter as EOL because the next character equals the delimiter, then returns the delimiter index. The original escape handler consumes the delimiter, so makepat fails and returns 0.",
+      "initial_time": "2026-11-19T20:37:07.049868371+00:00",
+      "end_time": "2026-11-19T20:38:06.724885067+00:00",
+      "generation_ms": 57179.213,
+      "execution_ms": 1286.107,
+      "duration_ms": 58465.32,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-19T20:37:49.965151840+00:00",
+          "end_time": "2026-11-19T20:37:50.545597299+00:00",
+          "generation_ms": 42767.105,
+          "execution_ms": 377.298,
+          "function_under_testing": "makepat",
+          "scenario_id": "u-OLLN-m5028-a1",
+          "scenario": {
+            "id": "u-OLLN-m5028-a1",
+            "steps": [
+              {
+                "call": "getpat",
+                "args": {
+                  "arg": "a$*",
+                  "pat": ""
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 6,
+          "rationality": "The mutant relaxes the EOL branch condition from (arg[i]=='$' && arg[i+1]==delim) to (arg[i]=='$' || arg[i+1]==delim). For pattern 'a$*' with delim ENDSTR, at i=1 the original sees arg[2]='*' != delim, so it treats '$' as a literal, emitting tokens 'c','$' (pat = c a c $ ...). The mutant's condition is true because arg[i]=='$', so it emits an EOL token instead (pat = c a $ ...). At i=2 the closure branch then checks in_set_2(pat[lastj]): the original's pat[2] is 'c' (not in set), so stclose runs and makepat completes normally returning 3, so getpat returns 1. The mutant's pat[2] is '$' (EOL), which IS in_set_2, so done is set to true, the loop exits early, and makepat returns 0, so getpat returns 0. The single getpat call therefore yields return value 1 on the original and 0 on the mutant, differing on the return channel.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 4989,
+            "output": 5138,
+            "total": 10127,
+            "cached": 17,
+            "reasoning": 4863,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000249025,
+            "output": 0.0023121,
+            "total": 0.002561125,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 43144.403
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-19T20:38:05.284870098+00:00",
+          "end_time": "2026-11-19T20:38:06.427905834+00:00",
+          "generation_ms": 14412.108,
+          "execution_ms": 908.809,
+          "function_under_testing": "makepat",
+          "scenario_id": "u-OLLN-m5028-a2",
+          "scenario": {
+            "id": "u-OLLN-m5028-a2",
+            "steps": [
+              {
+                "call": "makepat",
+                "args": {
+                  "arg": "@/",
+                  "start": 0,
+                  "delim": 47,
+                  "pat": ""
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 6,
+          "rationality": "The mutant treats the escape character immediately before the delimiter as EOL because the next character equals the delimiter, then returns the delimiter index. The original escape handler consumes the delimiter, so makepat fails and returns 0.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": [
+              5030
+            ]
+          },
+          "tokens": {
+            "input": 5026,
+            "output": 1095,
+            "total": 6121,
+            "cached": 0,
+            "reasoning": 1005,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000628175,
+            "output": 0.0005475,
+            "total": 0.001175675,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 15320.917
+        }
+      ],
+      "tokens_total": {
+        "input": 10015.0,
+        "output": 6233.0,
+        "total": 16248.0,
+        "cached": 17.0,
+        "reasoning": 5868.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.0008772000000000001,
+        "output": 0.0028596000000000003,
+        "total": 0.0037368,
+        "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 5030,
+      "status": "KILLED",
+      "killed_by_mutant_target": 5028,
+      "function_under_testing": "makepat",
+      "scenario_id": "u-OLLN-m5028-a2",
+      "rationality_summary": "Killed by scenario u-OLLN-m5028-a2 generated for mutant 5028.",
+      "initial_time": "2026-11-19T20:38:06.836312820+00:00",
+      "end_time": "2026-11-19T20:38:06.935967371+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 5029,
+      "status": "KILLED",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "makepat",
+      "scenario_id": "u-OLLN-m5029-a1",
+      "rationality_summary": "The mutant rewrites the closure guard from (arg[i]=='*' && i>start) to (arg[i]=='*' || i>start), so every non-special character after index 0 now enters the closure branch. Calling makepat(\"%a,\", 0, ',', pat): the original sees '%' at i==start (adds BOL), then treats 'a' as a literal, stops at the ',' delimiter with i=2 and returns 2. The mutant evaluates the mutated condition at i=1 where 'a'!='*' but i>start is true, takes the closure branch, finds pat[lastj]=='%' (BOL) via in_set_2, sets done=1 and returns 0. The mutated expression is executed and the return channel differs (original 2 vs mutant 0).",
+      "initial_time": "2026-11-19T20:38:07.140510756+00:00",
+      "end_time": "2026-11-19T20:39:24.180434792+00:00",
+      "generation_ms": 75865.328,
+      "execution_ms": 503.503,
+      "duration_ms": 76368.831,
+      "number_of_iterations": 1,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-19T20:39:23.152409717+00:00",
+          "end_time": "2026-11-19T20:39:23.881742780+00:00",
+          "generation_ms": 75865.328,
+          "execution_ms": 503.503,
+          "function_under_testing": "makepat",
+          "scenario_id": "u-OLLN-m5029-a1",
+          "scenario": {
+            "id": "u-OLLN-m5029-a1",
+            "steps": [
+              {
+                "call": "makepat",
+                "args": {
+                  "arg": "%a,",
+                  "start": 0,
+                  "delim": ",",
+                  "pat": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 7,
+          "rationality": "The mutant rewrites the closure guard from (arg[i]=='*' && i>start) to (arg[i]=='*' || i>start), so every non-special character after index 0 now enters the closure branch. Calling makepat(\"%a,\", 0, ',', pat): the original sees '%' at i==start (adds BOL), then treats 'a' as a literal, stops at the ',' delimiter with i=2 and returns 2. The mutant evaluates the mutated condition at i=1 where 'a'!='*' but i>start is true, takes the closure branch, finds pat[lastj]=='%' (BOL) via in_set_2, sets done=1 and returns 0. The mutated expression is executed and the return channel differs (original 2 vs mutant 0).",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 4964,
+            "output": 11374,
+            "total": 16338,
+            "cached": 0,
+            "reasoning": 11123,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0007446,
+            "output": 0.005687,
+            "total": 0.0064316,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 76368.831
+        }
+      ],
+      "tokens_total": {
+        "input": 4964.0,
+        "output": 11374.0,
+        "total": 16338.0,
+        "cached": 0.0,
+        "reasoning": 11123.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.0007446,
+        "output": 0.005687,
+        "total": 0.0064316,
+        "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 6851,
+      "status": "KILLED",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "makesub",
+      "scenario_id": "u-OLLN-m6851-a2",
+      "rationality_summary": "The original stops at the comma and returns its index. The mutant's OR condition stays true at the delimiter, so it keeps scanning instead of terminating.",
+      "initial_time": "2026-11-19T20:39:24.394880754+00:00",
+      "end_time": "2026-11-19T20:39:53.724662635+00:00",
+      "generation_ms": 27319.62,
+      "execution_ms": 1067.797,
+      "duration_ms": 28387.417,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-19T20:39:43.854006034+00:00",
+          "end_time": "2026-11-19T20:39:43.856105238+00:00",
+          "generation_ms": 19308.587,
+          "execution_ms": 0.0,
+          "function_under_testing": "makesub",
+          "scenario_id": "u-OLLN-m6851-a1",
+          "scenario": {
+            "id": "u-OLLN-m6851-a1",
+            "steps": [
+              {
+                "call": "makesub",
+                "args": {
+                  "arg": "abc",
+                  "from": 0,
+                  "delim": ",",
+                  "sub": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                },
+                "bind": null
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The mutant replaced the loop guard's && with ||: ((arg[i] != delim) || (arg[i] != '\\0')). This condition can only be false when arg[i] equals both delim and '\\0', i.e. only when delim == '\\0'. Calling makesub with arg=\"abc\", from=0 and delim=',' makes the original stop at the string terminator (arg[3]=='\\0' != ','), so it returns 0 without touching sub. The mutant, however, can never satisfy its exit condition (a byte cannot be both ',' and '\\0'), so it keeps scanning past the terminator forever (and keeps calling addstr until j hits 100), never returning. The original returns 0 on the return channel while the mutant hangs/crashes, so the two versions observably diverge.",
+          "validation": {
+            "original_runner_exit_code": null,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 4742,
+            "output": 2791,
+            "total": 7533,
+            "cached": 17,
+            "reasoning": 2550,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000236675,
+            "output": 0.00125595,
+            "total": 0.001492625,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 19308.587
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-19T20:39:52.144077536+00:00",
+          "end_time": "2026-11-19T20:39:53.426140814+00:00",
+          "generation_ms": 8011.033,
+          "execution_ms": 1067.797,
+          "function_under_testing": "makesub",
+          "scenario_id": "u-OLLN-m6851-a2",
+          "scenario": {
+            "id": "u-OLLN-m6851-a2",
+            "steps": [
+              {
+                "call": "makesub",
+                "args": {
+                  "arg": "a,",
+                  "from": 0,
+                  "delim": ",",
+                  "sub": ""
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 8,
+          "rationality": "The original stops at the comma and returns its index. The mutant's OR condition stays true at the delimiter, so it keeps scanning instead of terminating.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 4811,
+            "output": 596,
+            "total": 5407,
+            "cached": 0,
+            "reasoning": 516,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0006013,
+            "output": 0.000298,
+            "total": 0.0008993,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 9078.83
+        }
+      ],
+      "tokens_total": {
+        "input": 9553.0,
+        "output": 3387.0,
+        "total": 12940.0,
+        "cached": 17.0,
+        "reasoning": 3066.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.000837975,
+        "output": 0.0015539500000000001,
+        "total": 0.002391925,
+        "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 8230,
+      "status": "KILLED",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "omatch",
+      "scenario_id": "u-OLLN-m8230-a1",
+      "rationality_summary": "The mutant changes the NCCL condition from '(lin[i] != NEWLINE) && (!locate(...))' to an OR. Call omatch directly with lin='a', i=[0], and a hand-built NCCL pattern at j=0: pat = '!' (33), count byte 1, set member 'a', so locate('a', pat, 1) scans pat[2] and returns true. In the original, ('a' != 10) is true but !locate is false, so the conjunction is false, advance stays -1, and omatch returns 0. In the mutant, true || false is true, so advance=1, *i becomes 1, and omatch returns 1. The return channel therefore differs (0 vs 1). No abort occurs because '!' is in the pattern set, so in_pat_set passes in both versions.",
+      "initial_time": "2026-11-19T20:39:53.941271916+00:00",
+      "end_time": "2026-11-19T20:40:16.716646505+00:00",
+      "generation_ms": 21662.38,
+      "execution_ms": 445.939,
+      "duration_ms": 22108.319,
+      "number_of_iterations": 1,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-19T20:40:15.753090175+00:00",
+          "end_time": "2026-11-19T20:40:16.413829591+00:00",
+          "generation_ms": 21662.38,
+          "execution_ms": 445.939,
+          "function_under_testing": "omatch",
+          "scenario_id": "u-OLLN-m8230-a1",
+          "scenario": {
+            "id": "u-OLLN-m8230-a1",
+            "steps": [
+              {
+                "call": "omatch",
+                "args": {
+                  "lin": "a",
+                  "i": [
+                    0
+                  ],
+                  "pat": "!\u0001a",
+                  "j": 0
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 9,
+          "rationality": "The mutant changes the NCCL condition from '(lin[i] != NEWLINE) && (!locate(...))' to an OR. Call omatch directly with lin='a', i=[0], and a hand-built NCCL pattern at j=0: pat = '!' (33), count byte 1, set member 'a', so locate('a', pat, 1) scans pat[2] and returns true. In the original, ('a' != 10) is true but !locate is false, so the conjunction is false, advance stays -1, and omatch returns 0. In the mutant, true || false is true, so advance=1, *i becomes 1, and omatch returns 1. The return channel therefore differs (0 vs 1). No abort occurs because '!' is in the pattern set, so in_pat_set passes in both versions.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 4903,
+            "output": 4214,
+            "total": 9117,
+            "cached": 0,
+            "reasoning": 3951,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000529524,
+            "output": 0.0014749,
+            "total": 0.002004424,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 22108.319
+        }
+      ],
+      "tokens_total": {
+        "input": 4903.0,
+        "output": 4214.0,
+        "total": 9117.0,
+        "cached": 0.0,
+        "reasoning": 3951.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.000529524,
+        "output": 0.0014749,
+        "total": 0.002004424,
+        "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 9596,
+      "status": "KILLED",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "amatch",
+      "scenario_id": "u-OLLN-m9596-a2",
+      "rationality_summary": "The original stops after the literal mismatch and returns -1. The mutant's OR condition stays true after done becomes true while pat[j] is still non-NUL, so it loops indefinitely instead of returning.",
+      "initial_time": "2026-11-19T20:40:16.932751727+00:00",
+      "end_time": "2026-11-19T20:41:27.650618345+00:00",
+      "generation_ms": 68996.32,
+      "execution_ms": 1032.785,
+      "duration_ms": 70029.105,
+      "number_of_iterations": 1,
+      "attempts": [
+        {
+          "iteration": 2,
+          "start_time": "2026-11-19T20:41:26.106725209+00:00",
+          "end_time": "2026-11-19T20:41:27.352412872+00:00",
+          "generation_ms": 28700.526,
+          "execution_ms": 1032.785,
+          "function_under_testing": "amatch",
+          "scenario_id": "u-OLLN-m9596-a2",
+          "scenario": {
+            "id": "u-OLLN-m9596-a2",
+            "steps": [
+              {
+                "call": "amatch",
+                "args": {
+                  "lin": "a",
+                  "offset": 0,
+                  "pat": "cB",
+                  "j": 0
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 10,
+          "rationality": "The original stops after the literal mismatch and returns -1. The mutant's OR condition stays true after done becomes true while pat[j] is still non-NUL, so it loops indefinitely instead of returning.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 4815,
+            "output": 2615,
+            "total": 7430,
+            "cached": 0,
+            "reasoning": 2529,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0006018,
+            "output": 0.0013075,
+            "total": 0.0019093,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 29733.311
+        }
+      ],
+      "tokens_total": {
+        "input": 4815.0,
+        "output": 2615.0,
+        "total": 7430.0,
+        "cached": 0.0,
+        "reasoning": 2529.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.0006018,
+        "output": 0.0013075,
+        "total": 0.0019093,
+        "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 9597,
+      "status": "KILLED",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "amatch",
+      "scenario_id": "u-OLLN-m9597-a1",
+      "rationality_summary": "u-OLLN changes the closure greedy-loop guard in amatch from (!done) && (lin[i]!=ENDSTR) to (!done) || (lin[i]!=ENDSTR), so the mutant loop only stops when done is true AND lin[i] is the NUL terminator. The pattern string '*ca' is the compiled form of regex a* (CLOSURE followed by LITCHAR 'a', exactly what makepat/stclose produce), and the line is 'b','a',newline. Step 1 calls amatch(lin,0,pat,0): the closure element fails immediately because omatch returns false at i=0 (lin[0]='b' != pat[2]='a') while lin[0] is not NUL. The original exits the greedy loop with done=1, backtracks, and returns 0. In the mutant, after the failure done=1 but lin[0]='b' is still not NUL, so (!done)||(lin[i]!=NUL) remains true and omatch is retried at the same position with the same failing result forever: the mutant never terminates. Step 2 (reached only by the original) runs subline with the same pattern and sub 'X': it prints 'X' (putsub for the empty match at 0), then 'b', then 'X' (match of a at 1..2), then the newline, giving stdout 'XbX\\n' and normal termination. The original returns 0 from amatch and prints 'XbX\\n'; the mutant hangs inside the get_on loop with no return value and empty stdout, so the runs differ on the return and stdout channels, killing the mutant.",
+      "initial_time": "2026-11-19T20:41:27.865724459+00:00",
+      "end_time": "2026-11-19T20:43:14.084518057+00:00",
+      "generation_ms": 102540.64,
+      "execution_ms": 3003.387,
+      "duration_ms": 105544.027,
+      "number_of_iterations": 1,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-19T20:43:10.551387923+00:00",
+          "end_time": "2026-11-19T20:43:13.782922327+00:00",
+          "generation_ms": 102540.64,
+          "execution_ms": 3003.387,
+          "function_under_testing": "amatch",
+          "scenario_id": "u-OLLN-m9597-a1",
+          "scenario": {
+            "id": "u-OLLN-m9597-a1",
+            "steps": [
+              {
+                "call": "amatch",
+                "args": {
+                  "lin": "ba\n",
+                  "offset": 0,
+                  "pat": "*ca",
+                  "j": 0
+                }
+              },
+              {
+                "call": "subline",
+                "args": {
+                  "lin": "ba\n",
+                  "pat": "*ca",
+                  "sub": "X"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout"
+            ]
+          },
+          "proteum_tcase_index": 11,
+          "rationality": "u-OLLN changes the closure greedy-loop guard in amatch from (!done) && (lin[i]!=ENDSTR) to (!done) || (lin[i]!=ENDSTR), so the mutant loop only stops when done is true AND lin[i] is the NUL terminator. The pattern string '*ca' is the compiled form of regex a* (CLOSURE followed by LITCHAR 'a', exactly what makepat/stclose produce), and the line is 'b','a',newline. Step 1 calls amatch(lin,0,pat,0): the closure element fails immediately because omatch returns false at i=0 (lin[0]='b' != pat[2]='a') while lin[0] is not NUL. The original exits the greedy loop with done=1, backtracks, and returns 0. In the mutant, after the failure done=1 but lin[0]='b' is still not NUL, so (!done)||(lin[i]!=NUL) remains true and omatch is retried at the same position with the same failing result forever: the mutant never terminates. Step 2 (reached only by the original) runs subline with the same pattern and sub 'X': it prints 'X' (putsub for the empty match at 0), then 'b', then 'X' (match of a at 1..2), then the newline, giving stdout 'XbX\\n' and normal termination. The original returns 0 from amatch and prints 'XbX\\n'; the mutant hangs inside the get_on loop with no return value and empty stdout, so the runs differ on the return and stdout channels, killing the mutant.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": [
+              9598,
+              10853,
+              10854
+            ]
+          },
+          "tokens": {
+            "input": 4789,
+            "output": 26901,
+            "total": 31690,
+            "cached": 0,
+            "reasoning": 26485,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00057468,
+            "output": 0.01022238,
+            "total": 0.01079706,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 105544.027
+        }
+      ],
+      "tokens_total": {
+        "input": 4789.0,
+        "output": 26901.0,
+        "total": 31690.0,
+        "cached": 0.0,
+        "reasoning": 26485.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.00057468,
+        "output": 0.01022238,
+        "total": 0.01079706,
+        "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 9598,
+      "status": "KILLED",
+      "killed_by_mutant_target": 9597,
+      "function_under_testing": "amatch",
+      "scenario_id": "u-OLLN-m9597-a1",
+      "rationality_summary": "Killed by scenario u-OLLN-m9597-a1 generated for mutant 9597.",
+      "initial_time": "2026-11-19T20:43:14.195177170+00:00",
+      "end_time": "2026-11-19T20:43:14.308414805+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 10853,
+      "status": "KILLED",
+      "killed_by_mutant_target": 9597,
+      "function_under_testing": "amatch",
+      "scenario_id": "u-OLLN-m9597-a1",
+      "rationality_summary": "Killed by scenario u-OLLN-m9597-a1 generated for mutant 9597.",
+      "initial_time": "2026-11-19T20:43:14.433468212+00:00",
+      "end_time": "2026-11-19T20:43:14.541907609+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 10854,
+      "status": "KILLED",
+      "killed_by_mutant_target": 9597,
+      "function_under_testing": "amatch",
+      "scenario_id": "u-OLLN-m9597-a1",
+      "rationality_summary": "Killed by scenario u-OLLN-m9597-a1 generated for mutant 9597.",
+      "initial_time": "2026-11-19T20:43:14.653568478+00:00",
+      "end_time": "2026-11-19T20:43:14.760257941+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    }
+  ]
+}

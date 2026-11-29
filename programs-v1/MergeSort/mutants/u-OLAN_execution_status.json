@@ -3,39 +3,77 @@
   "program": "MergeSort",
   "operator": "u-OLAN",
   "session": "S_MergeSort",
-  "max_iterations": 5,
-  "llm_name": "composer-mutation-directed-v1",
-  "created_at": "2026-10-20T15:15:40.939970420+01:00",
-  "updated_at": "2026-10-20T15:16:16.247054817+01:00",
+  "llm_gen_models": [
+    "z-ai/glm-5.3-flash",
+    "openai/gpt-6-luna"
+  ],
+  "max_attempts": 2,
+  "llm_equiv_model": "openai/gpt-6-luna",
+  "created_at": "2026-11-12T13:42:31.984312823+00:00",
+  "updated_at": "2026-11-12T13:48:23.087285514+00:00",
   "mutants": [
     {
       "mutant_number": 601,
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "merge",
-      "test_case_number": 5,
-      "rationality_summary": "Get on: `( ((current1 < list1len) + (current2 < list2len)) )`. Operator `u-OLAN` in function `merge`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'void merge(int *list1, int list1len, int *list2, int list2len, int *temp)\\n{\\n int current1 = 0;\\n int current2 = 0;\\n int current3 = 0;\\n while @\\n(current1 < list1len && current2 < list2len)@\\n {\\n  if (list1[current1] < list2[current2])\\n   temp[current3++] = list1[current1++];\\n  else\\n   temp[current3++] = list2[current2++];\\n }\\n while (current1 < list1len)\\n  temp[current3++] = list1[current1++];\\n while '. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-20T15:15:41.055300235+01:00",
-      "end_time": "2026-10-20T15:15:49.206107016+01:00",
-      "duration_ms": 8150.807000000001,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OLAN-m601-a2",
+      "rationality_summary": "The mutant replaces `current1 < list1len && current2 < list2len` with the sum of those two comparisons. Since each comparison is 0 or 1, the loop continues while either side remains, rather than only while both do. That can read past a list’s logical length, but the supplied arrays had extra elements that let these calls finish without an observed crash or diagnostic. The scenarios observed only return/stdout/stderr, not the contents of `temp`; `merge` returns no value and prints nothing, so differing merged data was invisible. There is still substantial doubt about equivalence: other inputs may cause an out-of-bounds access, a crash, or other observable behavior.",
+      "initial_time": "2026-11-12T13:42:32.144964282+00:00",
+      "end_time": "2026-11-12T13:47:06.093751560+00:00",
+      "generation_ms": 263876.985,
+      "execution_ms": 830.81,
+      "duration_ms": 264707.795,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-20T15:15:41.192405218+01:00",
-          "end_time": "2026-10-20T15:15:42.479240830+01:00",
+          "start_time": "2026-11-12T13:46:00.965122874+00:00",
+          "end_time": "2026-11-12T13:46:01.657158280+00:00",
+          "generation_ms": 208650.317,
+          "execution_ms": 411.028,
           "function_under_testing": "merge",
-          "test_case_number": 1,
-          "proteum_tcase_index": 1,
-          "csv_values": {
-            "list1": "1,-1",
-            "list1len": "0",
-            "list2": "1,1,2",
-            "list2len": "1",
-            "temp": "1,-3,-3,-3,-3",
-            "expected_output": ""
+          "scenario_id": "u-OLAN-m601-a1",
+          "scenario": {
+            "id": "u-OLAN-m601-a1",
+            "steps": [
+              {
+                "call": "merge",
+                "args": {
+                  "list1": [
+                    1,
+                    5,
+                    -100,
+                    1000
+                  ],
+                  "list1len": 2,
+                  "list2": [
+                    2,
+                    6,
+                    7
+                  ],
+                  "list2len": 3,
+                  "temp": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( ((current1 < list1len) + (current2 < list2len)) )`. Chose function `merge` from build-view. Iteration 1: synthesized NEW inputs {'list1': '1,-1', 'list1len': '0', 'list2': '1,1,2', 'list2len': '1', 'temp': '1,-3,-3,-3,-3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant replaces the AND condition current1<list1len && current2<list2len with the sum (current1<list1len)+(current2<list2len), which is truthy when exactly one list is exhausted. Calling merge directly with list1=[1,5,-100,1000] but list1len=2 (the -100 at index 2 is padding beyond the declared length) and list2=[2,6,7] with list2len=3: the original copies 1, then 2, then 5 (current1=2), exits the main loop because current1<list1len fails, and drains list2, producing temp=[1,2,5,6,7,...]. The mutant, after copying 5, has sum (2<2)+(1<3)=1, so it re-enters the loop and reads list1[2]=-100, an element only the mutant can reach; since -100 < list2[1]=6 it takes the if-branch and copies -100 into temp instead of list2's value, yielding temp=[1,2,5,-100,6,7,...]. The extra element 1000 at index 3 of list1 keeps every subsequent out-of-bounds read inside the supplied array and forces the else-branch so the loop terminates deterministically after draining list2; the original never touches any padded slot, so the reported array contents differ on the return channel.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -48,35 +86,71 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 1091,
+            "output": 12429,
+            "total": 13520,
+            "cached": 0,
+            "reasoning": 11998,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 4.5822e-05,
+            "output": 0.002286936,
+            "total": 0.002332758,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1286.835
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 209061.345
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-20T15:15:42.760133652+01:00",
-          "end_time": "2026-10-20T15:15:44.131760812+01:00",
+          "start_time": "2026-11-12T13:46:57.260648409+00:00",
+          "end_time": "2026-11-12T13:46:57.963380488+00:00",
+          "generation_ms": 55226.668,
+          "execution_ms": 419.782,
           "function_under_testing": "merge",
-          "test_case_number": 2,
-          "proteum_tcase_index": 2,
-          "csv_values": {
-            "list1": "1,0",
-            "list1len": "1",
-            "list2": "1,2,3",
-            "list2len": "2",
-            "temp": "1,-2,-2,-2,-2",
-            "expected_output": ""
+          "scenario_id": "u-OLAN-m601-a2",
+          "scenario": {
+            "id": "u-OLAN-m601-a2",
+            "steps": [
+              {
+                "call": "merge",
+                "args": {
+                  "list1": [
+                    1,
+                    -100,
+                    -100,
+                    -100,
+                    -100,
+                    100,
+                    100,
+                    100
+                  ],
+                  "list1len": 1,
+                  "list2": [
+                    2,
+                    3
+                  ],
+                  "list2len": 2,
+                  "temp": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( ((current1 < list1len) + (current2 < list2len)) )`. Chose function `merge` from build-view. Iteration 2: synthesized NEW inputs {'list1': '1,0', 'list1len': '1', 'list2': '1,2,3', 'list2len': '2', 'temp': '1,-2,-2,-2,-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant continues merging while either list has elements. After list1 is exhausted by its declared length, its padded values are still accessible, so the mutant writes them into temp; the original stops that loop and produces a different result.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -89,146 +163,163 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 1231,
+            "output": 4733,
+            "total": 5964,
+            "cached": 0,
+            "reasoning": 4603,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0001538,
+            "output": 0.0023665,
+            "total": 0.0025203,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1371.627
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-20T15:15:44.414657357+01:00",
-          "end_time": "2026-10-20T15:15:45.676899129+01:00",
-          "function_under_testing": "merge",
-          "test_case_number": 3,
-          "proteum_tcase_index": 3,
-          "csv_values": {
-            "list1": "2,1",
-            "list1len": "5",
-            "list2": "2,3,4",
-            "list2len": "3",
-            "temp": "2,-1,-1,-1,-1",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((current1 < list1len) + (current2 < list2len)) )`. Chose function `merge` from build-view. Iteration 3: synthesized NEW inputs {'list1': '2,1', 'list1len': '5', 'list2': '2,3,4', 'list2len': '3', 'temp': '2,-1,-1,-1,-1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1262.2420000000002
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-20T15:15:45.950694433+01:00",
-          "end_time": "2026-10-20T15:15:47.279447446+01:00",
-          "function_under_testing": "merge",
-          "test_case_number": 4,
-          "proteum_tcase_index": 4,
-          "csv_values": {
-            "list1": "2,2",
-            "list1len": "3",
-            "list2": "2,4,5",
-            "list2len": "4",
-            "temp": "2,0,0,0,0",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((current1 < list1len) + (current2 < list2len)) )`. Chose function `merge` from build-view. Iteration 4: synthesized NEW inputs {'list1': '2,2', 'list1len': '3', 'list2': '2,4,5', 'list2len': '4', 'temp': '2,0,0,0,0'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1328.7530000000002
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-20T15:15:47.572615543+01:00",
-          "end_time": "2026-10-20T15:15:48.836494174+01:00",
-          "function_under_testing": "merge",
-          "test_case_number": 5,
-          "proteum_tcase_index": 5,
-          "csv_values": {
-            "list1": "1,3",
-            "list1len": "4",
-            "list2": "1,5,6",
-            "list2len": "5",
-            "temp": "1,1,1,1,1",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((current1 < list1len) + (current2 < list2len)) )`. Chose function `merge` from build-view. Iteration 5: synthesized NEW inputs {'list1': '1,3', 'list1len': '4', 'list2': '1,5,6', 'list2len': '5', 'temp': '1,1,1,1,1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1263.879
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 55646.45
         }
       ],
       "tokens_total": {
+        "input": 3382.0,
+        "output": 17721.0,
+        "total": 21103.0,
+        "cached": 0.0,
+        "reasoning": 17012.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.00033204700000000003,
+        "output": 0.004932936,
+        "total": 0.005264983,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 1060,
+          "output": 559,
+          "total": 1619,
+          "cached": 0,
+          "reasoning": 411,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000132425,
+          "output": 0.0002795,
+          "total": 0.000411925,
+          "source": "provider"
+        }
+      }
+    },
+    {
+      "mutant_number": 602,
+      "status": "KILLED",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "merge",
+      "scenario_id": "u-OLAN-m602-a1",
+      "rationality_summary": "The mutant replaces the while condition (current1 < list1len && current2 < list2len) with ((current1 < list1len) - (current2 < list2len)), which is 0 whenever both cursors are still in range, so the interleaving loop never executes and the tails simply concatenate the two halves unsorted. Calling mergeSort on [2, 1] (two halves of length 1 each, both cursors in range) makes the original produce [1, 2] via the merge loop, while the mutant leaves [2, 1] (the unsorted concatenation of the halves), so the return channel differs.",
+      "initial_time": "2026-11-12T13:47:06.391338784+00:00",
+      "end_time": "2026-11-12T13:47:37.750659225+00:00",
+      "generation_ms": 28982.151,
+      "execution_ms": 1490.286,
+      "duration_ms": 30472.437,
+      "number_of_iterations": 1,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-12T13:47:35.548386494+00:00",
+          "end_time": "2026-11-12T13:47:37.319170203+00:00",
+          "generation_ms": 28982.151,
+          "execution_ms": 1490.286,
+          "function_under_testing": "merge",
+          "scenario_id": "u-OLAN-m602-a1",
+          "scenario": {
+            "id": "u-OLAN-m602-a1",
+            "steps": [
+              {
+                "call": "mergeSort",
+                "args": {
+                  "list": [
+                    2,
+                    1
+                  ],
+                  "len": 2
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant replaces the while condition (current1 < list1len && current2 < list2len) with ((current1 < list1len) - (current2 < list2len)), which is 0 whenever both cursors are still in range, so the interleaving loop never executes and the tails simply concatenate the two halves unsorted. Calling mergeSort on [2, 1] (two halves of length 1 each, both cursors in range) makes the original produce [1, 2] via the merge loop, while the mutant leaves [2, 1] (the unsorted concatenation of the halves), so the return channel differs.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": [
+              604,
+              605
+            ]
+          },
+          "tokens": {
+            "input": 1091,
+            "output": 991,
+            "total": 2082,
+            "cached": 0,
+            "reasoning": 812,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 7.0915e-05,
+            "output": 0.00023784,
+            "total": 0.000308755,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 30472.437
+        }
+      ],
+      "tokens_total": {
+        "input": 1091.0,
+        "output": 991.0,
+        "total": 2082.0,
+        "cached": 0.0,
+        "reasoning": 812.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 7.0915e-05,
+        "output": 0.00023784,
+        "total": 0.000308755,
+        "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 604,
+      "status": "KILLED",
+      "killed_by_mutant_target": 602,
+      "function_under_testing": "merge",
+      "scenario_id": "u-OLAN-m602-a1",
+      "rationality_summary": "Killed by scenario u-OLAN-m602-a1 generated for mutant 602.",
+      "initial_time": "2026-11-12T13:47:37.920851530+00:00",
+      "end_time": "2026-11-12T13:47:38.079507616+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -239,232 +330,25 @@
       }
     },
     {
-      "mutant_number": 602,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
+      "mutant_number": 605,
+      "status": "KILLED",
+      "killed_by_mutant_target": 602,
       "function_under_testing": "merge",
-      "test_case_number": 10,
-      "rationality_summary": "Get on: `( ((current1 < list1len) - (current2 < list2len)) )`. Operator `u-OLAN` in function `merge`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'void merge(int *list1, int list1len, int *list2, int list2len, int *temp)\\n{\\n int current1 = 0;\\n int current2 = 0;\\n int current3 = 0;\\n while @\\n(current1 < list1len && current2 < list2len)@\\n {\\n  if (list1[current1] < list2[current2])\\n   temp[current3++] = list1[current1++];\\n  else\\n   temp[current3++] = list2[current2++];\\n }\\n while (current1 < list1len)\\n  temp[current3++] = list1[current1++];\\n while '. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-20T15:15:49.418066166+01:00",
-      "end_time": "2026-10-20T15:15:57.823593535+01:00",
-      "duration_ms": 8405.527,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-20T15:15:49.545075488+01:00",
-          "end_time": "2026-10-20T15:15:50.814248483+01:00",
-          "function_under_testing": "merge",
-          "test_case_number": 6,
-          "proteum_tcase_index": 6,
-          "csv_values": {
-            "list1": "1,-1",
-            "list1len": "0",
-            "list2": "1,1,2",
-            "list2len": "1",
-            "temp": "1,-3,-3,-3,-3",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((current1 < list1len) - (current2 < list2len)) )`. Chose function `merge` from build-view. Iteration 1: synthesized NEW inputs {'list1': '1,-1', 'list1len': '0', 'list2': '1,1,2', 'list2len': '1', 'temp': '1,-3,-3,-3,-3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1269.173
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-20T15:15:51.095580683+01:00",
-          "end_time": "2026-10-20T15:15:52.338766997+01:00",
-          "function_under_testing": "merge",
-          "test_case_number": 7,
-          "proteum_tcase_index": 7,
-          "csv_values": {
-            "list1": "1,0",
-            "list1len": "1",
-            "list2": "1,2,3",
-            "list2len": "2",
-            "temp": "1,-2,-2,-2,-2",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((current1 < list1len) - (current2 < list2len)) )`. Chose function `merge` from build-view. Iteration 2: synthesized NEW inputs {'list1': '1,0', 'list1len': '1', 'list2': '1,2,3', 'list2len': '2', 'temp': '1,-2,-2,-2,-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1243.186
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-20T15:15:52.617269706+01:00",
-          "end_time": "2026-10-20T15:15:54.365644969+01:00",
-          "function_under_testing": "merge",
-          "test_case_number": 8,
-          "proteum_tcase_index": 8,
-          "csv_values": {
-            "list1": "2,1",
-            "list1len": "5",
-            "list2": "2,3,4",
-            "list2len": "3",
-            "temp": "2,-1,-1,-1,-1",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((current1 < list1len) - (current2 < list2len)) )`. Chose function `merge` from build-view. Iteration 3: synthesized NEW inputs {'list1': '2,1', 'list1len': '5', 'list2': '2,3,4', 'list2len': '3', 'temp': '2,-1,-1,-1,-1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              604
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1748.375
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-20T15:15:54.647339903+01:00",
-          "end_time": "2026-10-20T15:15:55.925561969+01:00",
-          "function_under_testing": "merge",
-          "test_case_number": 9,
-          "proteum_tcase_index": 9,
-          "csv_values": {
-            "list1": "2,2",
-            "list1len": "3",
-            "list2": "2,4,5",
-            "list2len": "4",
-            "temp": "2,0,0,0,0",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((current1 < list1len) - (current2 < list2len)) )`. Chose function `merge` from build-view. Iteration 4: synthesized NEW inputs {'list1': '2,2', 'list1len': '3', 'list2': '2,4,5', 'list2len': '4', 'temp': '2,0,0,0,0'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              604
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1278.222
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-20T15:15:56.214011846+01:00",
-          "end_time": "2026-10-20T15:15:57.465115410+01:00",
-          "function_under_testing": "merge",
-          "test_case_number": 10,
-          "proteum_tcase_index": 10,
-          "csv_values": {
-            "list1": "1,3",
-            "list1len": "4",
-            "list2": "1,5,6",
-            "list2len": "5",
-            "temp": "1,1,1,1,1",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((current1 < list1len) - (current2 < list2len)) )`. Chose function `merge` from build-view. Iteration 5: synthesized NEW inputs {'list1': '1,3', 'list1len': '4', 'list2': '1,5,6', 'list2len': '5', 'temp': '1,1,1,1,1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              604
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1251.104
-        }
-      ],
+      "scenario_id": "u-OLAN-m602-a1",
+      "rationality_summary": "Killed by scenario u-OLAN-m602-a1 generated for mutant 602.",
+      "initial_time": "2026-11-12T13:47:38.221508095+00:00",
+      "end_time": "2026-11-12T13:47:38.380988079+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -479,29 +363,69 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "merge",
-      "test_case_number": 15,
-      "rationality_summary": "Get on: `( ((current1 < list1len) * (current2 < list2len)) )`. Operator `u-OLAN` in function `merge`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'void merge(int *list1, int list1len, int *list2, int list2len, int *temp)\\n{\\n int current1 = 0;\\n int current2 = 0;\\n int current3 = 0;\\n while @\\n(current1 < list1len && current2 < list2len)@\\n {\\n  if (list1[current1] < list2[current2])\\n   temp[current3++] = list1[current1++];\\n  else\\n   temp[current3++] = list2[current2++];\\n }\\n while (current1 < list1len)\\n  temp[current3++] = list1[current1++];\\n while '. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-20T15:15:58.036315897+01:00",
-      "end_time": "2026-10-20T15:16:06.186302539+01:00",
-      "duration_ms": 8149.986999999999,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OLAN-m603-a2",
+      "rationality_summary": "The mutant changes the merge loop condition from `current1 < list1len && current2 < list2len` to the product of those two comparisons. Each comparison yields 0 or 1 in C, so the product is true exactly when both comparisons are true; unlike `&&`, it evaluates both operands, but these comparisons have no side effects. For valid inputs, the merge should therefore copy the same elements in the same order, and `merge` has no return value or printed output to distinguish it through the runner’s return/stdout/stderr observations. The tried scenarios included a `mergeSort` call and direct merges of two sorted lists, with no observable difference. Residual doubt remains for malformed inputs or unusual runner setups, though this condition itself appears equivalent for ordinary valid calls.",
+      "initial_time": "2026-11-12T13:47:38.692543003+00:00",
+      "end_time": "2026-11-12T13:48:23.083921634+00:00",
+      "generation_ms": 34884.261,
+      "execution_ms": 844.58,
+      "duration_ms": 35728.841,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-20T15:15:58.164294438+01:00",
-          "end_time": "2026-10-20T15:15:59.536909988+01:00",
+          "start_time": "2026-11-12T13:48:03.556922139+00:00",
+          "end_time": "2026-11-12T13:48:04.275873365+00:00",
+          "generation_ms": 24683.624,
+          "execution_ms": 438.333,
           "function_under_testing": "merge",
-          "test_case_number": 11,
-          "proteum_tcase_index": 11,
-          "csv_values": {
-            "list1": "1,-1",
-            "list1len": "0",
-            "list2": "1,1,2",
-            "list2len": "1",
-            "temp": "1,-3,-3,-3,-3",
-            "expected_output": ""
+          "scenario_id": "u-OLAN-m603-a1",
+          "scenario": {
+            "id": "u-OLAN-m603-a1",
+            "steps": [
+              {
+                "call": "mergeSort",
+                "args": {
+                  "list": [
+                    5,
+                    2,
+                    4,
+                    1,
+                    3
+                  ],
+                  "len": 5
+                }
+              },
+              {
+                "call": "merge",
+                "args": {
+                  "list1": [
+                    1,
+                    3
+                  ],
+                  "list1len": 2,
+                  "list2": [
+                    2,
+                    4
+                  ],
+                  "list2len": 2,
+                  "temp": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( ((current1 < list1len) * (current2 < list2len)) )`. Chose function `merge` from build-view. Iteration 1: synthesized NEW inputs {'list1': '1,-1', 'list1len': '0', 'list2': '1,1,2', 'list2len': '1', 'temp': '1,-3,-3,-3,-3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 2,
+          "rationality": "Sorting the 5-element array [5,2,4,1,3] with mergeSort drives the recursion down to len>1 cases, so merge is invoked repeatedly and the main while loop condition ((current1 < list1len) && (current2 < list2len)) is reached and evaluated many times, including both true and false outcomes. The direct merge call with equal-length halves additionally reaches the condition with list1len=2, list2len=2, entering the loop when current1=current2=0. Because each comparison operand yields 0 or 1, the mutant's '*' product is compared against the original '&&' short-circuit behavior across all interleavings; any divergence in element ordering, crash, or out-of-bound access will surface as a difference on the return channel where mergeSort reports the resulting array, or on stdout/stderr.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -511,40 +435,66 @@
           "outcome": {
             "target_life": "Alive",
             "target_killed": false,
-            "collateral_kills": [
-              604
-            ]
+            "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 1091,
+            "output": 1107,
+            "total": 2198,
+            "cached": 0,
+            "reasoning": 811,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 4.5822e-05,
+            "output": 0.000203688,
+            "total": 0.00024951,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1372.615
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 25121.957
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-20T15:15:59.828797442+01:00",
-          "end_time": "2026-10-20T15:16:01.203760331+01:00",
+          "start_time": "2026-11-12T13:48:14.861839040+00:00",
+          "end_time": "2026-11-12T13:48:15.551167169+00:00",
+          "generation_ms": 10200.637,
+          "execution_ms": 406.247,
           "function_under_testing": "merge",
-          "test_case_number": 12,
-          "proteum_tcase_index": 12,
-          "csv_values": {
-            "list1": "1,0",
-            "list1len": "1",
-            "list2": "1,2,3",
-            "list2len": "2",
-            "temp": "1,-2,-2,-2,-2",
-            "expected_output": ""
+          "scenario_id": "u-OLAN-m603-a2",
+          "scenario": {
+            "id": "u-OLAN-m603-a2",
+            "steps": [
+              {
+                "call": "merge",
+                "args": {
+                  "list1": [
+                    1,
+                    4
+                  ],
+                  "list1len": 2,
+                  "list2": [
+                    2,
+                    3
+                  ],
+                  "list2len": 2,
+                  "temp": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( ((current1 < list1len) * (current2 < list2len)) )`. Chose function `merge` from build-view. Iteration 2: synthesized NEW inputs {'list1': '1,0', 'list1len': '1', 'list2': '1,2,3', 'list2len': '2', 'temp': '1,-2,-2,-2,-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 2,
+          "rationality": "No scenario can kill this mutant: each comparison evaluates to 0 or 1, so multiplying the two results is equivalent to logical &&. Neither operand has side effects, so short-circuiting cannot cause a behavioral difference.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -554,460 +504,55 @@
           "outcome": {
             "target_life": "Alive",
             "target_killed": false,
-            "collateral_kills": [
-              604
-            ]
+            "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 1243,
+            "output": 811,
+            "total": 2054,
+            "cached": 0,
+            "reasoning": 698,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0001553,
+            "output": 0.0004055,
+            "total": 0.0005608,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1374.963
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-20T15:16:01.478485917+01:00",
-          "end_time": "2026-10-20T15:16:02.707681719+01:00",
-          "function_under_testing": "merge",
-          "test_case_number": 13,
-          "proteum_tcase_index": 13,
-          "csv_values": {
-            "list1": "2,1",
-            "list1len": "5",
-            "list2": "2,3,4",
-            "list2len": "3",
-            "temp": "2,-1,-1,-1,-1",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((current1 < list1len) * (current2 < list2len)) )`. Chose function `merge` from build-view. Iteration 3: synthesized NEW inputs {'list1': '2,1', 'list1len': '5', 'list2': '2,3,4', 'list2len': '3', 'temp': '2,-1,-1,-1,-1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              604
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1229.196
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-20T15:16:02.998570152+01:00",
-          "end_time": "2026-10-20T15:16:04.250578606+01:00",
-          "function_under_testing": "merge",
-          "test_case_number": 14,
-          "proteum_tcase_index": 14,
-          "csv_values": {
-            "list1": "2,2",
-            "list1len": "3",
-            "list2": "2,4,5",
-            "list2len": "4",
-            "temp": "2,0,0,0,0",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((current1 < list1len) * (current2 < list2len)) )`. Chose function `merge` from build-view. Iteration 4: synthesized NEW inputs {'list1': '2,2', 'list1len': '3', 'list2': '2,4,5', 'list2len': '4', 'temp': '2,0,0,0,0'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              604
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1252.008
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-20T15:16:04.538310248+01:00",
-          "end_time": "2026-10-20T15:16:05.831476077+01:00",
-          "function_under_testing": "merge",
-          "test_case_number": 15,
-          "proteum_tcase_index": 15,
-          "csv_values": {
-            "list1": "1,3",
-            "list1len": "4",
-            "list2": "1,5,6",
-            "list2len": "5",
-            "temp": "1,1,1,1,1",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((current1 < list1len) * (current2 < list2len)) )`. Chose function `merge` from build-view. Iteration 5: synthesized NEW inputs {'list1': '1,3', 'list1len': '4', 'list2': '1,5,6', 'list2len': '5', 'temp': '1,1,1,1,1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              604
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1293.166
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 10606.884
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 3382.0,
+        "output": 2297.0,
+        "total": 5679.0,
+        "cached": 0.0,
+        "reasoning": 1723.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 604,
-      "status": "KILLED",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "merge",
-      "test_case_number": 16,
-      "rationality_summary": "Mutation-directed invent for Get on: `( ((current1 < list1len) / (current2 < list2len)) )`. Chose function `merge` from build-view. Iteration 1: synthesized NEW inputs {'list1': '1,-1', 'list1len': '0', 'list2': '1,1,2', 'list2len': '1', 'temp': '1,-3,-3,-3,-3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-      "initial_time": "2026-10-20T15:16:06.404979812+01:00",
-      "end_time": "2026-10-20T15:16:08.046101058+01:00",
-      "duration_ms": 1641.122,
-      "number_of_iterations": 1,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-20T15:16:06.545546619+01:00",
-          "end_time": "2026-10-20T15:16:07.780021039+01:00",
-          "function_under_testing": "merge",
-          "test_case_number": 16,
-          "proteum_tcase_index": 16,
-          "csv_values": {
-            "list1": "1,-1",
-            "list1len": "0",
-            "list2": "1,1,2",
-            "list2len": "1",
-            "temp": "1,-3,-3,-3,-3",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((current1 < list1len) / (current2 < list2len)) )`. Chose function `merge` from build-view. Iteration 1: synthesized NEW inputs {'list1': '1,-1', 'list1len': '0', 'list2': '1,1,2', 'list2len': '1', 'temp': '1,-3,-3,-3,-3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Dead",
-            "target_killed": true,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1234.475
+        "input": 0.00033204700000000003,
+        "output": 0.000798688,
+        "total": 0.001130735,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 1048,
+          "output": 379,
+          "total": 1427,
+          "cached": 0,
+          "reasoning": 214,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000130925,
+          "output": 0.0001895,
+          "total": 0.000320425,
+          "source": "provider"
         }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 605,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "merge",
-      "test_case_number": 21,
-      "rationality_summary": "Get on: `( ((current1 < list1len) % (current2 < list2len)) )`. Operator `u-OLAN` in function `merge`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'void merge(int *list1, int list1len, int *list2, int list2len, int *temp)\\n{\\n int current1 = 0;\\n int current2 = 0;\\n int current3 = 0;\\n while @\\n(current1 < list1len && current2 < list2len)@\\n {\\n  if (list1[current1] < list2[current2])\\n   temp[current3++] = list1[current1++];\\n  else\\n   temp[current3++] = list2[current2++];\\n }\\n while (current1 < list1len)\\n  temp[current3++] = list1[current1++];\\n while '. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-20T15:16:08.254324765+01:00",
-      "end_time": "2026-10-20T15:16:16.245102162+01:00",
-      "duration_ms": 7990.777999999999,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-20T15:16:08.371388756+01:00",
-          "end_time": "2026-10-20T15:16:09.619862419+01:00",
-          "function_under_testing": "merge",
-          "test_case_number": 17,
-          "proteum_tcase_index": 17,
-          "csv_values": {
-            "list1": "1,-1",
-            "list1len": "0",
-            "list2": "1,1,2",
-            "list2len": "1",
-            "temp": "1,-3,-3,-3,-3",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((current1 < list1len) % (current2 < list2len)) )`. Chose function `merge` from build-view. Iteration 1: synthesized NEW inputs {'list1': '1,-1', 'list1len': '0', 'list2': '1,1,2', 'list2len': '1', 'temp': '1,-3,-3,-3,-3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1248.4740000000002
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-20T15:16:09.899587155+01:00",
-          "end_time": "2026-10-20T15:16:11.175547241+01:00",
-          "function_under_testing": "merge",
-          "test_case_number": 18,
-          "proteum_tcase_index": 18,
-          "csv_values": {
-            "list1": "1,0",
-            "list1len": "1",
-            "list2": "1,2,3",
-            "list2len": "2",
-            "temp": "1,-2,-2,-2,-2",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((current1 < list1len) % (current2 < list2len)) )`. Chose function `merge` from build-view. Iteration 2: synthesized NEW inputs {'list1': '1,0', 'list1len': '1', 'list2': '1,2,3', 'list2len': '2', 'temp': '1,-2,-2,-2,-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1275.96
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-20T15:16:11.459667884+01:00",
-          "end_time": "2026-10-20T15:16:12.684528236+01:00",
-          "function_under_testing": "merge",
-          "test_case_number": 19,
-          "proteum_tcase_index": 19,
-          "csv_values": {
-            "list1": "2,1",
-            "list1len": "5",
-            "list2": "2,3,4",
-            "list2len": "3",
-            "temp": "2,-1,-1,-1,-1",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((current1 < list1len) % (current2 < list2len)) )`. Chose function `merge` from build-view. Iteration 3: synthesized NEW inputs {'list1': '2,1', 'list1len': '5', 'list2': '2,3,4', 'list2len': '3', 'temp': '2,-1,-1,-1,-1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1224.8609999999999
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-20T15:16:12.970215689+01:00",
-          "end_time": "2026-10-20T15:16:14.260151681+01:00",
-          "function_under_testing": "merge",
-          "test_case_number": 20,
-          "proteum_tcase_index": 20,
-          "csv_values": {
-            "list1": "2,2",
-            "list1len": "3",
-            "list2": "2,4,5",
-            "list2len": "4",
-            "temp": "2,0,0,0,0",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((current1 < list1len) % (current2 < list2len)) )`. Chose function `merge` from build-view. Iteration 4: synthesized NEW inputs {'list1': '2,2', 'list1len': '3', 'list2': '2,4,5', 'list2len': '4', 'temp': '2,0,0,0,0'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1289.936
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-20T15:16:14.554297451+01:00",
-          "end_time": "2026-10-20T15:16:15.865621075+01:00",
-          "function_under_testing": "merge",
-          "test_case_number": 21,
-          "proteum_tcase_index": 21,
-          "csv_values": {
-            "list1": "1,3",
-            "list1len": "4",
-            "list2": "1,5,6",
-            "list2len": "5",
-            "temp": "1,1,1,1,1",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((current1 < list1len) % (current2 < list2len)) )`. Chose function `merge` from build-view. Iteration 5: synthesized NEW inputs {'list1': '1,3', 'list1len': '4', 'list2': '1,5,6', 'list2len': '5', 'temp': '1,1,1,1,1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1311.3239999999998
-        }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
       }
     }
   ]

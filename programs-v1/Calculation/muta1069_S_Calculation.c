@@ -7,11 +7,11 @@ int FnDivide(int a, int b)
   printf("ERROR: Divide by zero.");
   return 0;
  }
- divisor = FnNegate(abss(b));
+ @
+ (divisor = FnNegate(abss(TRAP_ON_ZERO(b)))) ;@
+
  divend = abss(a);
- for (divend = abss(a); divend >= abss(divisor); @
-( (divend += b) ) @
-) {
+ for (divend = abss(a); divend >= abss(divisor); divend += divisor) {
   ++quotient;
  }
  if (DifferentSigns(a, b) == 1)

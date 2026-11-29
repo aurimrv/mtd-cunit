@@ -807,46 +807,65 @@ double phi01(double x)
 } 
 double phi(double x, double mu, double sigma) 
 { ponta_de_prova (29934, 1);
-    return phi01((x - mu) / sigma) / sigma; ponta_de_prova (29934, 2);
+    if (sigma == 0.0) {
+        ponta_de_prova (29934, 2);
+        return (__builtin_nanf ("")); }
+    ponta_de_prova (29934, 3);
+    return phi01((x - mu) / sigma) / sigma; ponta_de_prova (29934, 4);
 } 
 double Phi201(double z) 
 { 
 double sum = 0.0, term = z; 
-int i; ponta_de_prova (30025, 1);
-    if (z < -8.0) {
-        ponta_de_prova (30025, 2);
+int i; ponta_de_prova (30076, 1);
+    if (__builtin_isnan (z)) {
+        ponta_de_prova (30076, 2);
+        return (__builtin_nanf ("")); }
+    if  ( ponta_de_prova (30076, 3), (z < -8.0) ){
+        ponta_de_prova (30076, 4);
         return 0.0; }
-    if  ( ponta_de_prova (30025, 3), (z > 8.0) ){
-        ponta_de_prova (30025, 4);
+    if  ( ponta_de_prova (30076, 5), (z > 8.0) ){
+        ponta_de_prova (30076, 6);
         return 1.0; }
-    for ( ponta_de_prova (30025, 5), i = 3; ponta_de_prova (30025, 6), sum + term != sum; ponta_de_prova (30025, 7), i += 2  )
+    for ( ponta_de_prova (30076, 7), i = 3; ponta_de_prova (30076, 8), sum + term != sum; ponta_de_prova (30076, 9), i += 2  )
         { 
-            ponta_de_prova (30025, 8);
+            ponta_de_prova (30076, 10);
             sum = sum + term; 
             term = term * z * z / i; 
         } 
-    ponta_de_prova (30025, 9);
-    return 0.5 + sum * phi01(z); ponta_de_prova (30025, 10);
+    ponta_de_prova (30076, 11);
+    return 0.5 + sum * phi01(z); ponta_de_prova (30076, 12);
 } 
 double Phi2(double z, double mu, double sigma) 
-{ ponta_de_prova (30269, 1);
-    return Phi201((z - mu) / sigma); ponta_de_prova (30269, 2);
+{ ponta_de_prova (30378, 1);
+    if (sigma == 0.0) 
+        { 
+            if  ( ponta_de_prova (30378, 2), (z < mu) ){
+                ponta_de_prova (30378, 3);
+                return 0.0; }
+            if  ( ponta_de_prova (30378, 4), (z > mu) ){
+                ponta_de_prova (30378, 5);
+                return 1.0; }
+            ponta_de_prova (30378, 6);
+            return 0.5; ponta_de_prova (30378, 7);
+        } 
+    ponta_de_prova (30378, 8);
+    return Phi201((z - mu) / sigma); ponta_de_prova (30378, 9);
 } 
 double PhiInverse02(double y, double delta, double lo, double hi) 
 { 
-double mid = lo + (hi - lo) / 2; ponta_de_prova (30354, 1);
+double mid = lo + (hi - lo) / 2; ponta_de_prova (30559, 1);
     if (hi - lo < delta) {
-        ponta_de_prova (30354, 2);
+        ponta_de_prova (30559, 2);
         return mid; }
-    if  ( ponta_de_prova (30354, 3), (Phi201(mid) > y) ){
-        ponta_de_prova (30354, 4);
+    if  ( ponta_de_prova (30559, 3), (Phi201(mid) > y) ){
+        ponta_de_prova (30559, 4);
         return PhiInverse02(y, delta, lo, mid); }
     else {
-        ponta_de_prova (30354, 5);
-        return PhiInverse02(y, delta, mid, hi); }ponta_de_prova (30354, 6);
+        ponta_de_prova (30559, 5);
+        return PhiInverse02(y, delta, mid, hi); }ponta_de_prova (30559, 6);
 } 
 double PhiInverse(double y) 
-{ ponta_de_prova (30606, 1);
-    return PhiInverse02(y, .00000001, -8, 8); ponta_de_prova (30606, 2);
+{ ponta_de_prova (30811, 1);
+    return PhiInverse02(y, .00000001, -8, 8); ponta_de_prova (30811, 2);
 } 
 

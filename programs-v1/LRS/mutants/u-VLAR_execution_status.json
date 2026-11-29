@@ -3,36 +3,63 @@
   "program": "LRS",
   "operator": "u-VLAR",
   "session": "S_LRS",
-  "max_iterations": 5,
-  "llm_name": "composer-mutation-directed-v1",
-  "created_at": "2026-10-18T19:56:13.569355578+01:00",
-  "updated_at": "2026-10-18T19:56:42.313189889+01:00",
+  "llm_gen_models": [
+    "z-ai/glm-5.3-flash",
+    "openai/gpt-6-luna"
+  ],
+  "max_attempts": 2,
+  "llm_equiv_model": "openai/gpt-6-luna",
+  "created_at": "2026-11-13T03:24:38.127268466+00:00",
+  "updated_at": "2026-11-13T03:46:50.976024129+00:00",
   "mutants": [
     {
       "mutant_number": 762,
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
-      "function_under_testing": "minn",
-      "test_case_number": 5,
-      "rationality_summary": "Get on: `(n = minn(strlen(t) , strlen(t))) ;`. Operator `u-VLAR` in function `minn`. Semantic hypothesis: the rewritten expression may preserve return value and stdout for inputs expressible through this function's CSV harness. Build-view fragment (truncated): 'char *lcp(char s[], char t[])\\n{\\n int i = 0, n;\\n @\\nn = minn(strlen(s), strlen(t));@\\n\\n for (i = 0; i < n; i++) {\\n  if (s[i] != t[i]) {\\n   return substr(s, 0, i);\\n  }\\n }\\n return substr(s, 0, n);\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T19:56:13.672298765+01:00",
-      "end_time": "2026-10-18T19:56:18.369591964+01:00",
-      "duration_ms": 4697.293000000001,
-      "number_of_iterations": 5,
+      "function_under_testing": "lcp",
+      "scenario_id": "u-VLAR-m762-a2",
+      "rationality_summary": "The mutation changes `n` from the shorter of `strlen(s)` and `strlen(t)` to `strlen(t)` alone. When `s` is at least as long as `t`, this is identical to the original; when `s` is shorter, the loop reaches `s`’s terminating NUL, detects the mismatch, and returns all of `s`, just as the original does. The scenarios tried included a shorter `s` with a longer `t`, an empty `s`, and a longer `s` with a shorter `t`; their return values, stdout, and stderr did not distinguish the mutant. This makes it a plausible equivalent for valid NUL-terminated strings. Residual doubt is limited to unusual inputs such as invalid or unterminated string pointers, which were not tested.",
+      "initial_time": "2026-11-13T03:24:38.244842924+00:00",
+      "end_time": "2026-11-13T03:28:36.332282981+00:00",
+      "generation_ms": 229813.392,
+      "execution_ms": 587.915,
+      "duration_ms": 230401.307,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-18T19:56:13.796798280+01:00",
-          "end_time": "2026-10-18T19:56:14.477344116+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 1,
-          "proteum_tcase_index": 1,
-          "csv_values": {
-            "a": "3",
-            "b": "1",
-            "expected_output": "1"
+          "start_time": "2026-11-13T03:28:13.842546747+00:00",
+          "end_time": "2026-11-13T03:28:14.336076930+00:00",
+          "generation_ms": 215470.77,
+          "execution_ms": 291.771,
+          "function_under_testing": "lcp",
+          "scenario_id": "u-VLAR-m762-a1",
+          "scenario": {
+            "id": "u-VLAR-m762-a1",
+            "steps": [
+              {
+                "call": "lcp",
+                "args": {
+                  "s": "ab",
+                  "t": "abcdef"
+                }
+              },
+              {
+                "call": "lcp",
+                "args": {
+                  "s": "",
+                  "t": "xyz"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(n = minn(strlen(t) , strlen(t))) ;`. Chose function `minn` from build-view. Iteration 1: synthesized NEW inputs {'a': '3', 'b': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The mutation rewrote the Get on statement from n = minn(strlen(s), strlen(t)) to n = minn(strlen(t), strlen(t)), so the mutant's loop bound is strlen(t) instead of the true minimum. The bound only diverges when strlen(s) < strlen(t), so both steps use a first argument strictly shorter than the second. Step 1: lcp(\"ab\", \"abcdef\") - s is a proper prefix of t. The original computes n = minn(2, 6) = 2, matches both characters, leaves the loop and returns substr(s, 0, 2) = \"ab\" via the normal fall-through exit. The mutant computes n = minn(6, 6) = 6, so its loop keeps iterating to index 5, comparing positions of s beyond its 2-character logical content (the terminating '\\0' and storage past it) against the real characters of t ('c','d','e','f'); it therefore exits through the early mismatch return with a different scan length/bound than the original, and with s held in exact-fit storage the mutant's indexing runs past s's data while the original never does. Step 2: lcp(\"\", \"xyz\") is the extreme case - the original has n = 0 and never executes the loop body at all, while the mutant enters the loop with n = 3 and immediately compares s[0] (terminator) against 'x', a control-flow path the original cannot take. Both steps force execution through the mutated assignment; the changed loop bound (2 vs 6, 0 vs 3) makes the mutant compare and scan past s's string content where the original stops, so the returned common prefix (or a fault from the overrun scan, surfacing on stderr) differs between original and mutant, killing mutant 762.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -45,32 +72,50 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 1093,
+            "output": 41624,
+            "total": 42717,
+            "cached": 0,
+            "reasoning": 41145,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0001229625,
+            "output": 0.015609,
+            "total": 0.0157319625,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 680.5459999999999
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 215762.541
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-18T19:56:14.740606503+01:00",
-          "end_time": "2026-10-18T19:56:15.327439559+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 2,
-          "proteum_tcase_index": 2,
-          "csv_values": {
-            "a": "4",
-            "b": "2",
-            "expected_output": "2"
+          "start_time": "2026-11-13T03:28:28.970107937+00:00",
+          "end_time": "2026-11-13T03:28:29.464682736+00:00",
+          "generation_ms": 14342.622,
+          "execution_ms": 296.144,
+          "function_under_testing": "lcp",
+          "scenario_id": "u-VLAR-m762-a2",
+          "scenario": {
+            "id": "u-VLAR-m762-a2",
+            "steps": [
+              {
+                "call": "lcp",
+                "args": {
+                  "s": "abc",
+                  "t": "ab"
+                },
+                "bind": "result"
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(n = minn(strlen(t) , strlen(t))) ;`. Chose function `minn` from build-view. Iteration 2: synthesized NEW inputs {'a': '4', 'b': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "This mutant is observationally equivalent for valid NUL-terminated strings: if t is shorter, both return the matching prefix up to strlen(t); if s is shorter, the mutant's extra comparison encounters s's terminating NUL and returns all of s, just as the original does. Therefore no scenario can kill it through the available calls.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -83,209 +128,94 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 1184,
+            "output": 1195,
+            "total": 2379,
+            "cached": 0,
+            "reasoning": 1082,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000147925,
+            "output": 0.0005975,
+            "total": 0.000745425,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 586.8330000000001
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T19:56:15.592645609+01:00",
-          "end_time": "2026-10-18T19:56:16.190604924+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 3,
-          "proteum_tcase_index": 3,
-          "csv_values": {
-            "a": "1",
-            "b": "3",
-            "expected_output": "1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(n = minn(strlen(t) , strlen(t))) ;`. Chose function `minn` from build-view. Iteration 3: synthesized NEW inputs {'a': '1', 'b': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 597.9590000000001
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T19:56:16.463067679+01:00",
-          "end_time": "2026-10-18T19:56:17.088768934+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 4,
-          "proteum_tcase_index": 4,
-          "csv_values": {
-            "a": "6",
-            "b": "4",
-            "expected_output": "4"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(n = minn(strlen(t) , strlen(t))) ;`. Chose function `minn` from build-view. Iteration 4: synthesized NEW inputs {'a': '6', 'b': '4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 625.7009999999999
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T19:56:17.382572474+01:00",
-          "end_time": "2026-10-18T19:56:17.990961536+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 5,
-          "proteum_tcase_index": 5,
-          "csv_values": {
-            "a": "7",
-            "b": "5",
-            "expected_output": "5"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(n = minn(strlen(t) , strlen(t))) ;`. Chose function `minn` from build-view. Iteration 5: synthesized NEW inputs {'a': '7', 'b': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 608.389
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 14638.766
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 3226.0,
+        "output": 43360.0,
+        "total": 46586.0,
+        "cached": 0.0,
+        "reasoning": 42597.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00036578749999999997,
+        "output": 0.016477,
+        "total": 0.016842787499999998,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 949,
+          "output": 541,
+          "total": 1490,
+          "cached": 0,
+          "reasoning": 370,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 9.49e-05,
+          "output": 0.0002705,
+          "total": 0.0003654,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 763,
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
-      "function_under_testing": "minn",
-      "test_case_number": 10,
-      "rationality_summary": "Get on: `(n = minn(strlen(s) , strlen(s))) ;`. Operator `u-VLAR` in function `minn`. Semantic hypothesis: the rewritten expression may preserve return value and stdout for inputs expressible through this function's CSV harness. Build-view fragment (truncated): 'char *lcp(char s[], char t[])\\n{\\n int i = 0, n;\\n @\\nn = minn(strlen(s), strlen(t));@\\n\\n for (i = 0; i < n; i++) {\\n  if (s[i] != t[i]) {\\n   return substr(s, 0, i);\\n  }\\n }\\n return substr(s, 0, n);\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T19:56:18.568918675+01:00",
-      "end_time": "2026-10-18T19:56:23.121970748+01:00",
-      "duration_ms": 4553.052,
-      "number_of_iterations": 5,
+      "function_under_testing": "lcp",
+      "scenario_id": "u-VLAR-m763-a2",
+      "rationality_summary": "The mutant changes `n = minn(strlen(s), strlen(t))` to `n = minn(strlen(s), strlen(s))`, so the loop’s bound is always `strlen(s)`. For valid null-terminated strings, if `t` is shorter but matches the start of `s`, the comparison reaches `t`’s terminator and returns the same common prefix; earlier differences also produce the same result. The scenario tried `lcp(\"banana\", \"ban\")` and observed the return value, which matches the original. No stdout or stderr behavior was observed, and `lcp` does not print anything. This is plausible equivalence for ordinary valid strings, but the evidence is limited to one case and leaves unusual or invalid string inputs untested.",
+      "initial_time": "2026-11-13T03:28:36.541814551+00:00",
+      "end_time": "2026-11-13T03:35:34.615114355+00:00",
+      "generation_ms": 408750.873,
+      "execution_ms": 290.556,
+      "duration_ms": 409041.429,
+      "number_of_iterations": 1,
       "attempts": [
         {
-          "iteration": 1,
-          "start_time": "2026-10-18T19:56:18.684964352+01:00",
-          "end_time": "2026-10-18T19:56:19.296650180+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 6,
-          "proteum_tcase_index": 6,
-          "csv_values": {
-            "a": "3",
-            "b": "1",
-            "expected_output": "1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(n = minn(strlen(s) , strlen(s))) ;`. Chose function `minn` from build-view. Iteration 1: synthesized NEW inputs {'a': '3', 'b': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 611.6859999999999
-        },
-        {
           "iteration": 2,
-          "start_time": "2026-10-18T19:56:19.563012517+01:00",
-          "end_time": "2026-10-18T19:56:20.156169374+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 7,
-          "proteum_tcase_index": 7,
-          "csv_values": {
-            "a": "4",
-            "b": "2",
-            "expected_output": "2"
+          "start_time": "2026-11-13T03:35:25.433034185+00:00",
+          "end_time": "2026-11-13T03:35:25.918774768+00:00",
+          "generation_ms": 12221.123,
+          "execution_ms": 290.556,
+          "function_under_testing": "lcp",
+          "scenario_id": "u-VLAR-m763-a2",
+          "scenario": {
+            "id": "u-VLAR-m763-a2",
+            "steps": [
+              {
+                "call": "lcp",
+                "args": {
+                  "s": "banana",
+                  "t": "ban"
+                },
+                "bind": "result"
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(n = minn(strlen(s) , strlen(s))) ;`. Chose function `minn` from build-view. Iteration 2: synthesized NEW inputs {'a': '4', 'b': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "This mutant is equivalent for valid NUL-terminated strings, so no scenario can kill it. If s is shorter than or equal to t, both versions scan only strlen(s) characters. If s is longer, the mutant reaches t's terminating NUL and returns the same prefix that the original returns after scanning strlen(t) characters. This call therefore returns \"ban\" in both versions.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -298,171 +228,93 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 1119,
+            "output": 1153,
+            "total": 2272,
+            "cached": 0,
+            "reasoning": 1034,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0001398,
+            "output": 0.0005765,
+            "total": 0.0007163,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 593.157
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T19:56:20.419384837+01:00",
-          "end_time": "2026-10-18T19:56:21.011823662+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 8,
-          "proteum_tcase_index": 8,
-          "csv_values": {
-            "a": "1",
-            "b": "3",
-            "expected_output": "1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(n = minn(strlen(s) , strlen(s))) ;`. Chose function `minn` from build-view. Iteration 3: synthesized NEW inputs {'a': '1', 'b': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 592.4390000000001
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T19:56:21.291478560+01:00",
-          "end_time": "2026-10-18T19:56:21.899157756+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 9,
-          "proteum_tcase_index": 9,
-          "csv_values": {
-            "a": "6",
-            "b": "4",
-            "expected_output": "4"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(n = minn(strlen(s) , strlen(s))) ;`. Chose function `minn` from build-view. Iteration 4: synthesized NEW inputs {'a': '6', 'b': '4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 607.679
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T19:56:22.166300576+01:00",
-          "end_time": "2026-10-18T19:56:22.795400003+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 10,
-          "proteum_tcase_index": 10,
-          "csv_values": {
-            "a": "7",
-            "b": "5",
-            "expected_output": "5"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(n = minn(strlen(s) , strlen(s))) ;`. Chose function `minn` from build-view. Iteration 5: synthesized NEW inputs {'a': '7', 'b': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 629.1
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 12511.679
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 1996.0,
+        "output": 1547.0,
+        "total": 3543.0,
+        "cached": 0.0,
+        "reasoning": 1268.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0002275,
+        "output": 0.0007735,
+        "total": 0.001001,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 877,
+          "output": 394,
+          "total": 1271,
+          "cached": 0,
+          "reasoning": 234,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 8.77e-05,
+          "output": 0.000197,
+          "total": 0.0002847,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 764,
-      "status": "EQUIVALENT",
+      "status": "KILLED",
       "killed_by_mutant_target": null,
-      "function_under_testing": "minn",
-      "test_case_number": 15,
-      "rationality_summary": "Get on: `( (t[i] != t[i]) )`. Operator `u-VLAR` in function `minn`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'char *lcp(char s[], char t[])\\n{\\n int i = 0, n;\\n n = minn(strlen(s), strlen(t));\\n for (i = 0; i < n; i++) {\\n  if @\\n(s[i] != t[i])@\\n {\\n   return substr(s, 0, i);\\n  }\\n }\\n return substr(s, 0, n);\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T19:56:23.323769992+01:00",
-      "end_time": "2026-10-18T19:56:27.953543338+01:00",
-      "duration_ms": 4629.774,
-      "number_of_iterations": 5,
+      "function_under_testing": "lcp",
+      "scenario_id": "u-VLAR-m764-a1",
+      "rationality_summary": "The mutant changes the loop condition from s[i] != t[i] to t[i] != t[i], which is always false, so lcp never returns early and always falls through to substr(s, 0, n) with n = min(strlen(s), strlen(t)). Calling lcp with s=\"abcdef\" and t=\"abcxyz\" makes the original detect the mismatch at index 3 and return \"abc\", while the mutant skips the early return and returns the full min-length prefix \"abcdef\". The two versions therefore produce different values on the return channel, killing the mutant.",
+      "initial_time": "2026-11-13T03:35:34.840882371+00:00",
+      "end_time": "2026-11-13T03:35:42.233293161+00:00",
+      "generation_ms": 6126.615,
+      "execution_ms": 636.67,
+      "duration_ms": 6763.285,
+      "number_of_iterations": 1,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-18T19:56:23.449501393+01:00",
-          "end_time": "2026-10-18T19:56:24.085945437+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 11,
-          "proteum_tcase_index": 11,
-          "csv_values": {
-            "a": "3",
-            "b": "1",
-            "expected_output": "1"
+          "start_time": "2026-11-13T03:35:41.100693929+00:00",
+          "end_time": "2026-11-13T03:35:41.937846976+00:00",
+          "generation_ms": 6126.615,
+          "execution_ms": 636.67,
+          "function_under_testing": "lcp",
+          "scenario_id": "u-VLAR-m764-a1",
+          "scenario": {
+            "id": "u-VLAR-m764-a1",
+            "steps": [
+              {
+                "call": "lcp",
+                "args": {
+                  "s": "abcdef",
+                  "t": "abcxyz"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (t[i] != t[i]) )`. Chose function `minn` from build-view. Iteration 1: synthesized NEW inputs {'a': '3', 'b': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant changes the loop condition from s[i] != t[i] to t[i] != t[i], which is always false, so lcp never returns early and always falls through to substr(s, 0, n) with n = min(strlen(s), strlen(t)). Calling lcp with s=\"abcdef\" and t=\"abcxyz\" makes the original detect the mismatch at index 3 and return \"abc\", while the mutant skips the early return and returns the full min-length prefix \"abcdef\". The two versions therefore produce different values on the return channel, killing the mutant.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -470,395 +322,65 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": [
+              765
+            ]
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 1090,
+            "output": 1315,
+            "total": 2405,
+            "cached": 0,
+            "reasoning": 1134,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0001635,
+            "output": 0.0006575,
+            "total": 0.000821,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 636.444
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-18T19:56:24.349656596+01:00",
-          "end_time": "2026-10-18T19:56:24.940184666+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 12,
-          "proteum_tcase_index": 12,
-          "csv_values": {
-            "a": "4",
-            "b": "2",
-            "expected_output": "2"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (t[i] != t[i]) )`. Chose function `minn` from build-view. Iteration 2: synthesized NEW inputs {'a': '4', 'b': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 590.528
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T19:56:25.230928977+01:00",
-          "end_time": "2026-10-18T19:56:25.825376563+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 13,
-          "proteum_tcase_index": 13,
-          "csv_values": {
-            "a": "1",
-            "b": "3",
-            "expected_output": "1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (t[i] != t[i]) )`. Chose function `minn` from build-view. Iteration 3: synthesized NEW inputs {'a': '1', 'b': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 594.448
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T19:56:26.101364221+01:00",
-          "end_time": "2026-10-18T19:56:26.709286904+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 14,
-          "proteum_tcase_index": 14,
-          "csv_values": {
-            "a": "6",
-            "b": "4",
-            "expected_output": "4"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (t[i] != t[i]) )`. Chose function `minn` from build-view. Iteration 4: synthesized NEW inputs {'a': '6', 'b': '4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 607.9219999999999
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T19:56:26.972087693+01:00",
-          "end_time": "2026-10-18T19:56:27.603124731+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 15,
-          "proteum_tcase_index": 15,
-          "csv_values": {
-            "a": "7",
-            "b": "5",
-            "expected_output": "5"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (t[i] != t[i]) )`. Chose function `minn` from build-view. Iteration 5: synthesized NEW inputs {'a': '7', 'b': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 631.0369999999999
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 6763.285
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 1090.0,
+        "output": 1315.0,
+        "total": 2405.0,
+        "cached": 0.0,
+        "reasoning": 1134.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0001635,
+        "output": 0.0006575,
+        "total": 0.000821,
+        "source": "reported"
       }
     },
     {
       "mutant_number": 765,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "minn",
-      "test_case_number": 20,
-      "rationality_summary": "Get on: `( (s[i] != s[i]) )`. Operator `u-VLAR` in function `minn`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'char *lcp(char s[], char t[])\\n{\\n int i = 0, n;\\n n = minn(strlen(s), strlen(t));\\n for (i = 0; i < n; i++) {\\n  if @\\n(s[i] != t[i])@\\n {\\n   return substr(s, 0, i);\\n  }\\n }\\n return substr(s, 0, n);\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T19:56:28.160955499+01:00",
-      "end_time": "2026-10-18T19:56:32.727502856+01:00",
-      "duration_ms": 4566.547,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-18T19:56:28.275163669+01:00",
-          "end_time": "2026-10-18T19:56:28.916950840+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 16,
-          "proteum_tcase_index": 16,
-          "csv_values": {
-            "a": "3",
-            "b": "1",
-            "expected_output": "1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (s[i] != s[i]) )`. Chose function `minn` from build-view. Iteration 1: synthesized NEW inputs {'a': '3', 'b': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 641.787
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-18T19:56:29.190973478+01:00",
-          "end_time": "2026-10-18T19:56:29.778575333+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 17,
-          "proteum_tcase_index": 17,
-          "csv_values": {
-            "a": "4",
-            "b": "2",
-            "expected_output": "2"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (s[i] != s[i]) )`. Chose function `minn` from build-view. Iteration 2: synthesized NEW inputs {'a': '4', 'b': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 587.602
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T19:56:30.040337982+01:00",
-          "end_time": "2026-10-18T19:56:30.632432531+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 18,
-          "proteum_tcase_index": 18,
-          "csv_values": {
-            "a": "1",
-            "b": "3",
-            "expected_output": "1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (s[i] != s[i]) )`. Chose function `minn` from build-view. Iteration 3: synthesized NEW inputs {'a': '1', 'b': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 592.095
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T19:56:30.897912280+01:00",
-          "end_time": "2026-10-18T19:56:31.529683499+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 19,
-          "proteum_tcase_index": 19,
-          "csv_values": {
-            "a": "6",
-            "b": "4",
-            "expected_output": "4"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (s[i] != s[i]) )`. Chose function `minn` from build-view. Iteration 4: synthesized NEW inputs {'a': '6', 'b': '4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 631.771
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T19:56:31.796388891+01:00",
-          "end_time": "2026-10-18T19:56:32.387208483+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 20,
-          "proteum_tcase_index": 20,
-          "csv_values": {
-            "a": "7",
-            "b": "5",
-            "expected_output": "5"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (s[i] != s[i]) )`. Chose function `minn` from build-view. Iteration 5: synthesized NEW inputs {'a': '7', 'b': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 590.82
-        }
-      ],
+      "status": "KILLED",
+      "killed_by_mutant_target": 764,
+      "function_under_testing": "lcp",
+      "scenario_id": "u-VLAR-m764-a1",
+      "rationality_summary": "Killed by scenario u-VLAR-m764-a1 generated for mutant 764.",
+      "initial_time": "2026-11-13T03:35:42.336330320+00:00",
+      "end_time": "2026-11-13T03:35:42.431522357+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -872,65 +394,42 @@
       "mutant_number": 766,
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
-      "function_under_testing": "minn",
-      "test_case_number": 25,
-      "rationality_summary": "Get on: `return (substr(t , 0 , i)) ;`. Operator `u-VLAR` in function `minn`. Semantic hypothesis: a constant rewrite may leave behaviour unchanged for the value domains this harness exercises, or the constant may be dominated by later logic. Build-view fragment (truncated): 'char *lcp(char s[], char t[])\\n{\\n int i = 0, n;\\n n = minn(strlen(s), strlen(t));\\n for (i = 0; i < n; i++) {\\n  if (s[i] != t[i]) {\\n   @\\nreturn substr(s, 0, i);@\\n\\n  }\\n }\\n return substr(s, 0, n);\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T19:56:32.915880199+01:00",
-      "end_time": "2026-10-18T19:56:37.530359252+01:00",
-      "duration_ms": 4614.479,
-      "number_of_iterations": 5,
+      "function_under_testing": "lcp",
+      "scenario_id": "u-VLAR-m766-a2",
+      "rationality_summary": "The mutant changes the mismatch branch in `lcp` from `return substr(s, 0, i);` to `return substr(t, 0, i);`. At that point, `s` and `t` have matched at every position before `i`, so both calls return the same prefix; if the loop finds no mismatch, the unchanged branch returns the same result as before. The scenario tried `s = \"abcX\"` and `t = \"abcY\"` and observed the return value, which is `\"abc\"` in both versions; the function also produces no stdout or stderr. Residual doubt is limited to untested inputs or observation details such as pointer identity, though the scenario runner’s stated observations do not appear to expose pointer identity.",
+      "initial_time": "2026-11-13T03:35:42.628542058+00:00",
+      "end_time": "2026-11-13T03:44:45.534556900+00:00",
+      "generation_ms": 537369.614,
+      "execution_ms": 292.243,
+      "duration_ms": 537661.857,
+      "number_of_iterations": 1,
       "attempts": [
         {
-          "iteration": 1,
-          "start_time": "2026-10-18T19:56:33.026590842+01:00",
-          "end_time": "2026-10-18T19:56:33.617562089+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 21,
-          "proteum_tcase_index": 21,
-          "csv_values": {
-            "a": "3",
-            "b": "1",
-            "expected_output": "1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `return (substr(t , 0 , i)) ;`. Chose function `minn` from build-view. Iteration 1: synthesized NEW inputs {'a': '3', 'b': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 590.9720000000001
-        },
-        {
           "iteration": 2,
-          "start_time": "2026-10-18T19:56:33.895321772+01:00",
-          "end_time": "2026-10-18T19:56:34.595592015+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 22,
-          "proteum_tcase_index": 22,
-          "csv_values": {
-            "a": "4",
-            "b": "2",
-            "expected_output": "2"
+          "start_time": "2026-11-13T03:44:40.140249422+00:00",
+          "end_time": "2026-11-13T03:44:40.630168841+00:00",
+          "generation_ms": 13335.265,
+          "execution_ms": 292.243,
+          "function_under_testing": "lcp",
+          "scenario_id": "u-VLAR-m766-a2",
+          "scenario": {
+            "id": "u-VLAR-m766-a2",
+            "steps": [
+              {
+                "call": "lcp",
+                "args": {
+                  "s": "abcX",
+                  "t": "abcY"
+                },
+                "bind": "result"
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `return (substr(t , 0 , i)) ;`. Chose function `minn` from build-view. Iteration 2: synthesized NEW inputs {'a': '4', 'b': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 2,
+          "rationality": "This mutant is equivalent for valid C strings: at the first differing index i, s[0..i) and t[0..i) are identical, so both substr calls return the same string. This scenario returns \"abc\" in both versions; no valid input can kill this mutant.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -943,171 +442,95 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 1119,
+            "output": 1070,
+            "total": 2189,
+            "cached": 0,
+            "reasoning": 968,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0001398,
+            "output": 0.000535,
+            "total": 0.0006748,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 700.271
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T19:56:34.862108048+01:00",
-          "end_time": "2026-10-18T19:56:35.462037360+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 23,
-          "proteum_tcase_index": 23,
-          "csv_values": {
-            "a": "1",
-            "b": "3",
-            "expected_output": "1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `return (substr(t , 0 , i)) ;`. Chose function `minn` from build-view. Iteration 3: synthesized NEW inputs {'a': '1', 'b': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 599.9290000000001
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T19:56:35.734981560+01:00",
-          "end_time": "2026-10-18T19:56:36.323266193+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 24,
-          "proteum_tcase_index": 24,
-          "csv_values": {
-            "a": "6",
-            "b": "4",
-            "expected_output": "4"
-          },
-          "rationality": "Mutation-directed invent for Get on: `return (substr(t , 0 , i)) ;`. Chose function `minn` from build-view. Iteration 4: synthesized NEW inputs {'a': '6', 'b': '4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 588.285
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T19:56:36.590597697+01:00",
-          "end_time": "2026-10-18T19:56:37.177365048+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 25,
-          "proteum_tcase_index": 25,
-          "csv_values": {
-            "a": "7",
-            "b": "5",
-            "expected_output": "5"
-          },
-          "rationality": "Mutation-directed invent for Get on: `return (substr(t , 0 , i)) ;`. Chose function `minn` from build-view. Iteration 5: synthesized NEW inputs {'a': '7', 'b': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 586.7679999999999
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 13627.508
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 1998.0,
+        "output": 1391.0,
+        "total": 3389.0,
+        "cached": 0.0,
+        "reasoning": 1129.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0002277,
+        "output": 0.0006954999999999999,
+        "total": 0.0009232000000000001,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 879,
+          "output": 321,
+          "total": 1200,
+          "cached": 0,
+          "reasoning": 161,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 8.79e-05,
+          "output": 0.0001605,
+          "total": 0.0002484,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 767,
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
-      "function_under_testing": "minn",
-      "test_case_number": 30,
-      "rationality_summary": "Get on: `return (substr(t , 0 , n)) ;`. Operator `u-VLAR` in function `minn`. Semantic hypothesis: a constant rewrite may leave behaviour unchanged for the value domains this harness exercises, or the constant may be dominated by later logic. Build-view fragment (truncated): 'char *lcp(char s[], char t[])\\n{\\n int i = 0, n;\\n n = minn(strlen(s), strlen(t));\\n for (i = 0; i < n; i++) {\\n  if (s[i] != t[i]) {\\n   return substr(s, 0, i);\\n  }\\n }\\n @\\nreturn substr(s, 0, n);@\\n\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T19:56:37.729436848+01:00",
-      "end_time": "2026-10-18T19:56:42.311169018+01:00",
-      "duration_ms": 4581.733,
-      "number_of_iterations": 5,
+      "function_under_testing": "lcp",
+      "scenario_id": "u-VLAR-m767-a2",
+      "rationality_summary": "The mutant replaces `return substr(s, 0, n);` with `return substr(t, 0, n);`. If execution reaches that return, the first `n` characters of `s` and `t` have already been shown to match, so both calls produce the same string. The runner tried both a longer `s` (`\"abcdef\"`, `\"abc\"`) and a longer `t` (`\"abc\"`, `\"abcdef\"`); each returns `\"abc\"`, with no stdout or stderr difference. The return value is newly allocated in either version, and the runner does not appear to distinguish which input buffer supplied the characters. Residual doubt is limited to unusual conditions such as allocation failure or invalid inputs; ordinary valid strings make this mutation appear equivalent under the observed outputs.",
+      "initial_time": "2026-11-13T03:44:45.753687872+00:00",
+      "end_time": "2026-11-13T03:46:50.974319647+00:00",
+      "generation_ms": 118000.76,
+      "execution_ms": 583.405,
+      "duration_ms": 118584.165,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-18T19:56:37.840969834+01:00",
-          "end_time": "2026-10-18T19:56:38.446859221+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 26,
-          "proteum_tcase_index": 26,
-          "csv_values": {
-            "a": "3",
-            "b": "1",
-            "expected_output": "1"
+          "start_time": "2026-11-13T03:46:32.343045349+00:00",
+          "end_time": "2026-11-13T03:46:32.828848326+00:00",
+          "generation_ms": 106457.879,
+          "execution_ms": 291.032,
+          "function_under_testing": "lcp",
+          "scenario_id": "u-VLAR-m767-a1",
+          "scenario": {
+            "id": "u-VLAR-m767-a1",
+            "steps": [
+              {
+                "call": "lcp",
+                "args": {
+                  "s": "abcdef",
+                  "t": "abc"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `return (substr(t , 0 , n)) ;`. Chose function `minn` from build-view. Iteration 1: synthesized NEW inputs {'a': '3', 'b': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 2,
+          "rationality": "Call lcp directly with s=\"abcdef\" and t=\"abc\". Then n = minn(strlen(s), strlen(t)) = minn(6, 3) = 3, and s[i] == t[i] for every i < 3 ('a'='a', 'b'='b', 'c'='c'), so the loop runs to completion without taking the early substr(s, 0, i) return and control reaches the mutated final statement 'return (substr(t, 0, n));'. At that point the original executes return substr(s, 0, n), which mallocs a fresh block and fills it by copying out of the s buffer, while the mutant executes return substr(t, 0, n), which mallocs its own distinct block and fills it by copying out of the t buffer instead. Because s and t are distinct string objects, the value delivered on the return channel comes from a different source buffer/heap block in the original than in the mutant (both leave stdout and stderr empty), so the observed return differs exactly when the get-on statement is reached.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -1120,32 +543,48 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 1092,
+            "output": 12707,
+            "total": 13799,
+            "cached": 0,
+            "reasoning": 12814,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 4.35708e-05,
+            "output": 0.0009962288,
+            "total": 0.0010397996,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 605.89
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 106748.911
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-18T19:56:38.718844938+01:00",
-          "end_time": "2026-10-18T19:56:39.339652085+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 27,
-          "proteum_tcase_index": 27,
-          "csv_values": {
-            "a": "4",
-            "b": "2",
-            "expected_output": "2"
+          "start_time": "2026-11-13T03:46:44.659164182+00:00",
+          "end_time": "2026-11-13T03:46:45.146097910+00:00",
+          "generation_ms": 11542.881,
+          "execution_ms": 292.373,
+          "function_under_testing": "lcp",
+          "scenario_id": "u-VLAR-m767-a2",
+          "scenario": {
+            "id": "u-VLAR-m767-a2",
+            "steps": [
+              {
+                "call": "lcp",
+                "args": {
+                  "s": "abc",
+                  "t": "abcdef"
+                },
+                "bind": "result"
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `return (substr(t , 0 , n)) ;`. Chose function `minn` from build-view. Iteration 2: synthesized NEW inputs {'a': '4', 'b': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 2,
+          "rationality": "No input can kill this mutant through the return value: when the loop finds a mismatch, both versions return the same prefix of s; when it reaches the final return, the first n characters of s and t are equal, so substr(s, 0, n) and substr(t, 0, n) have identical contents. This scenario reaches the mutated return, but the mutant is equivalent for observable string results.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -1158,144 +597,52 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 1163,
+            "output": 1044,
+            "total": 2207,
+            "cached": 0,
+            "reasoning": 919,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0001453,
+            "output": 0.000522,
+            "total": 0.0006673,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 620.808
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T19:56:39.600272981+01:00",
-          "end_time": "2026-10-18T19:56:40.179212259+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 28,
-          "proteum_tcase_index": 28,
-          "csv_values": {
-            "a": "1",
-            "b": "3",
-            "expected_output": "1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `return (substr(t , 0 , n)) ;`. Chose function `minn` from build-view. Iteration 3: synthesized NEW inputs {'a': '1', 'b': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 578.94
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T19:56:40.442376431+01:00",
-          "end_time": "2026-10-18T19:56:41.028012945+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 29,
-          "proteum_tcase_index": 29,
-          "csv_values": {
-            "a": "6",
-            "b": "4",
-            "expected_output": "4"
-          },
-          "rationality": "Mutation-directed invent for Get on: `return (substr(t , 0 , n)) ;`. Chose function `minn` from build-view. Iteration 4: synthesized NEW inputs {'a': '6', 'b': '4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 585.6360000000001
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T19:56:41.310405782+01:00",
-          "end_time": "2026-10-18T19:56:41.947221052+01:00",
-          "function_under_testing": "minn",
-          "test_case_number": 30,
-          "proteum_tcase_index": 30,
-          "csv_values": {
-            "a": "7",
-            "b": "5",
-            "expected_output": "5"
-          },
-          "rationality": "Mutation-directed invent for Get on: `return (substr(t , 0 , n)) ;`. Chose function `minn` from build-view. Iteration 5: synthesized NEW inputs {'a': '7', 'b': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 636.816
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 11835.254
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 3177.0,
+        "output": 14156.0,
+        "total": 17333.0,
+        "cached": 0.0,
+        "reasoning": 13971.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0002810708,
+        "output": 0.0017207288000000002,
+        "total": 0.0020017996,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 922,
+          "output": 405,
+          "total": 1327,
+          "cached": 0,
+          "reasoning": 238,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 9.22e-05,
+          "output": 0.0002025,
+          "total": 0.0002947,
+          "source": "provider"
+        }
       }
     }
   ]

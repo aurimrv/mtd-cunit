@@ -612,12 +612,16 @@ double phi01(double x)
 }
 double phi(double x, double mu, double sigma)
 {
+ if (sigma == 0.0)
+  return (__builtin_nanf (""));
  return phi01((x - mu) / sigma) / sigma;
 }
 double Phi201(double z)
 {
  double sum = 0.0, term = z;
  int i;
+ if (__builtin_isnan (z))
+  return (__builtin_nanf (""));
  if (z < -8.0)
   return 0.0;
  if (z > 8.0)
@@ -630,6 +634,13 @@ double Phi201(double z)
 }
 double Phi2(double z, double mu, double sigma)
 {
+ if (sigma == 0.0) {
+  if (z < mu)
+   return 0.0;
+  if (z > mu)
+   return 1.0;
+  return 0.5;
+ }
  return Phi201((z - mu) / sigma);
 }
 double PhiInverse02(double y, double delta, double lo, double hi)

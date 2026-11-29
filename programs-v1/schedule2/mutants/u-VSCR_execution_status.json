@@ -3,74 +3,173 @@
   "program": "schedule2",
   "operator": "u-VSCR",
   "session": "S_schedule2",
-  "max_iterations": 5,
-  "llm_name": "composer-mutation-directed-v1",
-  "created_at": "2026-10-21T18:16:57.401551744+01:00",
-  "updated_at": "2026-10-21T18:17:51.953808958+01:00",
+  "llm_gen_models": [
+    "z-ai/glm-5.3-flash",
+    "openai/gpt-6-luna"
+  ],
+  "max_attempts": 2,
+  "llm_equiv_model": "openai/gpt-6-luna",
+  "created_at": "2026-11-22T07:48:46.622905308+00:00",
+  "updated_at": "2026-11-22T08:32:02.889507423+00:00",
   "mutants": [
     {
       "mutant_number": 696,
-      "status": "KILLED",
+      "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "new_job",
-      "test_case_number": 4,
-      "rationality_summary": "Mutation-oriented input generation for Get on: `((new_process->priority) = pid) ;` (operator `u-VSCR`). Chose function `new_job` from build-view. Iteration 4: synthesized NEW inputs {'prio': '1', 'n_jobs': '1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-      "initial_time": "2026-10-21T18:16:57.518787453+01:00",
-      "end_time": "2026-10-21T18:17:14.225105070+01:00",
-      "duration_ms": 16706.318,
-      "number_of_iterations": 4,
+      "scenario_id": "u-VSCR-m696-a2",
+      "rationality_summary": "The `Get on` inserts `new_process->priority = pid`, but the next statement immediately overwrites it with `prio` before the process is enqueued. Thus, for normal execution, the queued process and `new_job`’s return value should be unchanged, with no apparent extra stdout or stderr. One attempted scenario was invalid because the original runner did not complete, so it provides no comparison; another created a job at priority 17 and retrieved it at that priority, but did not kill the mutant. The remaining doubt is whether the temporary assignment can have any observable effect in unusual cases, such as allocation or memory-related behavior.",
+      "initial_time": "2026-11-22T07:48:46.747164459+00:00",
+      "end_time": "2026-11-22T07:52:47.502041311+00:00",
+      "generation_ms": 235326.557,
+      "execution_ms": 319.67,
+      "duration_ms": 235646.227,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-21T18:16:57.646270442+01:00",
-          "end_time": "2026-10-21T18:17:01.529300845+01:00",
+          "start_time": "2026-11-22T07:52:28.213017799+00:00",
+          "end_time": "2026-11-22T07:52:28.935621079+00:00",
+          "generation_ms": 221323.886,
+          "execution_ms": 0.0,
           "function_under_testing": "new_job",
-          "test_case_number": 1,
-          "proteum_tcase_index": 1,
-          "csv_values": {
-            "prio": "-2",
-            "n_jobs": "-2",
-            "expected_output": "-4#"
+          "scenario_id": "u-VSCR-m696-a1",
+          "scenario": {
+            "id": "u-VSCR-m696-a1",
+            "steps": [
+              {
+                "call": "new_job",
+                "args": {
+                  "prio": 2
+                }
+              },
+              {
+                "call": "dispatch",
+                "args": {}
+              },
+              {
+                "call": "quantum_expire",
+                "args": {}
+              },
+              {
+                "call": "get_process",
+                "args": {
+                  "prio": 2,
+                  "ratio": 1.0
+                },
+                "bind": "j1"
+              },
+              {
+                "call": "get_process",
+                "args": {
+                  "prio": 2,
+                  "ratio": -1.0
+                },
+                "bind": "j2"
+              },
+              {
+                "call": "new_job",
+                "args": {
+                  "prio": 1
+                }
+              },
+              {
+                "call": "dispatch",
+                "args": {}
+              },
+              {
+                "call": "block",
+                "args": {}
+              },
+              {
+                "call": "unblock",
+                "args": {
+                  "ratio": 1.0
+                }
+              },
+              {
+                "call": "get_process",
+                "args": {
+                  "prio": 1,
+                  "ratio": 1.0
+                },
+                "bind": "j3"
+              },
+              {
+                "call": "flush",
+                "args": {}
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `((new_process->priority) = pid) ;` (operator `u-VSCR`). Chose function `new_job` from build-view. Iteration 1: synthesized NEW inputs {'prio': '-2', 'n_jobs': '-2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "new_job(2) reaches the mutated statement: the original stores prio (2) into new_process->priority, the mutant stores pid (100, since next_pid starts at 100). dispatch() makes that process current, and quantum_expire() re-queues the current process via put_end(current->priority, ...), so the mutant re-queues at queue 100 instead of queue 2: either put_end rejects the out-of-range priority (different return value) or it corrupts memory (stderr). The get_process(2, +1.0/-1.0) probes then return different status codes because the process sits in a different (or invalid) queue in the mutant. A second job (prio 1) is run through dispatch/block/unblock: unblock() recomputes the re-insertion queue with upgrade_prio(process->priority, ratio), reading the corrupted priority field (101 vs 1), so the mutant enqueues into an invalid queue and fails (nonzero return, process freed) while the original succeeds; the follow-up get_process(1, 1.0) and flush() expose the resulting queue-state differences on the return channel.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": null,
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2469,
+            "output": 40022,
+            "total": 42491,
+            "cached": 0,
+            "reasoning": 38229,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00037035,
+            "output": 0.020011,
+            "total": 0.02038135,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3883.03
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 221323.886
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-21T18:17:01.786521513+01:00",
-          "end_time": "2026-10-21T18:17:05.679857932+01:00",
+          "start_time": "2026-11-22T07:52:43.220008009+00:00",
+          "end_time": "2026-11-22T07:52:43.733359650+00:00",
+          "generation_ms": 14002.671,
+          "execution_ms": 319.67,
           "function_under_testing": "new_job",
-          "test_case_number": 2,
-          "proteum_tcase_index": 2,
-          "csv_values": {
-            "prio": "-1",
-            "n_jobs": "-1",
-            "expected_output": "-4#"
+          "scenario_id": "u-VSCR-m696-a2",
+          "scenario": {
+            "id": "u-VSCR-m696-a2",
+            "steps": [
+              {
+                "call": "new_job",
+                "args": {
+                  "prio": 17
+                }
+              },
+              {
+                "call": "get_process",
+                "args": {
+                  "prio": 17,
+                  "ratio": 1.0
+                },
+                "bind": "job"
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `((new_process->priority) = pid) ;` (operator `u-VSCR`). Chose function `new_job` from build-view. Iteration 2: synthesized NEW inputs {'prio': '-1', 'n_jobs': '-1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": 1,
+          "rationality": "Create a job whose requested priority differs from its PID, then retrieve it from that priority queue to expose any change to the process priority.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -83,169 +182,156 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2741,
+            "output": 1045,
+            "total": 3786,
+            "cached": 0,
+            "reasoning": 960,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00034255,
+            "output": 0.0005225,
+            "total": 0.00086505,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3893.3360000000002
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-21T18:17:05.936695298+01:00",
-          "end_time": "2026-10-21T18:17:09.813224745+01:00",
-          "function_under_testing": "new_job",
-          "test_case_number": 3,
-          "proteum_tcase_index": 3,
-          "csv_values": {
-            "prio": "10",
-            "n_jobs": "0",
-            "expected_output": "-4#"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `((new_process->priority) = pid) ;` (operator `u-VSCR`). Chose function `new_job` from build-view. Iteration 3: synthesized NEW inputs {'prio': '10', 'n_jobs': '0'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3876.529
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-21T18:17:10.085705161+01:00",
-          "end_time": "2026-10-21T18:17:13.973545044+01:00",
-          "function_under_testing": "new_job",
-          "test_case_number": 4,
-          "proteum_tcase_index": 4,
-          "csv_values": {
-            "prio": "1",
-            "n_jobs": "1",
-            "expected_output": "0# 0 1"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `((new_process->priority) = pid) ;` (operator `u-VSCR`). Chose function `new_job` from build-view. Iteration 4: synthesized NEW inputs {'prio': '1', 'n_jobs': '1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Dead",
-            "target_killed": true,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3887.84
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 14322.341
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7578.0,
+        "output": 41303.0,
+        "total": 48881.0,
+        "cached": 0.0,
+        "reasoning": 39290.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.001008825,
+        "output": 0.0206515,
+        "total": 0.021660325,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2368,
+          "output": 236,
+          "total": 2604,
+          "cached": 0,
+          "reasoning": 101,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000295925,
+          "output": 0.000118,
+          "total": 0.000413925,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 697,
-      "status": "KILLED",
+      "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "new_job",
-      "test_case_number": 5,
-      "rationality_summary": "Mutation-oriented input generation for Get on: `((new_process->pid) = prio) ;` (operator `u-VSCR`). Chose function `new_job` from build-view. Iteration 1: synthesized NEW inputs {'prio': '-2', 'n_jobs': '-2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-      "initial_time": "2026-10-21T18:17:14.417779772+01:00",
-      "end_time": "2026-10-21T18:17:18.684958718+01:00",
-      "duration_ms": 4267.178999999999,
+      "scenario_id": "u-VSCR-m697-a2",
+      "rationality_summary": "The mutant adds `((new_process->pid) = prio);`, overwriting the newly allocated PID with the requested priority before enqueueing the process. If the scenario observes only `new_job`’s status and produces no output that exposes the PID, this change may leave return value, stdout, and stderr unchanged. The attempted scenario called `new_job(prio=7)` and then `dispatch`, but the original runner itself failed, so it did not provide a valid comparison. That leaves doubt: the altered PID could affect later scheduling or other operations, and the available run cannot establish whether those effects are observable.",
+      "initial_time": "2026-11-22T07:52:47.706975286+00:00",
+      "end_time": "2026-11-22T08:03:00.977831621+00:00",
+      "generation_ms": 608418.52,
+      "execution_ms": 0.0,
+      "duration_ms": 608418.52,
       "number_of_iterations": 1,
       "attempts": [
         {
-          "iteration": 1,
-          "start_time": "2026-10-21T18:17:14.540037605+01:00",
-          "end_time": "2026-10-21T18:17:18.416314722+01:00",
+          "iteration": 2,
+          "start_time": "2026-11-22T08:02:56.295999210+00:00",
+          "end_time": "2026-11-22T08:02:57.026970551+00:00",
+          "generation_ms": 22122.445,
+          "execution_ms": 0.0,
           "function_under_testing": "new_job",
-          "test_case_number": 5,
-          "proteum_tcase_index": 5,
-          "csv_values": {
-            "prio": "-2",
-            "n_jobs": "-2",
-            "expected_output": "-4#"
+          "scenario_id": "u-VSCR-m697-a2",
+          "scenario": {
+            "id": "u-VSCR-m697-a2",
+            "steps": [
+              {
+                "call": "new_job",
+                "args": {
+                  "prio": 7
+                }
+              },
+              {
+                "call": "dispatch",
+                "args": {}
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `((new_process->pid) = prio) ;` (operator `u-VSCR`). Chose function `new_job` from build-view. Iteration 1: synthesized NEW inputs {'prio': '-2', 'n_jobs': '-2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "Create a job with a priority distinct from its sequentially assigned PID, then dispatch it so the mutated PID can affect observable scheduler output.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Dead",
-            "target_killed": true,
+            "target_life": null,
+            "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2519,
+            "output": 1584,
+            "total": 4103,
+            "cached": 0,
+            "reasoning": 1512,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0003148,
+            "output": 0.000792,
+            "total": 0.0011068,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3876.277
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 22122.445
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 4645.0,
+        "output": 1833.0,
+        "total": 6478.0,
+        "cached": 0.0,
+        "reasoning": 1630.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.000580475,
+        "output": 0.0009165,
+        "total": 0.001496975,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2126,
+          "output": 249,
+          "total": 2375,
+          "cached": 0,
+          "reasoning": 118,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000265675,
+          "output": 0.0001245,
+          "total": 0.000390175,
+          "source": "provider"
+        }
       }
     },
     {
@@ -253,246 +339,178 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "upgrade_prio",
-      "test_case_number": 5,
-      "rationality_summary": "Get on: `((job->pid) = (prio + 1)) ;`. Operator `u-VSCR` in function `upgrade_prio`. Semantic hypothesis: relational/logical change may agree on the CSV-expressible input subset. Build-view fragment (truncated): 'int upgrade_prio(int prio, float ratio)\\n{\\n int status;\\n struct process *job;\\n if (prio < 1 || prio > 2)\\n  return (-4);\\n if ((status = get_process(prio, ratio, &job)) <= 0)\\n  return (status);\\n @\\njob->priority = prio + 1;@\\n\\n return (enqueue(prio + 1, job));\\n}'. After 5 mutation-directed probes (SSDL-aware when applicable) with oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: stronger multi-call scenarios or encodings outside this CSV schema might still kill it; mark as possible equivalent only under the current interface and generation budget.",
-      "initial_time": "2026-10-21T18:17:18.879225043+01:00",
-      "end_time": "2026-10-21T18:17:23.364473622+01:00",
-      "duration_ms": 4485.2480000000005,
-      "number_of_iterations": 5,
+      "scenario_id": "u-VSCR-m1020-a2",
+      "rationality_summary": "The mutant adds `((job->pid) = (prio + 1)) ;` in `upgrade_prio`, overwriting the job’s PID before re-enqueuing it at the upgraded priority. It may be observationally equivalent if the scheduler uses the queue priority for its behavior and never exposes or relies on `job->pid`; the function’s return value could then remain unchanged, with no difference in stdout or stderr. The attempted scenario created a priority-1 job, upgraded it, and dispatched, observing return, stdout, and stderr. However, the original runner did not complete successfully, so this attempt does not establish equivalence. There is residual doubt because later operations or outputs that expose or use the PID could distinguish the mutant.",
+      "initial_time": "2026-11-22T08:03:01.182612970+00:00",
+      "end_time": "2026-11-22T08:10:51.408281419+00:00",
+      "generation_ms": 464752.561,
+      "execution_ms": 0.0,
+      "duration_ms": 464752.561,
+      "number_of_iterations": 1,
       "attempts": [
         {
-          "iteration": 1,
-          "start_time": "2026-10-21T18:17:19.000975484+01:00",
-          "end_time": "2026-10-21T18:17:19.572258424+01:00",
-          "function_under_testing": "upgrade_prio",
-          "test_case_number": 1,
-          "proteum_tcase_index": 6,
-          "csv_values": {
-            "prio": "-2",
-            "ratio": "-1.5",
-            "n_jobs": "0",
-            "expected_output": "-4# 0 1"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `((job->pid) = (prio + 1)) ;` (operator `u-VSCR`). Chose function `upgrade_prio` from build-view. Iteration 1: synthesized NEW inputs {'prio': '-2', 'ratio': '-1.5', 'n_jobs': '0'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 571.283
-        },
-        {
           "iteration": 2,
-          "start_time": "2026-10-21T18:17:19.852256358+01:00",
-          "end_time": "2026-10-21T18:17:20.441321165+01:00",
+          "start_time": "2026-11-22T08:10:46.108791694+00:00",
+          "end_time": "2026-11-22T08:10:46.812421042+00:00",
+          "generation_ms": 14759.005,
+          "execution_ms": 0.0,
           "function_under_testing": "upgrade_prio",
-          "test_case_number": 2,
-          "proteum_tcase_index": 7,
-          "csv_values": {
-            "prio": "-1",
-            "ratio": "-0.5",
-            "n_jobs": "1",
-            "expected_output": "-4# 0"
+          "scenario_id": "u-VSCR-m1020-a2",
+          "scenario": {
+            "id": "u-VSCR-m1020-a2",
+            "steps": [
+              {
+                "call": "new_job",
+                "args": {
+                  "prio": 1
+                }
+              },
+              {
+                "call": "upgrade_prio",
+                "args": {
+                  "prio": 1,
+                  "ratio": 1.0
+                }
+              },
+              {
+                "call": "dispatch",
+                "args": {}
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `((job->pid) = (prio + 1)) ;` (operator `u-VSCR`). Chose function `upgrade_prio` from build-view. Iteration 2: synthesized NEW inputs {'prio': '-1', 'ratio': '-0.5', 'n_jobs': '1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "Upgrade a queued job and dispatch it; the mutant assigns its pid to prio + 1, which may be exposed by dispatch output.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": null,
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2476,
+            "output": 1236,
+            "total": 3712,
+            "cached": 0,
+            "reasoning": 1144,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000309425,
+            "output": 0.000618,
+            "total": 0.000927425,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 589.0649999999999
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-21T18:17:20.707445802+01:00",
-          "end_time": "2026-10-21T18:17:21.287147918+01:00",
-          "function_under_testing": "upgrade_prio",
-          "test_case_number": 3,
-          "proteum_tcase_index": 8,
-          "csv_values": {
-            "prio": "10",
-            "ratio": "0.5",
-            "n_jobs": "2",
-            "expected_output": "-4# 0 1"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `((job->pid) = (prio + 1)) ;` (operator `u-VSCR`). Chose function `upgrade_prio` from build-view. Iteration 3: synthesized NEW inputs {'prio': '10', 'ratio': '0.5', 'n_jobs': '2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 579.702
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-21T18:17:21.575957147+01:00",
-          "end_time": "2026-10-21T18:17:22.161540715+01:00",
-          "function_under_testing": "upgrade_prio",
-          "test_case_number": 4,
-          "proteum_tcase_index": 9,
-          "csv_values": {
-            "prio": "1",
-            "ratio": "1.5",
-            "n_jobs": "3",
-            "expected_output": "-5# 0 1 2"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `((job->pid) = (prio + 1)) ;` (operator `u-VSCR`). Chose function `upgrade_prio` from build-view. Iteration 4: synthesized NEW inputs {'prio': '1', 'ratio': '1.5', 'n_jobs': '3'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 585.583
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-21T18:17:22.426977195+01:00",
-          "end_time": "2026-10-21T18:17:23.017000272+01:00",
-          "function_under_testing": "upgrade_prio",
-          "test_case_number": 5,
-          "proteum_tcase_index": 10,
-          "csv_values": {
-            "prio": "2",
-            "ratio": "2.5",
-            "n_jobs": "4",
-            "expected_output": "-5# 0 1 2 3"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `((job->pid) = (prio + 1)) ;` (operator `u-VSCR`). Chose function `upgrade_prio` from build-view. Iteration 5: synthesized NEW inputs {'prio': '2', 'ratio': '2.5', 'n_jobs': '4'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 590.0229999999999
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 14759.005
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 4584.0,
+        "output": 1576.0,
+        "total": 6160.0,
+        "cached": 0.0,
+        "reasoning": 1329.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00057285,
+        "output": 0.000788,
+        "total": 0.0013608499999999998,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2108,
+          "output": 340,
+          "total": 2448,
+          "cached": 0,
+          "reasoning": 185,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000263425,
+          "output": 0.00017,
+          "total": 0.000433425,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 1156,
-      "status": "KILLED",
+      "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "unblock",
-      "test_case_number": 3,
-      "rationality_summary": "Mutation-oriented input generation for Get on: `return (enqueue((job->pid) , job)) ;` (operator `u-VSCR`). Chose function `unblock` from build-view. Iteration 3: synthesized NEW inputs {'ratio': '1.0', 'n_jobs': '2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-      "initial_time": "2026-10-21T18:17:23.559597439+01:00",
-      "end_time": "2026-10-21T18:17:29.474721657+01:00",
-      "duration_ms": 5915.124,
-      "number_of_iterations": 3,
+      "scenario_id": "u-VSCR-m1156-a2",
+      "rationality_summary": "The mutation changes `unblock`’s enqueue priority argument to `job->pid` (`enqueue(job->pid, job)`), which may place the unblocked job differently if its PID is not the priority expected by the scheduler. Observable behaviour can still match when the PID equals the intended priority, or when the tested operations do not expose the queue position through their returns or output. One attempted scenario created and blocked a priority-2 job, unblocked it, then checked retrieval at priorities 2 and 1; it ran successfully against the original but did not distinguish the mutant. A second attempt was not valid evidence because the original runner itself failed. Thus equivalence remains possible, but untested PID/priority combinations could reveal different return values or later scheduling behaviour.",
+      "initial_time": "2026-11-22T08:10:51.612330170+00:00",
+      "end_time": "2026-11-22T08:17:14.280700229+00:00",
+      "generation_ms": 374594.634,
+      "execution_ms": 300.206,
+      "duration_ms": 374894.84,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-21T18:17:23.680993913+01:00",
-          "end_time": "2026-10-21T18:17:24.261187830+01:00",
+          "start_time": "2026-11-22T08:16:50.302533388+00:00",
+          "end_time": "2026-11-22T08:16:50.800736065+00:00",
+          "generation_ms": 358556.534,
+          "execution_ms": 300.206,
           "function_under_testing": "unblock",
-          "test_case_number": 1,
-          "proteum_tcase_index": 11,
-          "csv_values": {
-            "ratio": "-2.0",
-            "n_jobs": "0",
-            "expected_output": "-5# 1"
+          "scenario_id": "u-VSCR-m1156-a1",
+          "scenario": {
+            "id": "u-VSCR-m1156-a1",
+            "steps": [
+              {
+                "call": "new_job",
+                "args": {
+                  "prio": 2
+                }
+              },
+              {
+                "call": "block",
+                "args": {}
+              },
+              {
+                "call": "unblock",
+                "args": {
+                  "ratio": 0.0
+                }
+              },
+              {
+                "call": "get_process",
+                "args": {
+                  "prio": 2,
+                  "ratio": 0.0
+                },
+                "bind": "ready_job"
+              },
+              {
+                "call": "get_process",
+                "args": {
+                  "prio": 1,
+                  "ratio": 0.0
+                },
+                "bind": "misplaced_job"
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `return (enqueue((job->pid) , job)) ;` (operator `u-VSCR`). Chose function `unblock` from build-view. Iteration 1: synthesized NEW inputs {'ratio': '-2.0', 'n_jobs': '0'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": 1,
+          "rationality": "new_job(2) allocates the first process (pid=1, prio=2, ratio=0.0); since no process is current, it becomes the running process. block() detaches it from the CPU and enqueues it in the blocked queue process_list[0] with ratio still 0.0. unblock(0.0) then executes get_process(0, 0.0, &job), which finds and detaches the blocked job and returns 1 > 0, so control reaches the mutated statement 'return (enqueue((job->pid), job));'. The original re-enqueues the job at its priority, i.e. into process_list[job->prio] = process_list[2], while the mutant enqueues it at process_list[job->pid] = process_list[1] because pid (1) differs from prio (2). The follow-up probes expose the wrong queue: get_process(2, 0.0, ...) returns 1 for the original but 0 for the mutant, and get_process(1, 0.0, ...) returns 0 for the original but 1 for the mutant, so the original and mutant produce different values on the return channel.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -505,479 +523,372 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2387,
+            "output": 45257,
+            "total": 47644,
+            "cached": 0,
+            "reasoning": 44827,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00028644,
+            "output": 0.0181028,
+            "total": 0.01838924,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 580.194
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 358856.74
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-21T18:17:24.529680269+01:00",
-          "end_time": "2026-10-21T18:17:25.124020261+01:00",
+          "start_time": "2026-11-22T08:17:07.143608538+00:00",
+          "end_time": "2026-11-22T08:17:07.858085854+00:00",
+          "generation_ms": 16038.1,
+          "execution_ms": 0.0,
           "function_under_testing": "unblock",
-          "test_case_number": 2,
-          "proteum_tcase_index": 12,
-          "csv_values": {
-            "ratio": "-1.0",
-            "n_jobs": "1",
-            "expected_output": "-5#"
+          "scenario_id": "u-VSCR-m1156-a2",
+          "scenario": {
+            "id": "u-VSCR-m1156-a2",
+            "steps": [
+              {
+                "call": "new_job",
+                "args": {
+                  "prio": 2
+                }
+              },
+              {
+                "call": "dispatch",
+                "args": {}
+              },
+              {
+                "call": "block",
+                "args": {}
+              },
+              {
+                "call": "unblock",
+                "args": {
+                  "ratio": 0.0
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `return (enqueue((job->pid) , job)) ;` (operator `u-VSCR`). Chose function `unblock` from build-view. Iteration 2: synthesized NEW inputs {'ratio': '-1.0', 'n_jobs': '1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "Dispatch the newly created job before blocking so unblock can retrieve a genuinely blocked process and exercise its enqueue return path.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": null,
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2564,
+            "output": 1510,
+            "total": 4074,
+            "cached": 0,
+            "reasoning": 1422,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000320425,
+            "output": 0.000755,
+            "total": 0.001075425,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 594.34
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-21T18:17:25.390299409+01:00",
-          "end_time": "2026-10-21T18:17:29.205999845+01:00",
-          "function_under_testing": "unblock",
-          "test_case_number": 3,
-          "proteum_tcase_index": 13,
-          "csv_values": {
-            "ratio": "1.0",
-            "n_jobs": "2",
-            "expected_output": "0# 1 0"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `return (enqueue((job->pid) , job)) ;` (operator `u-VSCR`). Chose function `unblock` from build-view. Iteration 3: synthesized NEW inputs {'ratio': '1.0', 'n_jobs': '2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Dead",
-            "target_killed": true,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3815.7000000000003
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 16038.1
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7152.0,
+        "output": 47273.0,
+        "total": 54425.0,
+        "cached": 0.0,
+        "reasoning": 46595.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.000881915,
+        "output": 0.019110799999999997,
+        "total": 0.019992715,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2201,
+          "output": 506,
+          "total": 2707,
+          "cached": 0,
+          "reasoning": 346,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.00027505,
+          "output": 0.000253,
+          "total": 0.00052805,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 1206,
-      "status": "KILLED",
+      "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "quantum_expire",
-      "test_case_number": 3,
-      "rationality_summary": "Mutation-oriented input generation for Get on: `return (enqueue((job->pid) , job)) ;` (operator `u-VSCR`). Chose function `quantum_expire` from build-view. Iteration 3: synthesized NEW inputs {'n_jobs': '10'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-      "initial_time": "2026-10-21T18:17:29.671781033+01:00",
-      "end_time": "2026-10-21T18:17:35.151581300+01:00",
-      "duration_ms": 5479.8,
-      "number_of_iterations": 3,
+      "scenario_id": "u-VSCR-m1206-a2",
+      "rationality_summary": "`Get on: return (enqueue((job->pid), job));` changes the enqueue priority argument to the job’s PID, rather than the priority the original code uses. The return value is still the result of `enqueue`, and stdout/stderr may remain unchanged; observable behaviour could also match if the PID happens to equal the intended priority or enqueue treats the values equivalently. Attempts tried creating and dispatching a job, expiring its quantum, then probing queues at priorities 1, 2, and 3, including a probe with ratio 1.0. However, the original runner failed for both scenarios, so neither provides a valid comparison with the mutant. Equivalence remains uncertain, especially where PID and scheduling priority differ.",
+      "initial_time": "2026-11-22T08:17:14.491370310+00:00",
+      "end_time": "2026-11-22T08:20:49.185654027+00:00",
+      "generation_ms": 207890.688,
+      "execution_ms": 0.0,
+      "duration_ms": 207890.688,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-21T18:17:29.799572512+01:00",
-          "end_time": "2026-10-21T18:17:30.387898652+01:00",
+          "start_time": "2026-11-22T08:20:18.364992855+00:00",
+          "end_time": "2026-11-22T08:20:19.076144075+00:00",
+          "generation_ms": 183744.13,
+          "execution_ms": 0.0,
           "function_under_testing": "quantum_expire",
-          "test_case_number": 1,
-          "proteum_tcase_index": 14,
-          "csv_values": {
-            "n_jobs": "-2",
-            "expected_output": "0#"
+          "scenario_id": "u-VSCR-m1206-a1",
+          "scenario": {
+            "id": "u-VSCR-m1206-a1",
+            "steps": [
+              {
+                "call": "new_job",
+                "args": {
+                  "prio": 3
+                }
+              },
+              {
+                "call": "dispatch",
+                "args": {}
+              },
+              {
+                "call": "quantum_expire",
+                "args": {}
+              },
+              {
+                "call": "get_process",
+                "args": {
+                  "prio": 2,
+                  "ratio": 0.0
+                },
+                "bind": "probe_q2"
+              },
+              {
+                "call": "get_process",
+                "args": {
+                  "prio": 1,
+                  "ratio": 0.0
+                },
+                "bind": "probe_q1"
+              },
+              {
+                "call": "get_process",
+                "args": {
+                  "prio": 3,
+                  "ratio": 0.0
+                },
+                "bind": "probe_q3"
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `return (enqueue((job->pid) , job)) ;` (operator `u-VSCR`). Chose function `quantum_expire` from build-view. Iteration 1: synthesized NEW inputs {'n_jobs': '-2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "new_job(3) creates the first process (pid=1, prio=3, so pid != prio) in ready queue 3; dispatch() makes it the current job. quantum_expire() then reaches the mutated statement: the original re-enqueues with job->prio=3 while the mutant uses job->pid=1, so the job ends up in queue 3 (original) vs queue 1 (mutant), and quantum_expire's own return differs immediately if enqueue's result depends on the prio argument. The three get_process probes then inspect queues 2, 1, and 3 in that order: whichever queue actually holds the process, the original and the mutant give different return values (job found vs 0/not found, with different bound handles) on at least one probe, so the mutant is killed on the return channel regardless of whether get_process scans exactly queue[prio], upward, or downward.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": null,
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2390,
+            "output": 26951,
+            "total": 29341,
+            "cached": 0,
+            "reasoning": 23366,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000113525,
+            "output": 0.0019647279,
+            "total": 0.0020782529,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 588.326
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 183744.13
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-21T18:17:30.651570831+01:00",
-          "end_time": "2026-10-21T18:17:31.241208171+01:00",
+          "start_time": "2026-11-22T08:20:43.494993458+00:00",
+          "end_time": "2026-11-22T08:20:44.212860837+00:00",
+          "generation_ms": 24146.558,
+          "execution_ms": 0.0,
           "function_under_testing": "quantum_expire",
-          "test_case_number": 2,
-          "proteum_tcase_index": 15,
-          "csv_values": {
-            "n_jobs": "-1",
-            "expected_output": "0#"
+          "scenario_id": "u-VSCR-m1206-a2",
+          "scenario": {
+            "id": "u-VSCR-m1206-a2",
+            "steps": [
+              {
+                "call": "new_job",
+                "args": {
+                  "prio": 3
+                }
+              },
+              {
+                "call": "dispatch",
+                "args": {}
+              },
+              {
+                "call": "quantum_expire",
+                "args": {}
+              },
+              {
+                "call": "get_process",
+                "args": {
+                  "prio": 3,
+                  "ratio": 1.0
+                },
+                "bind": "job_at_prio3"
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `return (enqueue((job->pid) , job)) ;` (operator `u-VSCR`). Chose function `quantum_expire` from build-view. Iteration 2: synthesized NEW inputs {'n_jobs': '-1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "After the first job is dispatched and expires its quantum, the original should re-enqueue it at priority 3. The mutant instead uses the job PID as the priority, so retrieving from priority 3 distinguishes the queue placement.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": null,
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2599,
+            "output": 2278,
+            "total": 4877,
+            "cached": 0,
+            "reasoning": 2156,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0003248,
+            "output": 0.001139,
+            "total": 0.0014638,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 589.638
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-21T18:17:31.515683022+01:00",
-          "end_time": "2026-10-21T18:17:34.890565974+01:00",
-          "function_under_testing": "quantum_expire",
-          "test_case_number": 3,
-          "proteum_tcase_index": 16,
-          "csv_values": {
-            "n_jobs": "10",
-            "expected_output": "0# 1 2 3 4 5 6 7 8 9 0"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `return (enqueue((job->pid) , job)) ;` (operator `u-VSCR`). Chose function `quantum_expire` from build-view. Iteration 3: synthesized NEW inputs {'n_jobs': '10'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Dead",
-            "target_killed": true,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3374.882
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 24146.558
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7238.0,
+        "output": 29675.0,
+        "total": 36913.0,
+        "cached": 0.0,
+        "reasoning": 25814.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.000719375,
+        "output": 0.0033267279,
+        "total": 0.0040461029,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2249,
+          "output": 446,
+          "total": 2695,
+          "cached": 0,
+          "reasoning": 292,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.00028105,
+          "output": 0.000223,
+          "total": 0.00050405,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 1268,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "finish",
-      "test_case_number": 5,
-      "rationality_summary": "Get on: `(fprintf(stdout , \" %d\" , (job->priority))) ;`. Operator `u-VSCR` in function `finish`. Semantic hypothesis: relational/logical change may agree on the CSV-expressible input subset. Build-view fragment (truncated): 'int finish(void)\\n{\\n struct process *job;\\n job = get_current();\\n if (job) {\\n  current_job = (struct process *)0;\\n  reschedule(0);\\n  @\\nfprintf(stdout, \" %d\", job->pid);@\\n\\n  free(job);\\n  return (0);\\n } else\\n  return (1);\\n}'. After 5 mutation-directed probes (SSDL-aware when applicable) with oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: stronger multi-call scenarios or encodings outside this CSV schema might still kill it; mark as possible equivalent only under the current interface and generation budget.",
-      "initial_time": "2026-10-21T18:17:35.345734826+01:00",
-      "end_time": "2026-10-21T18:17:41.871701863+01:00",
-      "duration_ms": 6525.967,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-21T18:17:38.057992906+01:00",
-          "end_time": "2026-10-21T18:17:38.520455072+01:00",
-          "function_under_testing": "finish",
-          "test_case_number": 1,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `(fprintf(stdout , \" %d\" , (job->priority))) ;` (operator `u-VSCR`). Chose function `finish` from build-view. Iteration 1: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": -11,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 462.463
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-21T18:17:38.789206185+01:00",
-          "end_time": "2026-10-21T18:17:39.239786360+01:00",
-          "function_under_testing": "finish",
-          "test_case_number": 2,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `(fprintf(stdout , \" %d\" , (job->priority))) ;` (operator `u-VSCR`). Chose function `finish` from build-view. Iteration 2: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": -11,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 450.58
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-21T18:17:39.516375359+01:00",
-          "end_time": "2026-10-21T18:17:40.037406416+01:00",
-          "function_under_testing": "finish",
-          "test_case_number": 3,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `(fprintf(stdout , \" %d\" , (job->priority))) ;` (operator `u-VSCR`). Chose function `finish` from build-view. Iteration 3: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": -11,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 521.0310000000001
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-21T18:17:40.307274279+01:00",
-          "end_time": "2026-10-21T18:17:40.763239692+01:00",
-          "function_under_testing": "finish",
-          "test_case_number": 4,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `(fprintf(stdout , \" %d\" , (job->priority))) ;` (operator `u-VSCR`). Chose function `finish` from build-view. Iteration 4: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": -11,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 455.96500000000003
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-21T18:17:41.036068716+01:00",
-          "end_time": "2026-10-21T18:17:41.525288858+01:00",
-          "function_under_testing": "finish",
-          "test_case_number": 5,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `(fprintf(stdout , \" %d\" , (job->priority))) ;` (operator `u-VSCR`). Chose function `finish` from build-view. Iteration 5: synthesized NEW inputs {} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": -11,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 489.21999999999997
-        }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 1494,
       "status": "KILLED",
       "killed_by_mutant_target": null,
-      "function_under_testing": "reschedule",
-      "test_case_number": 1,
-      "rationality_summary": "Mutation-oriented input generation for Get on: `( (current_job && (prio > (current_job->pid))) )` (operator `u-VSCR`). Chose function `reschedule` from build-view. Iteration 1: synthesized NEW inputs {'prio': '-1', 'n_jobs': '0'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-      "initial_time": "2026-10-21T18:17:42.070021791+01:00",
-      "end_time": "2026-10-21T18:17:46.327629681+01:00",
-      "duration_ms": 4257.608,
+      "function_under_testing": "finish",
+      "scenario_id": "u-VSCR-m1268-a1",
+      "rationality_summary": "new_job(2) creates a priority-2 process; the scheduler dispatches it as the current job when the CPU is idle. new_job(3) enqueues a second process with a distinct priority. finish() then finds a non-NULL current job, clears current_job, calls reschedule(0) (which dispatches the queued job), and reaches the mutated statement fprintf(stdout, \" %d\", job->priority), printing the finished job's priority (e.g. ' 2') before freeing it and returning 0. Since the mutant alters the printed expression/statement at the marked location, stdout will differ from the original (missing or different number, or a crash if a NULL pointer is printed); using distinct nonzero priorities 2 and 3 guards against constant or current_job-based replacements producing the same output.",
+      "initial_time": "2026-11-22T08:20:49.394865868+00:00",
+      "end_time": "2026-11-22T08:22:52.837914902+00:00",
+      "generation_ms": 122116.793,
+      "execution_ms": 704.378,
+      "duration_ms": 122821.171,
       "number_of_iterations": 1,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-21T18:17:42.184205482+01:00",
-          "end_time": "2026-10-21T18:17:46.059218017+01:00",
-          "function_under_testing": "reschedule",
-          "test_case_number": 1,
-          "proteum_tcase_index": 17,
-          "csv_values": {
-            "prio": "-1",
-            "n_jobs": "0",
-            "expected_output": "0# 0 1"
+          "start_time": "2026-11-22T08:22:51.654009339+00:00",
+          "end_time": "2026-11-22T08:22:52.557377306+00:00",
+          "generation_ms": 122116.793,
+          "execution_ms": 704.378,
+          "function_under_testing": "finish",
+          "scenario_id": "u-VSCR-m1268-a1",
+          "scenario": {
+            "id": "u-VSCR-m1268-a1",
+            "steps": [
+              {
+                "call": "new_job",
+                "args": {
+                  "prio": 2
+                }
+              },
+              {
+                "call": "new_job",
+                "args": {
+                  "prio": 3
+                }
+              },
+              {
+                "call": "finish",
+                "args": {}
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `( (current_job && (prio > (current_job->pid))) )` (operator `u-VSCR`). Chose function `reschedule` from build-view. Iteration 1: synthesized NEW inputs {'prio': '-1', 'n_jobs': '0'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": 1,
+          "rationality": "new_job(2) creates a priority-2 process; the scheduler dispatches it as the current job when the CPU is idle. new_job(3) enqueues a second process with a distinct priority. finish() then finds a non-NULL current job, clears current_job, calls reschedule(0) (which dispatches the queued job), and reaches the mutated statement fprintf(stdout, \" %d\", job->priority), printing the finished job's priority (e.g. ' 2') before freeing it and returning 0. Since the mutant alters the printed expression/statement at the marked location, stdout will differ from the original (missing or different number, or a crash if a NULL pointer is printed); using distinct nonzero priorities 2 and 3 guards against constant or current_job-based replacements producing the same output.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -990,169 +901,277 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2412,
+            "output": 21628,
+            "total": 24040,
+            "cached": 0,
+            "reasoning": 21363,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0003618,
+            "output": 0.010814,
+            "total": 0.0111758,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3875.013
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 122821.171
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 2412.0,
+        "output": 21628.0,
+        "total": 24040.0,
+        "cached": 0.0,
+        "reasoning": 21363.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0003618,
+        "output": 0.010814,
+        "total": 0.0111758,
+        "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 1494,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "reschedule",
+      "scenario_id": "u-VSCR-m1494-a2",
+      "rationality_summary": "Get on: `(current_job && (prio > current_job->pid))`; this makes `reschedule` decide whether to requeue and clear the current job by comparing `prio` with its PID. The change may be unobservable when there is no current job, or when that comparison has the same truth value as the original guard; otherwise it can change scheduling state even though `reschedule` itself returns `0`. A scenario was tried with jobs at priorities 200000 and 1, followed by `reschedule(100)`, another dispatch, and `get_current`. The original runner rejected that scenario, so it provided no valid return, stdout, or stderr comparison. Equivalence therefore remains possible, but unproven: a valid scenario that reaches the guard with differing comparison outcomes could expose the mutation.",
+      "initial_time": "2026-11-22T08:22:53.050141990+00:00",
+      "end_time": "2026-11-22T08:24:40.130565728+00:00",
+      "generation_ms": 100291.557,
+      "execution_ms": 0.0,
+      "duration_ms": 100291.557,
+      "number_of_iterations": 1,
+      "attempts": [
+        {
+          "iteration": 2,
+          "start_time": "2026-11-22T08:24:33.525775857+00:00",
+          "end_time": "2026-11-22T08:24:34.223105318+00:00",
+          "generation_ms": 34461.269,
+          "execution_ms": 0.0,
+          "function_under_testing": "reschedule",
+          "scenario_id": "u-VSCR-m1494-a2",
+          "scenario": {
+            "id": "u-VSCR-m1494-a2",
+            "steps": [
+              {
+                "call": "new_job",
+                "args": {
+                  "prio": 200000
+                }
+              },
+              {
+                "call": "dispatch",
+                "args": {}
+              },
+              {
+                "call": "new_job",
+                "args": {
+                  "prio": 1
+                }
+              },
+              {
+                "call": "reschedule",
+                "args": {
+                  "prio": 100
+                }
+              },
+              {
+                "call": "dispatch",
+                "args": {}
+              },
+              {
+                "call": "get_current",
+                "args": {},
+                "bind": "current_after"
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "Make a high-priority job current and leave a lower-priority job queued. Reschedule with a value above the current job's small PID but below its priority, so the mutant's PID comparison requeues the current job while the original priority comparison does not; observe the resulting scheduling behavior.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 2451,
+            "output": 3481,
+            "total": 5932,
+            "cached": 0,
+            "reasoning": 3331,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0003063,
+            "output": 0.0017405,
+            "total": 0.0020468,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 34461.269
+        }
+      ],
+      "tokens_total": {
+        "input": 4571.0,
+        "output": 4006.0,
+        "total": 8577.0,
+        "cached": 0.0,
+        "reasoning": 3686.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.0005712250000000001,
+        "output": 0.002003,
+        "total": 0.0025742250000000003,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2120,
+          "output": 525,
+          "total": 2645,
+          "cached": 0,
+          "reasoning": 355,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000264925,
+          "output": 0.0002625,
+          "total": 0.000527425,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 1495,
-      "status": "KILLED",
+      "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "reschedule",
-      "test_case_number": 4,
-      "rationality_summary": "Mutation-oriented input generation for Get on: `(put_end((current_job->pid) , current_job)) ;` (operator `u-VSCR`). Chose function `reschedule` from build-view. Iteration 3: synthesized NEW inputs {'prio': '10', 'n_jobs': '2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-      "initial_time": "2026-10-21T18:17:46.532093128+01:00",
-      "end_time": "2026-10-21T18:17:51.951900854+01:00",
-      "duration_ms": 5419.807,
-      "number_of_iterations": 3,
+      "scenario_id": "u-VSCR-m1495-a2",
+      "rationality_summary": "The mutant changes `reschedule` to call `put_end(current_job->pid, current_job)` rather than inserting the job using the supplied `prio`. Return and stdout/stderr may still match because `reschedule` returns 0 and the queue placement is only observable through later scheduling or queue operations; it could also match if the PID happens to equal the intended priority. A scenario tried creating a job at priority 20, dispatching, rescheduling at priority 99, then retrieving from priority 20. The original runner did not execute successfully for that scenario, so it provides no valid comparison, and the mutant was not killed. Equivalence remains doubtful because using the PID as the queue priority can change later observable behavior.",
+      "initial_time": "2026-11-22T08:24:40.342343369+00:00",
+      "end_time": "2026-11-22T08:32:02.887689791+00:00",
+      "generation_ms": 438232.928,
+      "execution_ms": 0.0,
+      "duration_ms": 438232.928,
+      "number_of_iterations": 1,
       "attempts": [
         {
-          "iteration": 1,
-          "start_time": "2026-10-21T18:17:46.655952301+01:00",
-          "end_time": "2026-10-21T18:17:47.250465277+01:00",
-          "function_under_testing": "reschedule",
-          "test_case_number": 2,
-          "proteum_tcase_index": 18,
-          "csv_values": {
-            "prio": "-1",
-            "n_jobs": "0",
-            "expected_output": "0# 0 1"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `(put_end((current_job->pid) , current_job)) ;` (operator `u-VSCR`). Chose function `reschedule` from build-view. Iteration 1: synthesized NEW inputs {'prio': '-1', 'n_jobs': '0'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 594.5129999999999
-        },
-        {
           "iteration": 2,
-          "start_time": "2026-10-21T18:17:47.529347548+01:00",
-          "end_time": "2026-10-21T18:17:48.119066972+01:00",
+          "start_time": "2026-11-22T08:31:58.752504421+00:00",
+          "end_time": "2026-11-22T08:31:59.461444310+00:00",
+          "generation_ms": 23385.879,
+          "execution_ms": 0.0,
           "function_under_testing": "reschedule",
-          "test_case_number": 3,
-          "proteum_tcase_index": 19,
-          "csv_values": {
-            "prio": "0",
-            "n_jobs": "1",
-            "expected_output": "0# 0"
+          "scenario_id": "u-VSCR-m1495-a2",
+          "scenario": {
+            "id": "u-VSCR-m1495-a2",
+            "steps": [
+              {
+                "call": "new_job",
+                "args": {
+                  "prio": 20
+                }
+              },
+              {
+                "call": "dispatch",
+                "args": {}
+              },
+              {
+                "call": "reschedule",
+                "args": {
+                  "prio": 99
+                }
+              },
+              {
+                "call": "get_process",
+                "args": {
+                  "prio": 20,
+                  "ratio": 1.0
+                },
+                "bind": "job"
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-oriented input generation for Get on: `(put_end((current_job->pid) , current_job)) ;` (operator `u-VSCR`). Chose function `reschedule` from build-view. Iteration 2: synthesized NEW inputs {'prio': '0', 'n_jobs': '1'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
+          "proteum_tcase_index": null,
+          "rationality": "Create and dispatch a job, then reschedule it with a strictly higher priority to reach the put_end call. The mutant queues it using its pid instead of its priority; querying priority 20 should distinguish the queue entries.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": null,
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2443,
+            "output": 2362,
+            "total": 4805,
+            "cached": 0,
+            "reasoning": 2244,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0003053,
+            "output": 0.001181,
+            "total": 0.0014863,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 589.7189999999999
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-21T18:17:48.388292447+01:00",
-          "end_time": "2026-10-21T18:17:51.691405942+01:00",
-          "function_under_testing": "reschedule",
-          "test_case_number": 4,
-          "proteum_tcase_index": 20,
-          "csv_values": {
-            "prio": "10",
-            "n_jobs": "2",
-            "expected_output": "0# 1 0"
-          },
-          "rationality": "Mutation-oriented input generation for Get on: `(put_end((current_job->pid) , current_job)) ;` (operator `u-VSCR`). Chose function `reschedule` from build-view. Iteration 3: synthesized NEW inputs {'prio': '10', 'n_jobs': '2'} (not a ts_data row); oracles via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression via Get on: / nearby literals.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Dead",
-            "target_killed": true,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3303.1130000000003
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 23385.879
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 4533.0,
+        "output": 2673.0,
+        "total": 7206.0,
+        "cached": 0.0,
+        "reasoning": 2403.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.000566475,
+        "output": 0.0013365,
+        "total": 0.0019029750000000001,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2090,
+          "output": 311,
+          "total": 2401,
+          "cached": 0,
+          "reasoning": 159,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000261175,
+          "output": 0.0001555,
+          "total": 0.000416675,
+          "source": "provider"
+        }
       }
     }
   ]

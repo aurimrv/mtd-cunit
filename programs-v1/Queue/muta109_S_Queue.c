@@ -1,0 +1,7 @@
+int is_full(QUEUE *pq)
+{
+ if (pq == ((void *)0)) {@
+@
+ }
+ return pq->tail == 10;
+}

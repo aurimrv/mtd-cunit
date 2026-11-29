@@ -3,37 +3,97 @@
   "program": "InversePermutation",
   "operator": "u-OLAN",
   "session": "S_InversePermutation",
-  "max_iterations": 5,
-  "llm_name": "composer-mutation-directed-v1",
-  "created_at": "2026-10-19T13:29:31.384148654+01:00",
-  "updated_at": "2026-10-19T13:30:05.624410154+01:00",
+  "llm_gen_models": [
+    "z-ai/glm-5.3-flash",
+    "openai/gpt-6-luna"
+  ],
+  "max_attempts": 2,
+  "llm_equiv_model": "openai/gpt-6-luna",
+  "created_at": "2026-11-12T00:42:55.666105719+00:00",
+  "updated_at": "2026-11-12T00:51:33.218934953+00:00",
   "mutants": [
     {
       "mutant_number": 210,
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "invert",
-      "test_case_number": 5,
-      "rationality_summary": "Get on: `( (((a[i] < 0) + (a[i] >= N)) || exists[a[i]]) )`. Operator `u-OLAN` in function `invert`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'void invert(int a[], int N)\\n{\\n int i;\\n for (i = 0; i < N; i++) {\\n  if @\\n(a[i] < 0 || a[i] >= N || exists[a[i]])@\\n {\\n   printf(\"Input is not a permutation.\\\\n\");\\n   return;\\n  }\\n  exists[a[i]] = 1;\\n }\\n for (i = 0; i < N; i++)\\n  ainv[a[i]] = i;\\n for (i = 0; i < N; i++)\\n  printf(\"%d \", ainv[i]);\\n printf(\"\\\\n\");\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T13:29:31.508551680+01:00",
-      "end_time": "2026-10-19T13:29:38.888682126+01:00",
-      "duration_ms": 7380.131,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OLAN-m210-a2",
+      "rationality_summary": "The mutant changes `a[i] < 0 || a[i] >= N` to `(a[i] < 0) + (a[i] >= N)`, then tests that sum with `|| exists[a[i]]`. Since each comparison yields 0 or 1, the sum is nonzero exactly when either range check is true, so valid and invalid inputs follow the same path and produce the same return and output. The arithmetic evaluates both comparisons instead of short-circuiting, but these comparisons have no side effects, and the outer `||` still avoids indexing `exists` when the value is out of range. The attempted scenarios included negative and too-large values, a valid permutation, a duplicate, and a singleton negative input; stdout was observed in the singleton case, and return, stdout, and stderr in the multi-call case. There is residual doubt because these probes do not cover every input or runner state, though the changed expression appears behaviorally equivalent in this context.",
+      "initial_time": "2026-11-12T00:42:55.772925240+00:00",
+      "end_time": "2026-11-12T00:45:15.284377390+00:00",
+      "generation_ms": 129633.405,
+      "execution_ms": 538.594,
+      "duration_ms": 130171.999,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-19T13:29:31.659115126+01:00",
-          "end_time": "2026-10-19T13:29:32.318623326+01:00",
+          "start_time": "2026-11-12T00:44:55.735905799+00:00",
+          "end_time": "2026-11-12T00:44:56.198637255+00:00",
+          "generation_ms": 119848.74,
+          "execution_ms": 273.272,
           "function_under_testing": "invert",
-          "test_case_number": 1,
-          "proteum_tcase_index": 1,
-          "csv_values": {
-            "a": "",
-            "N": "-2",
-            "expected_output": "",
-            "expected_stdout": ""
+          "scenario_id": "u-OLAN-m210-a1",
+          "scenario": {
+            "id": "u-OLAN-m210-a1",
+            "steps": [
+              {
+                "call": "invert",
+                "args": {
+                  "a": [
+                    -1,
+                    0,
+                    2,
+                    3
+                  ],
+                  "N": 4
+                }
+              },
+              {
+                "call": "invert",
+                "args": {
+                  "a": [
+                    4,
+                    0,
+                    1,
+                    2
+                  ],
+                  "N": 4
+                }
+              },
+              {
+                "call": "invert",
+                "args": {
+                  "a": [
+                    2,
+                    0,
+                    3,
+                    1
+                  ],
+                  "N": 4
+                }
+              },
+              {
+                "call": "invert",
+                "args": {
+                  "a": [
+                    1,
+                    1,
+                    2,
+                    3
+                  ],
+                  "N": 4
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (((a[i] < 0) + (a[i] >= N)) || exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 1: synthesized NEW inputs {'a': '', 'N': '-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "u-OLAN turned the first || into +, giving (((a[i]<0)+(a[i]>=N)) || exists[a[i]]). Both operands are 0/1 comparison results that can never be 1 simultaneously, so the sum is nonzero exactly when the original disjunction would be true — the branch decision matches the original on every reachable state, and any hope of divergence lies in evaluation/short-circuit side effects. The scenario therefore drives every regime of the guarded condition in one run: call 1 trips the a[i]<0 arm at i=0, call 2 trips the a[i]>=N arm at i=0, call 3 is a clean permutation of size 4 that reaches the all-false path four times and prints the inverse, and call 4 trips the exists[] arm with a duplicate value. The first two calls fail at i=0 and write nothing to exists[], so call 3 sees virgin global state even across steps; call 4 then hits a slot marked by call 3. Any behavioral difference between original and mutant would surface on stdout (error line vs the inverse permutation); the return channel merely echoes a, which neither version modifies, and stderr stays empty in both.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -46,33 +106,49 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 750,
+            "output": 17469,
+            "total": 18219,
+            "cached": 0,
+            "reasoning": 17120,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 8.1e-05,
+            "output": 0.00611415,
+            "total": 0.00619515,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 659.508
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 120122.012
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-19T13:29:32.611683019+01:00",
-          "end_time": "2026-10-19T13:29:33.203830328+01:00",
+          "start_time": "2026-11-12T00:45:06.263985635+00:00",
+          "end_time": "2026-11-12T00:45:06.717594949+00:00",
+          "generation_ms": 9784.665,
+          "execution_ms": 265.322,
           "function_under_testing": "invert",
-          "test_case_number": 2,
-          "proteum_tcase_index": 2,
-          "csv_values": {
-            "a": "",
-            "N": "-1",
-            "expected_output": "",
-            "expected_stdout": ""
+          "scenario_id": "u-OLAN-m210-a2",
+          "scenario": {
+            "id": "u-OLAN-m210-a2",
+            "steps": [
+              {
+                "call": "invert",
+                "args": {
+                  "a": [
+                    -1
+                  ],
+                  "N": 1
+                }
+              }
+            ],
+            "observe": [
+              "stdout"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (((a[i] < 0) + (a[i] >= N)) || exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 2: synthesized NEW inputs {'a': '', 'N': '-1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "No scenario can kill this mutant: each comparison evaluates to 0 or 1, so their sum is nonzero exactly when either comparison is true. The mutant’s outer || also preserves the guard on exists[a[i]], making the condition behaviorally equivalent to the original.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -85,158 +161,52 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 923,
+            "output": 842,
+            "total": 1765,
+            "cached": 0,
+            "reasoning": 752,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 9.23e-05,
+            "output": 0.000421,
+            "total": 0.0005133,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 592.1469999999999
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T13:29:33.485026254+01:00",
-          "end_time": "2026-10-19T13:29:34.071048970+01:00",
-          "function_under_testing": "invert",
-          "test_case_number": 3,
-          "proteum_tcase_index": 3,
-          "csv_values": {
-            "a": "",
-            "N": "0",
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((a[i] < 0) + (a[i] >= N)) || exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 3: synthesized NEW inputs {'a': '', 'N': '0'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 586.022
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T13:29:34.384599316+01:00",
-          "end_time": "2026-10-19T13:29:37.168735817+01:00",
-          "function_under_testing": "invert",
-          "test_case_number": 4,
-          "proteum_tcase_index": 4,
-          "csv_values": {
-            "a": "",
-            "N": "1",
-            "expected_output": "",
-            "expected_stdout": "0 "
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((a[i] < 0) + (a[i] >= N)) || exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 4: synthesized NEW inputs {'a': '', 'N': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              213,
-              214,
-              218,
-              219
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 2784.136
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T13:29:37.476472491+01:00",
-          "end_time": "2026-10-19T13:29:38.483043769+01:00",
-          "function_under_testing": "invert",
-          "test_case_number": 5,
-          "proteum_tcase_index": 5,
-          "csv_values": {
-            "a": "",
-            "N": "2",
-            "expected_output": "",
-            "expected_stdout": "Input is not a permutation."
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((a[i] < 0) + (a[i] >= N)) || exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 5: synthesized NEW inputs {'a': '', 'N': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              213,
-              214,
-              217,
-              218,
-              219
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1006.5710000000001
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 10049.987
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 2414.0,
+        "output": 18801.0,
+        "total": 21215.0,
+        "cached": 0.0,
+        "reasoning": 18157.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0002474,
+        "output": 0.0067801499999999995,
+        "total": 0.00702755,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 741,
+          "output": 490,
+          "total": 1231,
+          "cached": 0,
+          "reasoning": 285,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 7.41e-05,
+          "output": 0.000245,
+          "total": 0.0003191,
+          "source": "provider"
+        }
       }
     },
     {
@@ -244,27 +214,46 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "invert",
-      "test_case_number": 10,
-      "rationality_summary": "Get on: `( (((a[i] < 0) - (a[i] >= N)) || exists[a[i]]) )`. Operator `u-OLAN` in function `invert`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'void invert(int a[], int N)\\n{\\n int i;\\n for (i = 0; i < N; i++) {\\n  if @\\n(a[i] < 0 || a[i] >= N || exists[a[i]])@\\n {\\n   printf(\"Input is not a permutation.\\\\n\");\\n   return;\\n  }\\n  exists[a[i]] = 1;\\n }\\n for (i = 0; i < N; i++)\\n  ainv[a[i]] = i;\\n for (i = 0; i < N; i++)\\n  printf(\"%d \", ainv[i]);\\n printf(\"\\\\n\");\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T13:29:39.164597704+01:00",
-      "end_time": "2026-10-19T13:29:44.781265558+01:00",
-      "duration_ms": 5616.668,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OLAN-m211-a2",
+      "rationality_summary": "The mutation replaces the `||` between the lower- and upper-bound checks with subtraction: `(a[i] < 0) - (a[i] >= N)`. For positive `N`, those checks cannot both be true, so the subtraction is nonzero exactly when either bound check fails, preserving the rejection and output. The runner tried `[0, 1, 3]` with `N = 3`, which still rejects the input, and `[-1]` with `N = -1`, which also produced no observed stdout difference. The second case is a concern: both comparisons are true, so subtraction yields zero and the mutant may read `exists[-1]`, unlike the original’s short-circuit rejection. That out-of-bounds read has undefined behavior, leaving residual doubt despite the matching observed output.",
+      "initial_time": "2026-11-12T00:45:15.486560749+00:00",
+      "end_time": "2026-11-12T00:49:22.723813967+00:00",
+      "generation_ms": 239357.07,
+      "execution_ms": 294.753,
+      "duration_ms": 239651.823,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-19T13:29:39.344795122+01:00",
-          "end_time": "2026-10-19T13:29:39.938653309+01:00",
+          "start_time": "2026-11-12T00:49:05.395118397+00:00",
+          "end_time": "2026-11-12T00:49:05.860446765+00:00",
+          "generation_ms": 229782.9,
+          "execution_ms": 272.283,
           "function_under_testing": "invert",
-          "test_case_number": 6,
-          "proteum_tcase_index": 6,
-          "csv_values": {
-            "a": "",
-            "N": "-2",
-            "expected_output": "",
-            "expected_stdout": ""
+          "scenario_id": "u-OLAN-m211-a1",
+          "scenario": {
+            "id": "u-OLAN-m211-a1",
+            "steps": [
+              {
+                "call": "invert",
+                "args": {
+                  "a": [
+                    0,
+                    1,
+                    3
+                  ],
+                  "N": 3
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (((a[i] < 0) - (a[i] >= N)) || exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 1: synthesized NEW inputs {'a': '', 'N': '-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "a[2] = 3 = N hits the exact upper boundary of the range check that the mutation rewrote. At this point the mutant evaluates (a[i] < 0) - (a[i] >= N) = 0 - 1 = -1, whereas the original's || chain short-circuits to true on a[i] >= N. This is the only reachable input class where the mutated expression's computed value (-1) diverges from the original's value (1), making the a[i] >= N boundary the decisive probe against mutant 211's rewritten range check.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -274,42 +263,52 @@
           "outcome": {
             "target_life": "Alive",
             "target_killed": false,
-            "collateral_kills": [
-              213,
-              214,
-              217,
-              218,
-              219
-            ]
+            "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 767,
+            "output": 16769,
+            "total": 17536,
+            "cached": 17,
+            "reasoning": 16595,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 4.551e-05,
+            "output": 0.0050307,
+            "total": 0.00507621,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 593.858
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 230055.183
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-19T13:29:40.253391990+01:00",
-          "end_time": "2026-10-19T13:29:40.854593436+01:00",
+          "start_time": "2026-11-12T00:49:15.712890698+00:00",
+          "end_time": "2026-11-12T00:49:15.930619927+00:00",
+          "generation_ms": 9574.17,
+          "execution_ms": 22.47,
           "function_under_testing": "invert",
-          "test_case_number": 7,
-          "proteum_tcase_index": 7,
-          "csv_values": {
-            "a": "",
-            "N": "-1",
-            "expected_output": "",
-            "expected_stdout": ""
+          "scenario_id": "u-OLAN-m211-a2",
+          "scenario": {
+            "id": "u-OLAN-m211-a2",
+            "steps": [
+              {
+                "call": "invert",
+                "args": {
+                  "a": [
+                    -1
+                  ],
+                  "N": -1
+                }
+              }
+            ],
+            "observe": [
+              "stdout"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (((a[i] < 0) - (a[i] >= N)) || exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 2: synthesized NEW inputs {'a': '', 'N': '-1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "With N=-1 and a[0]=-1, both range checks are true. The original short-circuits and prints the invalid-permutation message; the mutant subtracts the checks, gets zero, and evaluates exists[-1], allowing execution to continue and produce different output.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -319,452 +318,100 @@
           "outcome": {
             "target_life": "Alive",
             "target_killed": false,
-            "collateral_kills": [
-              213,
-              214,
-              217,
-              218,
-              219
-            ]
+            "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 830,
+            "output": 776,
+            "total": 1606,
+            "cached": 0,
+            "reasoning": 683,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 8.3e-05,
+            "output": 0.000388,
+            "total": 0.000471,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 601.202
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T13:29:41.167964005+01:00",
-          "end_time": "2026-10-19T13:29:41.792985813+01:00",
-          "function_under_testing": "invert",
-          "test_case_number": 8,
-          "proteum_tcase_index": 8,
-          "csv_values": {
-            "a": "",
-            "N": "0",
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((a[i] < 0) - (a[i] >= N)) || exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 3: synthesized NEW inputs {'a': '', 'N': '0'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              213,
-              214,
-              217,
-              218,
-              219
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 625.0210000000001
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T13:29:42.109409867+01:00",
-          "end_time": "2026-10-19T13:29:43.102944809+01:00",
-          "function_under_testing": "invert",
-          "test_case_number": 9,
-          "proteum_tcase_index": 9,
-          "csv_values": {
-            "a": "",
-            "N": "1",
-            "expected_output": "",
-            "expected_stdout": "0 "
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((a[i] < 0) - (a[i] >= N)) || exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 4: synthesized NEW inputs {'a': '', 'N': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              213,
-              214,
-              217,
-              218,
-              219
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 993.535
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T13:29:43.397015843+01:00",
-          "end_time": "2026-10-19T13:29:44.421191873+01:00",
-          "function_under_testing": "invert",
-          "test_case_number": 10,
-          "proteum_tcase_index": 10,
-          "csv_values": {
-            "a": "",
-            "N": "2",
-            "expected_output": "",
-            "expected_stdout": "Input is not a permutation."
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((a[i] < 0) - (a[i] >= N)) || exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 5: synthesized NEW inputs {'a': '', 'N': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              213,
-              214,
-              217,
-              218,
-              219
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1024.176
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 9596.64
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 2245.0,
+        "output": 18130.0,
+        "total": 20375.0,
+        "cached": 17.0,
+        "reasoning": 17689.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00019331,
+        "output": 0.0057112,
+        "total": 0.00590451,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 648,
+          "output": 585,
+          "total": 1233,
+          "cached": 0,
+          "reasoning": 411,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 6.48e-05,
+          "output": 0.0002925,
+          "total": 0.0003573,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 212,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "invert",
-      "test_case_number": 15,
-      "rationality_summary": "Get on: `( (((a[i] < 0) * (a[i] >= N)) || exists[a[i]]) )`. Operator `u-OLAN` in function `invert`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'void invert(int a[], int N)\\n{\\n int i;\\n for (i = 0; i < N; i++) {\\n  if @\\n(a[i] < 0 || a[i] >= N || exists[a[i]])@\\n {\\n   printf(\"Input is not a permutation.\\\\n\");\\n   return;\\n  }\\n  exists[a[i]] = 1;\\n }\\n for (i = 0; i < N; i++)\\n  ainv[a[i]] = i;\\n for (i = 0; i < N; i++)\\n  printf(\"%d \", ainv[i]);\\n printf(\"\\\\n\");\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T13:29:45.083213652+01:00",
-      "end_time": "2026-10-19T13:29:50.653144110+01:00",
-      "duration_ms": 5569.9310000000005,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-19T13:29:45.235489705+01:00",
-          "end_time": "2026-10-19T13:29:45.824721304+01:00",
-          "function_under_testing": "invert",
-          "test_case_number": 11,
-          "proteum_tcase_index": 11,
-          "csv_values": {
-            "a": "",
-            "N": "-2",
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((a[i] < 0) * (a[i] >= N)) || exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 1: synthesized NEW inputs {'a': '', 'N': '-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              213,
-              214,
-              217,
-              218,
-              219
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 589.232
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-19T13:29:46.136141298+01:00",
-          "end_time": "2026-10-19T13:29:46.753611289+01:00",
-          "function_under_testing": "invert",
-          "test_case_number": 12,
-          "proteum_tcase_index": 12,
-          "csv_values": {
-            "a": "",
-            "N": "-1",
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((a[i] < 0) * (a[i] >= N)) || exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 2: synthesized NEW inputs {'a': '', 'N': '-1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              213,
-              214,
-              217,
-              218,
-              219
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 617.4699999999999
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T13:29:47.105190277+01:00",
-          "end_time": "2026-10-19T13:29:47.712991192+01:00",
-          "function_under_testing": "invert",
-          "test_case_number": 13,
-          "proteum_tcase_index": 13,
-          "csv_values": {
-            "a": "",
-            "N": "0",
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((a[i] < 0) * (a[i] >= N)) || exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 3: synthesized NEW inputs {'a': '', 'N': '0'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              213,
-              214,
-              217,
-              218,
-              219
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 607.801
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T13:29:48.011245207+01:00",
-          "end_time": "2026-10-19T13:29:48.976569429+01:00",
-          "function_under_testing": "invert",
-          "test_case_number": 14,
-          "proteum_tcase_index": 14,
-          "csv_values": {
-            "a": "",
-            "N": "1",
-            "expected_output": "",
-            "expected_stdout": "0 "
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((a[i] < 0) * (a[i] >= N)) || exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 4: synthesized NEW inputs {'a': '', 'N': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              213,
-              214,
-              217,
-              218,
-              219
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 965.324
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T13:29:49.280905690+01:00",
-          "end_time": "2026-10-19T13:29:50.236560382+01:00",
-          "function_under_testing": "invert",
-          "test_case_number": 15,
-          "proteum_tcase_index": 15,
-          "csv_values": {
-            "a": "",
-            "N": "2",
-            "expected_output": "",
-            "expected_stdout": "Input is not a permutation."
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((a[i] < 0) * (a[i] >= N)) || exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 5: synthesized NEW inputs {'a': '', 'N': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              213,
-              214,
-              217,
-              218,
-              219
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 955.6550000000001
-        }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 213,
       "status": "KILLED",
       "killed_by_mutant_target": null,
       "function_under_testing": "invert",
-      "test_case_number": 16,
-      "rationality_summary": "Mutation-directed invent for Get on: `( (((a[i] < 0) / (a[i] >= N)) || exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 1: synthesized NEW inputs {'a': '', 'N': '-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-      "initial_time": "2026-10-19T13:29:50.954871896+01:00",
-      "end_time": "2026-10-19T13:29:52.017379859+01:00",
-      "duration_ms": 1062.508,
+      "scenario_id": "u-OLAN-m212-a1",
+      "rationality_summary": "The mutant replaces 'a[i] < 0 || a[i] >= N' with the product '(a[i] < 0) * (a[i] >= N)', which is always 0 since a value cannot be both negative and >= N; only the duplicate-value check survives. With N=1 and a=[1], the original sees a[0]=1 >= N, prints 'Input is not a permutation.' and returns. The mutant's condition reduces to exists[1], which is 0 (index 1 lies inside the 100-element global exists array, so no out-of-bounds access), so it proceeds: exists[1]=1, ainv[1]=0, and it prints '0 '. The stdout channels differ ('Input is not a permutation.' vs '0 '), reaching Get on the mutated operator and killing the mutant.",
+      "initial_time": "2026-11-12T00:49:22.928167622+00:00",
+      "end_time": "2026-11-12T00:49:39.964462126+00:00",
+      "generation_ms": 14779.431,
+      "execution_ms": 1653.014,
+      "duration_ms": 16432.445,
       "number_of_iterations": 1,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-19T13:29:51.101073340+01:00",
-          "end_time": "2026-10-19T13:29:51.687566251+01:00",
+          "start_time": "2026-11-12T00:49:37.835865764+00:00",
+          "end_time": "2026-11-12T00:49:39.683484732+00:00",
+          "generation_ms": 14779.431,
+          "execution_ms": 1653.014,
           "function_under_testing": "invert",
-          "test_case_number": 16,
-          "proteum_tcase_index": 16,
-          "csv_values": {
-            "a": "",
-            "N": "-2",
-            "expected_output": "",
-            "expected_stdout": ""
+          "scenario_id": "u-OLAN-m212-a1",
+          "scenario": {
+            "id": "u-OLAN-m212-a1",
+            "steps": [
+              {
+                "call": "invert",
+                "args": {
+                  "a": [
+                    1
+                  ],
+                  "N": 1
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (((a[i] < 0) / (a[i] >= N)) || exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 1: synthesized NEW inputs {'a': '', 'N': '-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant replaces 'a[i] < 0 || a[i] >= N' with the product '(a[i] < 0) * (a[i] >= N)', which is always 0 since a value cannot be both negative and >= N; only the duplicate-value check survives. With N=1 and a=[1], the original sees a[0]=1 >= N, prints 'Input is not a permutation.' and returns. The mutant's condition reduces to exists[1], which is 0 (index 1 lies inside the 100-element global exists array, so no out-of-bounds access), so it proceeds: exists[1]=1, ainv[1]=0, and it prints '0 '. The stdout channels differ ('Input is not a permutation.' vs '0 '), reaching Get on the mutated operator and killing the mutant.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -775,6 +422,7 @@
             "target_life": "Dead",
             "target_killed": true,
             "collateral_kills": [
+              213,
               214,
               217,
               218,
@@ -782,23 +430,58 @@
             ]
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 750,
+            "output": 2001,
+            "total": 2751,
+            "cached": 0,
+            "reasoning": 1764,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0001125,
+            "output": 0.0010005,
+            "total": 0.001113,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 586.493
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 16432.445
         }
       ],
       "tokens_total": {
+        "input": 750.0,
+        "output": 2001.0,
+        "total": 2751.0,
+        "cached": 0.0,
+        "reasoning": 1764.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.0001125,
+        "output": 0.0010005,
+        "total": 0.001113,
+        "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 213,
+      "status": "KILLED",
+      "killed_by_mutant_target": 212,
+      "function_under_testing": "invert",
+      "scenario_id": "u-OLAN-m212-a1",
+      "rationality_summary": "Killed by scenario u-OLAN-m212-a1 generated for mutant 212.",
+      "initial_time": "2026-11-12T00:49:40.068584656+00:00",
+      "end_time": "2026-11-12T00:49:40.156617310+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -811,18 +494,23 @@
     {
       "mutant_number": 214,
       "status": "KILLED",
-      "killed_by_mutant_target": 213,
+      "killed_by_mutant_target": 212,
       "function_under_testing": "invert",
-      "test_case_number": 16,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T13:29:52.162932933+01:00",
-      "end_time": "2026-10-19T13:29:52.276753124+01:00",
-      "duration_ms": 113.82100000000001,
+      "scenario_id": "u-OLAN-m212-a1",
+      "rationality_summary": "Killed by scenario u-OLAN-m212-a1 generated for mutant 212.",
+      "initial_time": "2026-11-12T00:49:40.248438709+00:00",
+      "end_time": "2026-11-12T00:49:40.339151795+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
       "number_of_iterations": 0,
       "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -835,18 +523,23 @@
     {
       "mutant_number": 217,
       "status": "KILLED",
-      "killed_by_mutant_target": 213,
+      "killed_by_mutant_target": 212,
       "function_under_testing": "invert",
-      "test_case_number": 16,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T13:29:52.411712398+01:00",
-      "end_time": "2026-10-19T13:29:52.543055657+01:00",
-      "duration_ms": 131.343,
+      "scenario_id": "u-OLAN-m212-a1",
+      "rationality_summary": "Killed by scenario u-OLAN-m212-a1 generated for mutant 212.",
+      "initial_time": "2026-11-12T00:49:40.425394317+00:00",
+      "end_time": "2026-11-12T00:49:40.517941084+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
       "number_of_iterations": 0,
       "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -859,18 +552,23 @@
     {
       "mutant_number": 218,
       "status": "KILLED",
-      "killed_by_mutant_target": 213,
+      "killed_by_mutant_target": 212,
       "function_under_testing": "invert",
-      "test_case_number": 16,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T13:29:52.787740584+01:00",
-      "end_time": "2026-10-19T13:29:52.903942551+01:00",
-      "duration_ms": 116.202,
+      "scenario_id": "u-OLAN-m212-a1",
+      "rationality_summary": "Killed by scenario u-OLAN-m212-a1 generated for mutant 212.",
+      "initial_time": "2026-11-12T00:49:40.607377921+00:00",
+      "end_time": "2026-11-12T00:49:40.694136035+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
       "number_of_iterations": 0,
       "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -883,18 +581,23 @@
     {
       "mutant_number": 219,
       "status": "KILLED",
-      "killed_by_mutant_target": 213,
+      "killed_by_mutant_target": 212,
       "function_under_testing": "invert",
-      "test_case_number": 16,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T13:29:53.065751255+01:00",
-      "end_time": "2026-10-19T13:29:53.270883827+01:00",
-      "duration_ms": 205.132,
+      "scenario_id": "u-OLAN-m212-a1",
+      "rationality_summary": "Killed by scenario u-OLAN-m212-a1 generated for mutant 212.",
+      "initial_time": "2026-11-12T00:49:40.782461444+00:00",
+      "end_time": "2026-11-12T00:49:40.870286187+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
       "number_of_iterations": 0,
       "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -906,30 +609,47 @@
     },
     {
       "mutant_number": 215,
-      "status": "EQUIVALENT",
+      "status": "KILLED",
       "killed_by_mutant_target": null,
       "function_under_testing": "invert",
-      "test_case_number": 21,
-      "rationality_summary": "Get on: `( (((a[i] < 0) || (a[i] >= N)) + exists[a[i]]) )`. Operator `u-OLAN` in function `invert`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'void invert(int a[], int N)\\n{\\n int i;\\n for (i = 0; i < N; i++) {\\n  if @\\n(a[i] < 0 || a[i] >= N || exists[a[i]])@\\n {\\n   printf(\"Input is not a permutation.\\\\n\");\\n   return;\\n  }\\n  exists[a[i]] = 1;\\n }\\n for (i = 0; i < N; i++)\\n  ainv[a[i]] = i;\\n for (i = 0; i < N; i++)\\n  printf(\"%d \", ainv[i]);\\n printf(\"\\\\n\");\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T13:29:53.579672041+01:00",
-      "end_time": "2026-10-19T13:29:59.479922182+01:00",
-      "duration_ms": 5900.25,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OLAN-m215-a1",
+      "rationality_summary": "The mutant rewrites the guard as (a[i]<0 || a[i]>=N) + exists[a[i]], which forces evaluation of exists[a[i]] on every iteration, while the original's || short-circuits and never evaluates exists[a[i]] once a[i]<0 or a[i]>=N is true. For all in-range or in-bounds-but->=N values the two are equivalent (exists entries are only ever 0 or 1, so a nonzero sum coincides with the original disjunction). The only way to split them is to make a[i] far outside the exists array's 100-element bounds: with a[0] = -1000000000 and N = 1, the original takes the a[0] < 0 branch without touching exists, prints 'Input is not a permutation.' and returns normally. The mutant additionally evaluates exists[-1000000000], i.e. reads memory roughly 4 GB below the global exists array, an unmapped address, so it faults before any printf executes. The original therefore produces the error message on stdout and a normal return, while the mutant produces no stdout output and abnormal termination, a difference visible on the observed return/stdout channels.",
+      "initial_time": "2026-11-12T00:49:41.052757926+00:00",
+      "end_time": "2026-11-12T00:51:33.028833966+00:00",
+      "generation_ms": 109911.205,
+      "execution_ms": 1467.521,
+      "duration_ms": 111378.726,
+      "number_of_iterations": 1,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-19T13:29:53.762804381+01:00",
-          "end_time": "2026-10-19T13:29:54.343447235+01:00",
+          "start_time": "2026-11-12T00:51:31.089593223+00:00",
+          "end_time": "2026-11-12T00:51:32.753099308+00:00",
+          "generation_ms": 109911.205,
+          "execution_ms": 1467.521,
           "function_under_testing": "invert",
-          "test_case_number": 17,
-          "proteum_tcase_index": 17,
-          "csv_values": {
-            "a": "",
-            "N": "-2",
-            "expected_output": "",
-            "expected_stdout": ""
+          "scenario_id": "u-OLAN-m215-a1",
+          "scenario": {
+            "id": "u-OLAN-m215-a1",
+            "steps": [
+              {
+                "call": "invert",
+                "args": {
+                  "a": [
+                    -1000000000
+                  ],
+                  "N": 1
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (((a[i] < 0) || (a[i] >= N)) + exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 1: synthesized NEW inputs {'a': '', 'N': '-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 2,
+          "rationality": "The mutant rewrites the guard as (a[i]<0 || a[i]>=N) + exists[a[i]], which forces evaluation of exists[a[i]] on every iteration, while the original's || short-circuits and never evaluates exists[a[i]] once a[i]<0 or a[i]>=N is true. For all in-range or in-bounds-but->=N values the two are equivalent (exists entries are only ever 0 or 1, so a nonzero sum coincides with the original disjunction). The only way to split them is to make a[i] far outside the exists array's 100-element bounds: with a[0] = -1000000000 and N = 1, the original takes the a[0] < 0 branch without touching exists, prints 'Input is not a permutation.' and returns normally. The mutant additionally evaluates exists[-1000000000], i.e. reads memory roughly 4 GB below the global exists array, an unmapped address, so it faults before any printf executes. The original therefore produces the error message on stdout and a normal return, while the mutant produces no stdout output and abnormal termination, a difference visible on the observed return/stdout channels.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -937,404 +657,65 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": [
+              216
+            ]
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 750,
+            "output": 8118,
+            "total": 8868,
+            "cached": 0,
+            "reasoning": 7822,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 3.15e-05,
+            "output": 0.001493712,
+            "total": 0.001525212,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 580.643
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-19T13:29:54.705013706+01:00",
-          "end_time": "2026-10-19T13:29:55.285557387+01:00",
-          "function_under_testing": "invert",
-          "test_case_number": 18,
-          "proteum_tcase_index": 18,
-          "csv_values": {
-            "a": "",
-            "N": "-1",
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((a[i] < 0) || (a[i] >= N)) + exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 2: synthesized NEW inputs {'a': '', 'N': '-1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 580.544
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T13:29:55.576524604+01:00",
-          "end_time": "2026-10-19T13:29:56.159241426+01:00",
-          "function_under_testing": "invert",
-          "test_case_number": 19,
-          "proteum_tcase_index": 19,
-          "csv_values": {
-            "a": "",
-            "N": "0",
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((a[i] < 0) || (a[i] >= N)) + exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 3: synthesized NEW inputs {'a': '', 'N': '0'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 582.717
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T13:29:56.538545151+01:00",
-          "end_time": "2026-10-19T13:29:57.574551706+01:00",
-          "function_under_testing": "invert",
-          "test_case_number": 20,
-          "proteum_tcase_index": 20,
-          "csv_values": {
-            "a": "",
-            "N": "1",
-            "expected_output": "",
-            "expected_stdout": "0 "
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((a[i] < 0) || (a[i] >= N)) + exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 4: synthesized NEW inputs {'a': '', 'N': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1036.006
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T13:29:57.948657400+01:00",
-          "end_time": "2026-10-19T13:29:59.052445655+01:00",
-          "function_under_testing": "invert",
-          "test_case_number": 21,
-          "proteum_tcase_index": 21,
-          "csv_values": {
-            "a": "",
-            "N": "2",
-            "expected_output": "",
-            "expected_stdout": "Input is not a permutation."
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((a[i] < 0) || (a[i] >= N)) + exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 5: synthesized NEW inputs {'a': '', 'N': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1103.788
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 111378.726
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 750.0,
+        "output": 8118.0,
+        "total": 8868.0,
+        "cached": 0.0,
+        "reasoning": 7822.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 3.15e-05,
+        "output": 0.001493712,
+        "total": 0.001525212,
+        "source": "reported"
       }
     },
     {
       "mutant_number": 216,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
+      "status": "KILLED",
+      "killed_by_mutant_target": 215,
       "function_under_testing": "invert",
-      "test_case_number": 26,
-      "rationality_summary": "Get on: `( (((a[i] < 0) || (a[i] >= N)) - exists[a[i]]) )`. Operator `u-OLAN` in function `invert`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'void invert(int a[], int N)\\n{\\n int i;\\n for (i = 0; i < N; i++) {\\n  if @\\n(a[i] < 0 || a[i] >= N || exists[a[i]])@\\n {\\n   printf(\"Input is not a permutation.\\\\n\");\\n   return;\\n  }\\n  exists[a[i]] = 1;\\n }\\n for (i = 0; i < N; i++)\\n  ainv[a[i]] = i;\\n for (i = 0; i < N; i++)\\n  printf(\"%d \", ainv[i]);\\n printf(\"\\\\n\");\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T13:29:59.805607097+01:00",
-      "end_time": "2026-10-19T13:30:05.622520402+01:00",
-      "duration_ms": 5816.913,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-19T13:30:00.054823521+01:00",
-          "end_time": "2026-10-19T13:30:00.641961794+01:00",
-          "function_under_testing": "invert",
-          "test_case_number": 22,
-          "proteum_tcase_index": 22,
-          "csv_values": {
-            "a": "",
-            "N": "-2",
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((a[i] < 0) || (a[i] >= N)) - exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 1: synthesized NEW inputs {'a': '', 'N': '-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 587.138
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-19T13:30:00.960658649+01:00",
-          "end_time": "2026-10-19T13:30:01.555027261+01:00",
-          "function_under_testing": "invert",
-          "test_case_number": 23,
-          "proteum_tcase_index": 23,
-          "csv_values": {
-            "a": "",
-            "N": "-1",
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((a[i] < 0) || (a[i] >= N)) - exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 2: synthesized NEW inputs {'a': '', 'N': '-1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 594.369
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T13:30:02.007695917+01:00",
-          "end_time": "2026-10-19T13:30:02.623073679+01:00",
-          "function_under_testing": "invert",
-          "test_case_number": 24,
-          "proteum_tcase_index": 24,
-          "csv_values": {
-            "a": "",
-            "N": "0",
-            "expected_output": "",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((a[i] < 0) || (a[i] >= N)) - exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 3: synthesized NEW inputs {'a': '', 'N': '0'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 615.3779999999999
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T13:30:02.976274017+01:00",
-          "end_time": "2026-10-19T13:30:04.001293439+01:00",
-          "function_under_testing": "invert",
-          "test_case_number": 25,
-          "proteum_tcase_index": 25,
-          "csv_values": {
-            "a": "",
-            "N": "1",
-            "expected_output": "",
-            "expected_stdout": "0 "
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((a[i] < 0) || (a[i] >= N)) - exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 4: synthesized NEW inputs {'a': '', 'N': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1025.019
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T13:30:04.310108599+01:00",
-          "end_time": "2026-10-19T13:30:05.231811418+01:00",
-          "function_under_testing": "invert",
-          "test_case_number": 26,
-          "proteum_tcase_index": 26,
-          "csv_values": {
-            "a": "",
-            "N": "2",
-            "expected_output": "",
-            "expected_stdout": "Input is not a permutation."
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (((a[i] < 0) || (a[i] >= N)) - exists[a[i]]) )`. Chose function `invert` from build-view. Iteration 5: synthesized NEW inputs {'a': '', 'N': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 921.7030000000001
-        }
-      ],
+      "scenario_id": "u-OLAN-m215-a1",
+      "rationality_summary": "Killed by scenario u-OLAN-m215-a1 generated for mutant 215.",
+      "initial_time": "2026-11-12T00:51:33.130793900+00:00",
+      "end_time": "2026-11-12T00:51:33.217368458+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {

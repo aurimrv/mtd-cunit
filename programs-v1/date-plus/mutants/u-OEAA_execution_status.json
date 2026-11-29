@@ -3,38 +3,65 @@
   "program": "date-plus",
   "operator": "u-OEAA",
   "session": "S_date-plus",
-  "max_iterations": 5,
-  "llm_name": "composer-mutation-directed-v1",
-  "created_at": "2026-10-19T11:28:20.809358826+01:00",
-  "updated_at": "2026-10-19T11:29:52.864603263+01:00",
+  "llm_gen_models": [
+    "z-ai/glm-5.3-flash",
+    "openai/gpt-6-luna"
+  ],
+  "max_attempts": 2,
+  "llm_equiv_model": "openai/gpt-6-luna",
+  "created_at": "2026-11-13T01:46:58.635852586+00:00",
+  "updated_at": "2026-11-13T01:56:49.330063996+00:00",
   "mutants": [
     {
       "mutant_number": 552,
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 5,
-      "rationality_summary": "Get on: `(tloc *= atol(argv[1])) ;`. Operator `u-OEAA` in function `incrdate`. Semantic hypothesis: a constant rewrite may leave behaviour unchanged for the value domains this harness exercises, or the constant may be dominated by later logic. Build-view fragment (truncated): 'int incrdate(int argc, char **argv)\\n{\\n static char *unit[] = {\\n  \"sec\", \"min\", \"hour\", \"day\", \"week\", \"mon\", \"year\", \"\"\\n };\\n static int conv[] = {\\n  1, 60, 3600, 86400, 604800, 0, 0\\n };\\n int i;\\n double value;\\n long total;\\n double monthincr = 0.0, yearincr = 0.0;\\n @\\ntloc = atol(argv[1]);@\\n\\n argc--;\\n argv++;\\n argc--;\\n argv++;\\n value = 0.0;\\n total = 0;\\n while (argc &&\\n        ((**argv == \\'.\\') ||\\n  (*'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T11:28:20.929684709+01:00",
-      "end_time": "2026-10-19T11:28:27.767837893+01:00",
-      "duration_ms": 6838.153,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OEAA-m552-a2",
+      "rationality_summary": "The mutation changes `tloc = atol(argv[1])` to `tloc *= atol(argv[1])`, so it multiplies the existing global value rather than loading the timestamp argument. It can behave identically when `tloc` is initially zero and the timestamp argument is also zero; with a nonzero timestamp, the mutant leaves `tloc` at zero instead of using that timestamp, which `%Z` can expose. The two attempted scenarios used timestamps of `1000000000`, once with no increment and once with `1 sec`, but the original runner did not run successfully in either case, so they provide no valid equivalence comparison. Residual doubt is therefore substantial: equivalence is plausible only for restricted inputs or state, and other date formats may also reveal differences.",
+      "initial_time": "2026-11-13T01:46:58.762805894+00:00",
+      "end_time": "2026-11-13T01:48:01.926176554+00:00",
+      "generation_ms": 55845.265,
+      "execution_ms": 0.0,
+      "duration_ms": 55845.265,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-19T11:28:21.788287324+01:00",
-          "end_time": "2026-10-19T11:28:21.792265692+01:00",
+          "start_time": "2026-11-13T01:47:39.792995391+00:00",
+          "end_time": "2026-11-13T01:47:40.464894220+00:00",
+          "generation_ms": 40878.8,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 1,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "0",
-            "argv": "prog,1000_m4",
-            "expected_output": ""
+          "scenario_id": "u-OEAA-m552-a1",
+          "scenario": {
+            "id": "u-OEAA-m552-a1",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 2,
+                  "argv": "dateplus 1000000000"
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": "%Z"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(tloc *= atol(argv[1])) ;`. Chose function `incrdate` from build-view. Iteration 1: synthesized NEW inputs {'argc': '0', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "tloc is a global long that starts at 0. The original statement is tloc = atol(argv[1]), so after incrdate with argv[1]=\"1000000000\" tloc becomes 1000000000 (epoch 2001-09-09). The mutant executes tloc *= atol(argv[1]), and since tloc is still 0 the product is 0, leaving tloc at epoch 0. No value/unit pairs are supplied, so the while loop is skipped (argc drops to 0 and is short-circuited before dereferencing) and total is 0 in both versions, so the only difference is the mutated assignment itself. Calling printdate with the format \"%Z\" prints the global tloc on stdout: the original prints 1000000000 while the mutant prints 0. Both calls return 0 and write nothing to stderr, but the stdout channels differ, so the mutant is killed.",
           "validation": {
-            "original_runner_exit_code": 1,
+            "original_runner_exit_code": -11,
             "original_runner_ok": false,
             "tcase_add_ok": false,
             "exemuta_exec_ok": false
@@ -45,34 +72,58 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2362,
+            "output": 6053,
+            "total": 8415,
+            "cached": 0,
+            "reasoning": 5783,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000255096,
+            "output": 0.00211855,
+            "total": 0.002373646,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3.9779999999999998
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 40878.8
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-19T11:28:22.065459194+01:00",
-          "end_time": "2026-10-19T11:28:22.069335792+01:00",
+          "start_time": "2026-11-13T01:47:55.711080523+00:00",
+          "end_time": "2026-11-13T01:47:56.385039028+00:00",
+          "generation_ms": 14966.465,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 2,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "1",
-            "argv": "prog,1000_m1",
-            "expected_output": ""
+          "scenario_id": "u-OEAA-m552-a2",
+          "scenario": {
+            "id": "u-OEAA-m552-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": "dateplus 1000000000 1 sec"
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": "%Z"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(tloc *= atol(argv[1])) ;`. Chose function `incrdate` from build-view. Iteration 2: synthesized NEW inputs {'argc': '1', 'argv': 'prog,1000_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "The original initializes tloc to 1000000000 and then adds one second. The mutant multiplies the initially zero global tloc by the timestamp, then adds one second. Printing %Z distinguishes the resulting timestamps.",
           "validation": {
-            "original_runner_exit_code": 1,
+            "original_runner_exit_code": -11,
             "original_runner_ok": false,
             "tcase_add_ok": false,
             "exemuta_exec_ok": false
@@ -83,153 +134,52 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2485,
+            "output": 1438,
+            "total": 3923,
+            "cached": 0,
+            "reasoning": 1327,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00031055,
+            "output": 0.000719,
+            "total": 0.00102955,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3.876
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T11:28:22.335874848+01:00",
-          "end_time": "2026-10-19T11:28:24.303381640+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 3,
-          "proteum_tcase_index": 1,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(tloc *= atol(argv[1])) ;`. Chose function `incrdate` from build-view. Iteration 3: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              562,
-              563
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1967.5069999999998
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T11:28:24.593331672+01:00",
-          "end_time": "2026-10-19T11:28:25.876180798+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 4,
-          "proteum_tcase_index": 2,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(tloc *= atol(argv[1])) ;`. Chose function `incrdate` from build-view. Iteration 4: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              562,
-              563
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1282.849
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T11:28:26.142265974+01:00",
-          "end_time": "2026-10-19T11:28:27.431557772+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 5,
-          "proteum_tcase_index": 3,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(tloc *= atol(argv[1])) ;`. Chose function `incrdate` from build-view. Iteration 5: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              562,
-              563
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1289.2920000000001
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 14966.465
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7159.0,
+        "output": 7871.0,
+        "total": 15030.0,
+        "cached": 0.0,
+        "reasoning": 7324.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0008545709999999999,
+        "output": 0.00302755,
+        "total": 0.003882121,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2312,
+          "output": 380,
+          "total": 2692,
+          "cached": 0,
+          "reasoning": 214,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000288925,
+          "output": 0.00019,
+          "total": 0.000478925,
+          "source": "provider"
+        }
       }
     },
     {
@@ -237,64 +187,56 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 10,
-      "rationality_summary": "Get on: `(tloc /= atol(argv[1])) ;`. Operator `u-OEAA` in function `incrdate`. Semantic hypothesis: a constant rewrite may leave behaviour unchanged for the value domains this harness exercises, or the constant may be dominated by later logic. Build-view fragment (truncated): 'int incrdate(int argc, char **argv)\\n{\\n static char *unit[] = {\\n  \"sec\", \"min\", \"hour\", \"day\", \"week\", \"mon\", \"year\", \"\"\\n };\\n static int conv[] = {\\n  1, 60, 3600, 86400, 604800, 0, 0\\n };\\n int i;\\n double value;\\n long total;\\n double monthincr = 0.0, yearincr = 0.0;\\n @\\ntloc = atol(argv[1]);@\\n\\n argc--;\\n argv++;\\n argc--;\\n argv++;\\n value = 0.0;\\n total = 0;\\n while (argc &&\\n        ((**argv == \\'.\\') ||\\n  (*'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T11:28:27.967065745+01:00",
-      "end_time": "2026-10-19T11:28:35.032452209+01:00",
-      "duration_ms": 7065.387000000001,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OEAA-m553-a2",
+      "rationality_summary": "The mutant changes `tloc = atol(argv[1]);` to `tloc /= atol(argv[1]);`, so it divides the initially zero global timestamp instead of loading the supplied timestamp. For a valid run using the attempted `1000000000` timestamp and a `%Z` format, the mutant should print a different value after the day increment, even though both versions may return 0 and produce no stderr. The scenario runner tried that input with `%Z`, but the original program did not run successfully, so the comparison cannot establish whether the mutant was killed. A second attempt had the same runner failure and also did not kill the target. Thus apparent survival may reflect the unusable scenarios rather than equivalent behavior; a valid run observing `%Z` would be expected to distinguish the mutant.",
+      "initial_time": "2026-11-13T01:48:02.120848935+00:00",
+      "end_time": "2026-11-13T01:48:45.546465946+00:00",
+      "generation_ms": 34976.009,
+      "execution_ms": 0.0,
+      "duration_ms": 34976.009,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-19T11:28:28.420640390+01:00",
-          "end_time": "2026-10-19T11:28:29.285712201+01:00",
+          "start_time": "2026-11-13T01:48:19.062405109+00:00",
+          "end_time": "2026-11-13T01:48:19.747812260+00:00",
+          "generation_ms": 16793.048,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 6,
+          "scenario_id": "u-OEAA-m553-a1",
+          "scenario": {
+            "id": "u-OEAA-m553-a1",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": [
+                    "date+",
+                    "1000000000",
+                    "1",
+                    "day"
+                  ]
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": [
+                    "%Z"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "stdout",
+              "return",
+              "stderr"
+            ]
+          },
           "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "0",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(tloc /= atol(argv[1])) ;`. Chose function `incrdate` from build-view. Iteration 1: synthesized NEW inputs {'argc': '0', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 865.072
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-19T11:28:29.565367751+01:00",
-          "end_time": "2026-10-19T11:28:29.901369913+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 7,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "1",
-            "argv": "prog,1000_m1",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `(tloc /= atol(argv[1])) ;`. Chose function `incrdate` from build-view. Iteration 2: synthesized NEW inputs {'argc': '1', 'argv': 'prog,1000_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "rationality": "The mutant replaces 'tloc = atol(argv[1]);' with 'tloc /= atol(argv[1]);'. The global tloc starts at 0, so the mutant computes 0 / 1000000000 = 0, whereas the original sets tloc = 1000000000. Calling incrdate with base time 1000000000 and the increment pair '1 day' adds 86400 seconds in both versions, leaving tloc = 1000086400 in the original but only 86400 in the mutant. A subsequent printdate call with the %Z format (which prints tloc directly via printf(\"%ld\", tloc)) emits '1000086400' for the original versus '86400' for the mutant on stdout, so the channels differ and the mutant is killed. The chosen inputs avoid the missing() error paths and a zero divisor.",
           "validation": {
             "original_runner_exit_code": -11,
             "original_runner_ok": false,
@@ -307,153 +249,120 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2362,
+            "output": 4163,
+            "total": 6525,
+            "cached": 0,
+            "reasoning": 3865,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00041335,
+            "output": 0.00195661,
+            "total": 0.00236996,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 336.002
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 16793.048
         },
         {
-          "iteration": 3,
-          "start_time": "2026-10-19T11:28:30.172085755+01:00",
-          "end_time": "2026-10-19T11:28:31.513910023+01:00",
+          "iteration": 2,
+          "start_time": "2026-11-13T01:48:38.209739881+00:00",
+          "end_time": "2026-11-13T01:48:38.885223214+00:00",
+          "generation_ms": 18182.961,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 8,
-          "proteum_tcase_index": 4,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(tloc /= atol(argv[1])) ;`. Chose function `incrdate` from build-view. Iteration 3: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              562,
-              563
+          "scenario_id": "u-OEAA-m553-a2",
+          "scenario": {
+            "id": "u-OEAA-m553-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": [
+                    "date+",
+                    "1000000000",
+                    "1",
+                    "day"
+                  ]
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": [
+                    "%Z"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "stdout",
+              "stderr"
             ]
           },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1341.825
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T11:28:31.783648441+01:00",
-          "end_time": "2026-10-19T11:28:33.096314556+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 9,
-          "proteum_tcase_index": 5,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(tloc /= atol(argv[1])) ;`. Chose function `incrdate` from build-view. Iteration 4: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "The original sets tloc to 1000000000 and adds one day, while the mutant divides the initially zero tloc by 1000000000 and then adds one day. Printing %Z distinguishes the resulting timestamps.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": null,
             "target_killed": false,
-            "collateral_kills": [
-              562,
-              563
-            ]
+            "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2493,
+            "output": 1649,
+            "total": 4142,
+            "cached": 0,
+            "reasoning": 1536,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00031155,
+            "output": 0.0008245,
+            "total": 0.00113605,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1312.6660000000002
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T11:28:33.370050929+01:00",
-          "end_time": "2026-10-19T11:28:34.689822435+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 10,
-          "proteum_tcase_index": 6,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(tloc /= atol(argv[1])) ;`. Chose function `incrdate` from build-view. Iteration 5: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              562,
-              563
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1319.772
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 18182.961
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7177.0,
+        "output": 6346.0,
+        "total": 13523.0,
+        "cached": 0.0,
+        "reasoning": 5769.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.001015075,
+        "output": 0.00304811,
+        "total": 0.004063185,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2322,
+          "output": 534,
+          "total": 2856,
+          "cached": 0,
+          "reasoning": 368,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000290175,
+          "output": 0.000267,
+          "total": 0.000557175,
+          "source": "provider"
+        }
       }
     },
     {
@@ -461,26 +370,53 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 15,
-      "rationality_summary": "Get on: `(tloc %= atol(argv[1])) ;`. Operator `u-OEAA` in function `incrdate`. Semantic hypothesis: a constant rewrite may leave behaviour unchanged for the value domains this harness exercises, or the constant may be dominated by later logic. Build-view fragment (truncated): 'int incrdate(int argc, char **argv)\\n{\\n static char *unit[] = {\\n  \"sec\", \"min\", \"hour\", \"day\", \"week\", \"mon\", \"year\", \"\"\\n };\\n static int conv[] = {\\n  1, 60, 3600, 86400, 604800, 0, 0\\n };\\n int i;\\n double value;\\n long total;\\n double monthincr = 0.0, yearincr = 0.0;\\n @\\ntloc = atol(argv[1]);@\\n\\n argc--;\\n argv++;\\n argc--;\\n argv++;\\n value = 0.0;\\n total = 0;\\n while (argc &&\\n        ((**argv == \\'.\\') ||\\n  (*'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T11:28:35.222023568+01:00",
-      "end_time": "2026-10-19T11:28:41.724377949+01:00",
-      "duration_ms": 6502.354,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OEAA-m554-a2",
+      "rationality_summary": "`Get on:` replaces `tloc = atol(argv[1]);` with `tloc %= atol(argv[1]);`, so it takes a remainder instead of loading the supplied timestamp. On a fresh run, global `tloc` is zero, so a nonzero timestamp leaves it at zero and should change `%Z` output; matching is plausible only in special states, such as when the prior `tloc` is already a multiple of the timestamp. Two scenarios were tried: one with a timestamp alone and one with an extra `x` argument, observing return/output and, in the latter, stderr. Neither was usable because the original runner itself failed, so there is no valid original-versus-mutant comparison. The mutant therefore seems unlikely to be equivalent generally, but equivalence under the runner remains uncertain until a valid scenario can exercise it.",
+      "initial_time": "2026-11-13T01:48:45.755470188+00:00",
+      "end_time": "2026-11-13T01:50:04.362204739+00:00",
+      "generation_ms": 69273.482,
+      "execution_ms": 0.0,
+      "duration_ms": 69273.482,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-19T11:28:35.680570837+01:00",
-          "end_time": "2026-10-19T11:28:36.012106610+01:00",
+          "start_time": "2026-11-13T01:49:43.029582822+00:00",
+          "end_time": "2026-11-13T01:49:43.683598729+00:00",
+          "generation_ms": 57138.805,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 11,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "0",
-            "argv": "prog,1000_m4",
-            "expected_output": ""
+          "scenario_id": "u-OEAA-m554-a1",
+          "scenario": {
+            "id": "u-OEAA-m554-a1",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 2,
+                  "argv": [
+                    "date+",
+                    "1000000000"
+                  ]
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": [
+                    "%Z"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(tloc %= atol(argv[1])) ;`. Chose function `incrdate` from build-view. Iteration 1: synthesized NEW inputs {'argc': '0', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "The mutant replaces 'tloc = atol(argv[1]);' with 'tloc %= atol(argv[1]);'. The global tloc starts at 0, so the mutant computes 0 % 1000000000 = 0, while the original sets tloc = 1000000000. Calling incrdate with only a base time and no increment arguments leaves the while loop skipped (argc becomes 0 after the two skips), so tloc keeps that value. Then printdate with the %Z format prints tloc directly on stdout: the original outputs 1000000000 while the mutant outputs 0, so the two versions differ on the stdout channel. The return channel is 0 for both, so stdout is the discriminating channel.",
           "validation": {
             "original_runner_exit_code": -11,
             "original_runner_ok": false,
@@ -493,32 +429,62 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2362,
+            "output": 8543,
+            "total": 10905,
+            "cached": 0,
+            "reasoning": 8315,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00041335,
+            "output": 0.00401521,
+            "total": 0.00442856,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 331.536
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 57138.805
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-19T11:28:36.286366547+01:00",
-          "end_time": "2026-10-19T11:28:36.624608116+01:00",
+          "start_time": "2026-11-13T01:49:56.093311715+00:00",
+          "end_time": "2026-11-13T01:49:56.759865142+00:00",
+          "generation_ms": 12134.677,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 12,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "1",
-            "argv": "prog,1000_m1",
-            "expected_output": "0"
+          "scenario_id": "u-OEAA-m554-a2",
+          "scenario": {
+            "id": "u-OEAA-m554-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 3,
+                  "argv": [
+                    "date+",
+                    "1234567890",
+                    "x"
+                  ]
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": [
+                    "%Z"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(tloc %= atol(argv[1])) ;`. Chose function `incrdate` from build-view. Iteration 2: synthesized NEW inputs {'argc': '1', 'argv': 'prog,1000_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "The original sets tloc to 1234567890, while the mutant takes the initially zero tloc modulo that nonzero value and leaves it at zero. Printing %Z exposes the difference.",
           "validation": {
             "original_runner_exit_code": -11,
             "original_runner_ok": false,
@@ -531,153 +497,52 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2484,
+            "output": 957,
+            "total": 3441,
+            "cached": 0,
+            "reasoning": 850,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000310425,
+            "output": 0.0004785,
+            "total": 0.000788925,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 338.24199999999996
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T11:28:36.895477228+01:00",
-          "end_time": "2026-10-19T11:28:38.239960117+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 13,
-          "proteum_tcase_index": 7,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(tloc %= atol(argv[1])) ;`. Chose function `incrdate` from build-view. Iteration 3: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              562,
-              563
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1344.4830000000002
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T11:28:38.528522563+01:00",
-          "end_time": "2026-10-19T11:28:39.809457147+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 14,
-          "proteum_tcase_index": 8,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(tloc %= atol(argv[1])) ;`. Chose function `incrdate` from build-view. Iteration 4: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              562,
-              563
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1280.935
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T11:28:40.081350136+01:00",
-          "end_time": "2026-10-19T11:28:41.372598602+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 15,
-          "proteum_tcase_index": 9,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(tloc %= atol(argv[1])) ;`. Chose function `incrdate` from build-view. Iteration 5: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              562,
-              563
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1291.248
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 12134.677
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7159.0,
+        "output": 10076.0,
+        "total": 17235.0,
+        "cached": 0.0,
+        "reasoning": 9563.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.001012825,
+        "output": 0.00478171,
+        "total": 0.005794535,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2313,
+          "output": 576,
+          "total": 2889,
+          "cached": 0,
+          "reasoning": 398,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.00028905,
+          "output": 0.000288,
+          "total": 0.00057705,
+          "source": "provider"
+        }
       }
     },
     {
@@ -685,26 +550,56 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 20,
-      "rationality_summary": "Get on: `(tloc += atol(argv[1])) ;`. Operator `u-OEAA` in function `incrdate`. Semantic hypothesis: a constant rewrite may leave behaviour unchanged for the value domains this harness exercises, or the constant may be dominated by later logic. Build-view fragment (truncated): 'int incrdate(int argc, char **argv)\\n{\\n static char *unit[] = {\\n  \"sec\", \"min\", \"hour\", \"day\", \"week\", \"mon\", \"year\", \"\"\\n };\\n static int conv[] = {\\n  1, 60, 3600, 86400, 604800, 0, 0\\n };\\n int i;\\n double value;\\n long total;\\n double monthincr = 0.0, yearincr = 0.0;\\n @\\ntloc = atol(argv[1]);@\\n\\n argc--;\\n argv++;\\n argc--;\\n argv++;\\n value = 0.0;\\n total = 0;\\n while (argc &&\\n        ((**argv == \\'.\\') ||\\n  (*'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T11:28:41.925407416+01:00",
-      "end_time": "2026-10-19T11:28:48.399906607+01:00",
-      "duration_ms": 6474.499,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OEAA-m555-a2",
+      "rationality_summary": "The mutation changes `tloc = atol(argv[1]);` to `tloc += atol(argv[1]);`, so it adds the supplied base timestamp to the existing global value instead of replacing it. On the first call, `tloc` is zero-initialized, so the two forms can produce the same timestamp and therefore the same return value and `%Z` output, with no stderr difference. They can also match on later calls if the existing `tloc` is zero. Two scenarios tried repeated `incrdate` calls followed by printing `%Z`, but the original runner was not OK for either, so neither provides a valid comparison. The mutant therefore remains a plausible equivalent under the available runs, but repeated calls with a nonzero prior `tloc` should distinguish it.",
+      "initial_time": "2026-11-13T01:50:04.566705812+00:00",
+      "end_time": "2026-11-13T01:51:03.889484060+00:00",
+      "generation_ms": 52317.144,
+      "execution_ms": 0.0,
+      "duration_ms": 52317.144,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-19T11:28:42.723066954+01:00",
-          "end_time": "2026-10-19T11:28:43.063079006+01:00",
+          "start_time": "2026-11-13T01:50:40.205344945+00:00",
+          "end_time": "2026-11-13T01:50:40.876883039+00:00",
+          "generation_ms": 35492.073,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 16,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "0",
-            "argv": "prog,1000_m4",
-            "expected_output": ""
+          "scenario_id": "u-OEAA-m555-a1",
+          "scenario": {
+            "id": "u-OEAA-m555-a1",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 3,
+                  "argv": "date+ 100 sec"
+                }
+              },
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 3,
+                  "argv": "date+ 50 sec"
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": "%Z"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(tloc += atol(argv[1])) ;`. Chose function `incrdate` from build-view. Iteration 1: synthesized NEW inputs {'argc': '0', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "The mutant changes 'tloc = atol(argv[1]);' to 'tloc += atol(argv[1]);'. Because the global tloc is zero-initialized, a single call produces identical results in both versions. Calling incrdate twice in the same process exposes the accumulation: the first call with base time 100 leaves tloc=100 in both, but the second call with base time 50 leaves tloc=50 in the original while the mutant computes tloc=100+50=150. Calling printdate with the %Z format, which prints the raw global tloc, yields '50' on stdout for the original versus '150' for the mutant, killing the mutant on the stdout channel. No unit arguments are appended after the base time so the while-loop adds nothing and cannot confound the result.",
           "validation": {
             "original_runner_exit_code": -11,
             "original_runner_ok": false,
@@ -717,34 +612,63 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2362,
+            "output": 4577,
+            "total": 6939,
+            "cached": 0,
+            "reasoning": 4276,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00033068,
+            "output": 0.00109848,
+            "total": 0.00142916,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 340.01300000000003
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 35492.073
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-19T11:28:43.337010056+01:00",
-          "end_time": "2026-10-19T11:28:43.340955322+01:00",
+          "start_time": "2026-11-13T01:50:57.981543748+00:00",
+          "end_time": "2026-11-13T01:50:58.649925837+00:00",
+          "generation_ms": 16825.071,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 17,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "1",
-            "argv": "prog,1000_m1",
-            "expected_output": ""
+          "scenario_id": "u-OEAA-m555-a2",
+          "scenario": {
+            "id": "u-OEAA-m555-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": "date+ 100 0 sec"
+                }
+              },
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": "date+ 50 0 sec"
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": "%Z"
+                }
+              }
+            ],
+            "observe": [
+              "stdout"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(tloc += atol(argv[1])) ;`. Chose function `incrdate` from build-view. Iteration 2: synthesized NEW inputs {'argc': '1', 'argv': 'prog,1000_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "The second incrdate call should leave tloc at 50 in the original and 150 in the mutant, so printing %Z distinguishes them.",
           "validation": {
-            "original_runner_exit_code": 1,
+            "original_runner_exit_code": -11,
             "original_runner_ok": false,
             "tcase_add_ok": false,
             "exemuta_exec_ok": false
@@ -755,457 +679,109 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2511,
+            "output": 875,
+            "total": 3386,
+            "cached": 0,
+            "reasoning": 763,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000313825,
+            "output": 0.0004375,
+            "total": 0.000751325,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3.945
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T11:28:43.612363369+01:00",
-          "end_time": "2026-10-19T11:28:44.928468567+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 18,
-          "proteum_tcase_index": 10,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(tloc += atol(argv[1])) ;`. Chose function `incrdate` from build-view. Iteration 3: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              562,
-              563
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1316.105
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T11:28:45.216902665+01:00",
-          "end_time": "2026-10-19T11:28:46.502588974+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 19,
-          "proteum_tcase_index": 11,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(tloc += atol(argv[1])) ;`. Chose function `incrdate` from build-view. Iteration 4: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              562,
-              563
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1285.6860000000001
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T11:28:46.768251010+01:00",
-          "end_time": "2026-10-19T11:28:48.053914621+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 20,
-          "proteum_tcase_index": 12,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(tloc += atol(argv[1])) ;`. Chose function `incrdate` from build-view. Iteration 5: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              562,
-              563
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1285.663
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 16825.071
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7232.0,
+        "output": 5812.0,
+        "total": 13044.0,
+        "cached": 0.0,
+        "reasoning": 5233.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0009393050000000001,
+        "output": 0.00171598,
+        "total": 0.002655285,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2359,
+          "output": 360,
+          "total": 2719,
+          "cached": 0,
+          "reasoning": 194,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.0002948,
+          "output": 0.00018,
+          "total": 0.0004748,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 556,
-      "status": "KILLED",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "incrdate",
-      "test_case_number": 21,
-      "rationality_summary": "Mutation-directed invent for Get on: `(tloc -= atol(argv[1])) ;`. Chose function `incrdate` from build-view. Iteration 1: synthesized NEW inputs {'argc': '0', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-      "initial_time": "2026-10-19T11:28:48.593968408+01:00",
-      "end_time": "2026-10-19T11:28:52.780638819+01:00",
-      "duration_ms": 4186.67,
-      "number_of_iterations": 1,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-19T11:28:48.718048225+01:00",
-          "end_time": "2026-10-19T11:28:52.494241884+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 21,
-          "proteum_tcase_index": 13,
-          "csv_values": {
-            "argc": "0",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(tloc -= atol(argv[1])) ;`. Chose function `incrdate` from build-view. Iteration 1: synthesized NEW inputs {'argc': '0', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Dead",
-            "target_killed": true,
-            "collateral_kills": [
-              557,
-              558,
-              559,
-              561,
-              562,
-              563,
-              564
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3776.193
-        }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 557,
-      "status": "KILLED",
-      "killed_by_mutant_target": 556,
-      "function_under_testing": "incrdate",
-      "test_case_number": 21,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T11:28:52.883812947+01:00",
-      "end_time": "2026-10-19T11:28:52.979858417+01:00",
-      "duration_ms": 96.046,
-      "number_of_iterations": 0,
-      "attempts": [],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 558,
-      "status": "KILLED",
-      "killed_by_mutant_target": 556,
-      "function_under_testing": "incrdate",
-      "test_case_number": 21,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T11:28:53.074270761+01:00",
-      "end_time": "2026-10-19T11:28:53.167975555+01:00",
-      "duration_ms": 93.705,
-      "number_of_iterations": 0,
-      "attempts": [],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 559,
-      "status": "KILLED",
-      "killed_by_mutant_target": 556,
-      "function_under_testing": "incrdate",
-      "test_case_number": 21,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T11:28:53.275200791+01:00",
-      "end_time": "2026-10-19T11:28:53.378435856+01:00",
-      "duration_ms": 103.235,
-      "number_of_iterations": 0,
-      "attempts": [],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 561,
-      "status": "KILLED",
-      "killed_by_mutant_target": 556,
-      "function_under_testing": "incrdate",
-      "test_case_number": 21,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T11:28:53.474681004+01:00",
-      "end_time": "2026-10-19T11:28:53.574729568+01:00",
-      "duration_ms": 100.048,
-      "number_of_iterations": 0,
-      "attempts": [],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 562,
-      "status": "KILLED",
-      "killed_by_mutant_target": 556,
-      "function_under_testing": "incrdate",
-      "test_case_number": 21,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T11:28:53.669495359+01:00",
-      "end_time": "2026-10-19T11:28:53.763406247+01:00",
-      "duration_ms": 93.911,
-      "number_of_iterations": 0,
-      "attempts": [],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 563,
-      "status": "KILLED",
-      "killed_by_mutant_target": 556,
-      "function_under_testing": "incrdate",
-      "test_case_number": 21,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T11:28:53.857452374+01:00",
-      "end_time": "2026-10-19T11:28:53.954494543+01:00",
-      "duration_ms": 97.042,
-      "number_of_iterations": 0,
-      "attempts": [],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 564,
-      "status": "KILLED",
-      "killed_by_mutant_target": 556,
-      "function_under_testing": "incrdate",
-      "test_case_number": 21,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T11:28:54.048748798+01:00",
-      "end_time": "2026-10-19T11:28:54.142307981+01:00",
-      "duration_ms": 93.559,
-      "number_of_iterations": 0,
-      "attempts": [],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 560,
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 26,
-      "rationality_summary": "Get on: `(value -= 0.0) ;`. Operator `u-OEAA` in function `incrdate`. Semantic hypothesis: a constant rewrite may leave behaviour unchanged for the value domains this harness exercises, or the constant may be dominated by later logic. Build-view fragment (truncated): 'int incrdate(int argc, char **argv)\\n{\\n static char *unit[] = {\\n  \"sec\", \"min\", \"hour\", \"day\", \"week\", \"mon\", \"year\", \"\"\\n };\\n static int conv[] = {\\n  1, 60, 3600, 86400, 604800, 0, 0\\n };\\n int i;\\n double value;\\n long total;\\n double monthincr = 0.0, yearincr = 0.0;\\n tloc = atol(argv[1]);\\n argc--;\\n argv++;\\n argc--;\\n argv++;\\n @\\nvalue = 0.0;@\\n\\n total = 0;\\n while (argc &&\\n        ((**argv == \\'.\\') ||\\n  (*'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T11:28:54.328614551+01:00",
-      "end_time": "2026-10-19T11:29:00.815430538+01:00",
-      "duration_ms": 6486.816,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OEAA-m556-a2",
+      "rationality_summary": "The mutant changes `tloc = atol(argv[1]);` to `tloc -= atol(argv[1]);`, subtracting the base timestamp instead of initializing `tloc` to it. With the usual zero-initialized global, a valid call will generally produce a different timestamp, observable through `%Z` or date fields, even though both versions return 0 and emit no error for valid arguments. Two scenarios were tried, but the original runner did not run successfully for either, so neither provides a valid comparison or kills the mutant. The mutant is therefore only a possible equivalent under the runner’s tested scenarios, not evidence of true equivalence. Residual doubt is whether the harness supplies valid `argc`/`argv` values and whether `tloc` can have been set before this call.",
+      "initial_time": "2026-11-13T01:51:04.091208113+00:00",
+      "end_time": "2026-11-13T01:51:49.152428188+00:00",
+      "generation_ms": 35239.252,
+      "execution_ms": 0.0,
+      "duration_ms": 35239.252,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-19T11:28:55.177606207+01:00",
-          "end_time": "2026-10-19T11:28:55.181432547+01:00",
+          "start_time": "2026-11-13T01:51:24.302339200+00:00",
+          "end_time": "2026-11-13T01:51:24.981707237+00:00",
+          "generation_ms": 20064.612,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 22,
+          "scenario_id": "u-OEAA-m556-a1",
+          "scenario": {
+            "id": "u-OEAA-m556-a1",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": [
+                    "dateplus",
+                    "1000000",
+                    "+1",
+                    "day"
+                  ]
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": [
+                    "%Z"
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
           "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "0",
-            "argv": "prog,1000_m4",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `(value -= 0.0) ;`. Chose function `incrdate` from build-view. Iteration 1: synthesized NEW inputs {'argc': '0', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3.826
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-19T11:28:55.452727770+01:00",
-          "end_time": "2026-10-19T11:28:55.831587523+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 23,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "1",
-            "argv": "prog,1000_m1",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `(value -= 0.0) ;`. Chose function `incrdate` from build-view. Iteration 2: synthesized NEW inputs {'argc': '1', 'argv': 'prog,1000_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "rationality": "The mutant replaces 'tloc = atol(argv[1])' with 'tloc -= atol(argv[1])', negating the base time. Calling incrdate with base time 1000000 and increment '+1 day' (86400 seconds) gives tloc = 1086400 in the original but tloc = -913600 in the mutant. Then printdate with format '%Z' prints the raw tloc value, so the original prints '1086400' while the mutant prints '-913600', a clear difference on stdout.",
           "validation": {
             "original_runner_exit_code": -11,
             "original_runner_ok": false,
@@ -1218,211 +794,58 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2379,
+            "output": 637,
+            "total": 3016,
+            "cached": 17,
+            "reasoning": 437,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00014223,
+            "output": 0.0001911,
+            "total": 0.00033333,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 378.85999999999996
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T11:28:56.101470655+01:00",
-          "end_time": "2026-10-19T11:28:57.368440474+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 24,
-          "proteum_tcase_index": 14,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(value -= 0.0) ;`. Chose function `incrdate` from build-view. Iteration 3: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1266.97
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T11:28:57.640011162+01:00",
-          "end_time": "2026-10-19T11:28:58.883858937+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 25,
-          "proteum_tcase_index": 15,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(value -= 0.0) ;`. Chose function `incrdate` from build-view. Iteration 4: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1243.847
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T11:28:59.186650088+01:00",
-          "end_time": "2026-10-19T11:29:00.471927554+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 26,
-          "proteum_tcase_index": 16,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(value -= 0.0) ;`. Chose function `incrdate` from build-view. Iteration 5: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1285.277
-        }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 565,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "incrdate",
-      "test_case_number": 31,
-      "rationality_summary": "Get on: `(total -= 0) ;`. Operator `u-OEAA` in function `incrdate`. Semantic hypothesis: a constant rewrite may leave behaviour unchanged for the value domains this harness exercises, or the constant may be dominated by later logic. Build-view fragment (truncated): 'int incrdate(int argc, char **argv)\\n{\\n static char *unit[] = {\\n  \"sec\", \"min\", \"hour\", \"day\", \"week\", \"mon\", \"year\", \"\"\\n };\\n static int conv[] = {\\n  1, 60, 3600, 86400, 604800, 0, 0\\n };\\n int i;\\n double value;\\n long total;\\n double monthincr = 0.0, yearincr = 0.0;\\n tloc = atol(argv[1]);\\n argc--;\\n argv++;\\n argc--;\\n argv++;\\n value = 0.0;\\n @\\ntotal = 0;@\\n\\n while (argc &&\\n        ((**argv == \\'.\\') ||\\n  (*'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T11:29:01.016470643+01:00",
-      "end_time": "2026-10-19T11:29:07.669036021+01:00",
-      "duration_ms": 6652.566,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-19T11:29:01.471730410+01:00",
-          "end_time": "2026-10-19T11:29:02.351997836+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 27,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "0",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(total -= 0) ;`. Chose function `incrdate` from build-view. Iteration 1: synthesized NEW inputs {'argc': '0', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 880.267
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 20064.612
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-19T11:29:02.622213234+01:00",
-          "end_time": "2026-10-19T11:29:02.626163001+01:00",
+          "start_time": "2026-11-13T01:51:40.440298064+00:00",
+          "end_time": "2026-11-13T01:51:41.147150827+00:00",
+          "generation_ms": 15174.64,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 28,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "1",
-            "argv": "prog,1000_m1",
-            "expected_output": ""
+          "scenario_id": "u-OEAA-m556-a2",
+          "scenario": {
+            "id": "u-OEAA-m556-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 2,
+                  "argv": "dateplus 1000000"
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": "%Z"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(total -= 0) ;`. Chose function `incrdate` from build-view. Iteration 2: synthesized NEW inputs {'argc': '1', 'argv': 'prog,1000_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "With no adjustments, incrdate should set tloc to 1000000. The mutant subtracts that value from the zero-initialized tloc instead. Printing %Z exposes the difference: 1000000 versus -1000000.",
           "validation": {
-            "original_runner_exit_code": 1,
+            "original_runner_exit_code": -11,
             "original_runner_ok": false,
             "tcase_add_ok": false,
             "exemuta_exec_ok": false
@@ -1433,144 +856,52 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2493,
+            "output": 1262,
+            "total": 3755,
+            "cached": 0,
+            "reasoning": 1150,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00031155,
+            "output": 0.000631,
+            "total": 0.00094255,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3.95
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T11:29:02.895941452+01:00",
-          "end_time": "2026-10-19T11:29:04.200530062+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 29,
-          "proteum_tcase_index": 17,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(total -= 0) ;`. Chose function `incrdate` from build-view. Iteration 3: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1304.589
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T11:29:04.457842036+01:00",
-          "end_time": "2026-10-19T11:29:05.767515446+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 30,
-          "proteum_tcase_index": 18,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(total -= 0) ;`. Chose function `incrdate` from build-view. Iteration 4: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1309.673
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T11:29:06.040222304+01:00",
-          "end_time": "2026-10-19T11:29:07.275201140+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 31,
-          "proteum_tcase_index": 19,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(total -= 0) ;`. Chose function `incrdate` from build-view. Iteration 5: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1234.979
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 15174.64
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7188.0,
+        "output": 2521.0,
+        "total": 9709.0,
+        "cached": 17.0,
+        "reasoning": 2041.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.000743205,
+        "output": 0.0011331000000000002,
+        "total": 0.001876305,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2316,
+          "output": 622,
+          "total": 2938,
+          "cached": 0,
+          "reasoning": 454,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000289425,
+          "output": 0.000311,
+          "total": 0.000600425,
+          "source": "provider"
+        }
       }
     },
     {
@@ -1578,64 +909,47 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 36,
-      "rationality_summary": "Get on: `(value *= atof(argv[0])) ;`. Operator `u-OEAA` in function `incrdate`. Semantic hypothesis: a constant rewrite may leave behaviour unchanged for the value domains this harness exercises, or the constant may be dominated by later logic. Build-view fragment (truncated): 'int incrdate(int argc, char **argv)\\n{\\n static char *unit[] = {\\n  \"sec\", \"min\", \"hour\", \"day\", \"week\", \"mon\", \"year\", \"\"\\n };\\n static int conv[] = {\\n  1, 60, 3600, 86400, 604800, 0, 0\\n };\\n int i;\\n double value;\\n long total;\\n double monthincr = 0.0, yearincr = 0.0;\\n tloc = atol(argv[1]);\\n argc--;\\n argv++;\\n argc--;\\n argv++;\\n value = 0.0;\\n total = 0;\\n while (argc &&\\n        ((**argv == \\'.\\') ||\\n  (**arg'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T11:29:07.901137939+01:00",
-      "end_time": "2026-10-19T11:29:12.727760806+01:00",
-      "duration_ms": 4826.623,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OEAA-m566-a2",
+      "rationality_summary": "The change at **Get on: `(value *= atof(argv[0])) ;`** replaces assignment with multiplication, so the first increment is multiplied by the initial value `0.0` and remains zero. On a valid invocation with a nonzero time increment, this should change `%Z` output, although both versions still return `0` and ordinarily emit no stderr. The two attempted scenarios used a one-day increment, but the original runner did not execute successfully for either, so they provide no valid comparison. The mutant may appear equivalent only because the scenario runner failed to exercise it; there is substantial residual doubt, since a successful valid run should expose the changed timestamp.",
+      "initial_time": "2026-11-13T01:51:49.365068743+00:00",
+      "end_time": "2026-11-13T01:53:08.923302580+00:00",
+      "generation_ms": 71518.015,
+      "execution_ms": 0.0,
+      "duration_ms": 71518.015,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-19T11:29:08.712917354+01:00",
-          "end_time": "2026-10-19T11:29:08.717136735+01:00",
+          "start_time": "2026-11-13T01:52:40.694208326+00:00",
+          "end_time": "2026-11-13T01:52:41.368870225+00:00",
+          "generation_ms": 51180.393,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 32,
+          "scenario_id": "u-OEAA-m566-a1",
+          "scenario": {
+            "id": "u-OEAA-m566-a1",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": "dateplus 1000000000 1 day"
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": "%Z"
+                }
+              }
+            ],
+            "observe": [
+              "stdout"
+            ]
+          },
           "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "0",
-            "argv": "prog,1000_m4",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `(value *= atof(argv[0])) ;`. Chose function `incrdate` from build-view. Iteration 1: synthesized NEW inputs {'argc': '0', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.218999999999999
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-19T11:29:09.013655336+01:00",
-          "end_time": "2026-10-19T11:29:09.383026168+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 33,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "1",
-            "argv": "prog,1000_m1",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `(value *= atof(argv[0])) ;`. Chose function `incrdate` from build-view. Iteration 2: synthesized NEW inputs {'argc': '1', 'argv': 'prog,1000_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "rationality": "The mutation turns 'value = atof(argv[0]);' into 'value *= atof(argv[0]);'. Since value is initialized to 0.0 and never reassigned inside the loop, it remains 0.0 through every iteration in the mutant, so total and therefore the global tloc never advance. Step 1 calls incrdate with argv tokens 'dateplus 1000000000 1 day': tloc starts at atol(\"1000000000\")=1000000000, the loop consumes '1' (executing the Get statement value *= atof(argv[0])) and the unit 'day' (conv=86400). The original adds 86400 so tloc becomes 1000086400; the mutant adds 0 and leaves tloc at 1000000000. Step 2 calls printdate with format '%Z', which prints the shared global tloc via printf(\"%ld\") on stdout, so the original outputs 1000086400 while the mutant outputs 1000000000, differing on the stdout channel. No missing() call is triggered, so the process is not terminated early.",
           "validation": {
             "original_runner_exit_code": -11,
             "original_runner_ok": false,
@@ -1648,144 +962,112 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2361,
+            "output": 7374,
+            "total": 9735,
+            "cached": 0,
+            "reasoning": 7065,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000254988,
+            "output": 0.0025809,
+            "total": 0.002835888,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 369.371
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 51180.393
         },
         {
-          "iteration": 3,
-          "start_time": "2026-10-19T11:29:09.672859634+01:00",
-          "end_time": "2026-10-19T11:29:10.380531861+01:00",
+          "iteration": 2,
+          "start_time": "2026-11-13T01:53:01.991293695+00:00",
+          "end_time": "2026-11-13T01:53:02.667796069+00:00",
+          "generation_ms": 20337.622,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 34,
-          "proteum_tcase_index": 20,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m2",
-            "expected_output": "0"
+          "scenario_id": "u-OEAA-m566-a2",
+          "scenario": {
+            "id": "u-OEAA-m566-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": "dateplus 0 1 day"
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": "%Z"
+                }
+              }
+            ],
+            "observe": [
+              "stdout"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(value *= atof(argv[0])) ;`. Chose function `incrdate` from build-view. Iteration 3: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "The original adds 86400 seconds for one day, while the mutant's multiplication starts from value=0 and leaves the increment at zero. Printing %Z distinguishes the resulting timestamps.",
           "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
           },
           "outcome": {
-            "target_life": "Alive",
+            "target_life": null,
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2481,
+            "output": 1895,
+            "total": 4376,
+            "cached": 0,
+            "reasoning": 1799,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00031005,
+            "output": 0.0009475,
+            "total": 0.00125755,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 707.6719999999999
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T11:29:10.659814041+01:00",
-          "end_time": "2026-10-19T11:29:11.401028608+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 35,
-          "proteum_tcase_index": 21,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(value *= atof(argv[0])) ;`. Chose function `incrdate` from build-view. Iteration 4: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 741.214
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T11:29:11.730848219+01:00",
-          "end_time": "2026-10-19T11:29:12.344970468+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 36,
-          "proteum_tcase_index": 22,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(value *= atof(argv[0])) ;`. Chose function `incrdate` from build-view. Iteration 5: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 614.122
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 20337.622
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7141.0,
+        "output": 9712.0,
+        "total": 16853.0,
+        "cached": 0.0,
+        "reasoning": 9166.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.000852338,
+        "output": 0.0037499,
+        "total": 0.004602238,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2299,
+          "output": 443,
+          "total": 2742,
+          "cached": 0,
+          "reasoning": 302,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.0002873,
+          "output": 0.0002215,
+          "total": 0.0005088,
+          "source": "provider"
+        }
       }
     },
     {
@@ -1793,26 +1075,49 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 41,
-      "rationality_summary": "Get on: `(value /= atof(argv[0])) ;`. Operator `u-OEAA` in function `incrdate`. Semantic hypothesis: a constant rewrite may leave behaviour unchanged for the value domains this harness exercises, or the constant may be dominated by later logic. Build-view fragment (truncated): 'int incrdate(int argc, char **argv)\\n{\\n static char *unit[] = {\\n  \"sec\", \"min\", \"hour\", \"day\", \"week\", \"mon\", \"year\", \"\"\\n };\\n static int conv[] = {\\n  1, 60, 3600, 86400, 604800, 0, 0\\n };\\n int i;\\n double value;\\n long total;\\n double monthincr = 0.0, yearincr = 0.0;\\n tloc = atol(argv[1]);\\n argc--;\\n argv++;\\n argc--;\\n argv++;\\n value = 0.0;\\n total = 0;\\n while (argc &&\\n        ((**argv == \\'.\\') ||\\n  (**arg'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T11:29:12.953658662+01:00",
-      "end_time": "2026-10-19T11:29:17.304671128+01:00",
-      "duration_ms": 4351.013,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OEAA-m567-a2",
+      "rationality_summary": "`Get on` changes the amount assignment to `value /= atof(argv[0])`; since `value` starts at zero, ordinary nonzero amounts leave it zero, so the mutant applies no date increment. It can therefore match the original when the requested increment is zero or the printed format does not reveal the changed date, while both versions return 0 and emit no stderr for valid input. The attempted scenarios used `5 min` and `10 sec` and then printed `%Z`, which should expose a difference if the runner executes them successfully. However, the original runner failed on both attempts, so those runs provide no valid comparison. The mutant is only a possible equivalent under the exercised scenario setup; nonzero increments with a working runner are likely to distinguish it.",
+      "initial_time": "2026-11-13T01:53:09.136581528+00:00",
+      "end_time": "2026-11-13T01:53:48.962269927+00:00",
+      "generation_ms": 30762.34,
+      "execution_ms": 0.0,
+      "duration_ms": 30762.34,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-19T11:29:13.456650216+01:00",
-          "end_time": "2026-10-19T11:29:13.812450513+01:00",
+          "start_time": "2026-11-13T01:53:28.207131907+00:00",
+          "end_time": "2026-11-13T01:53:28.881462446+00:00",
+          "generation_ms": 18924.476,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 37,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "0",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
+          "scenario_id": "u-OEAA-m567-a1",
+          "scenario": {
+            "id": "u-OEAA-m567-a1",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": "date+ 1000000 5 min"
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": "%Z"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(value /= atof(argv[0])) ;`. Chose function `incrdate` from build-view. Iteration 1: synthesized NEW inputs {'argc': '0', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "The mutant replaces 'value = atof(argv[0]);' with 'value /= atof(argv[0]);'. Since value is initialized to 0.0, the mutant computes 0.0/5.0 = 0.0 instead of 5.0, so the '5 min' increment contributes 0 seconds instead of 300 seconds to total. Calling incrdate with base time 1000000 and '5 min' gives tloc = 1000300 in the original but tloc = 1000000 in the mutant. Then printdate with format '%Z' prints tloc directly, so stdout shows '1000300' for the original and '1000000' for the mutant, killing the mutant on the stdout channel.",
           "validation": {
             "original_runner_exit_code": -11,
             "original_runner_ok": false,
@@ -1825,34 +1130,58 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2378,
+            "output": 1115,
+            "total": 3493,
+            "cached": 17,
+            "reasoning": 881,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00014217,
+            "output": 0.0003345,
+            "total": 0.00047667,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 355.8
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 18924.476
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-19T11:29:14.093655397+01:00",
-          "end_time": "2026-10-19T11:29:14.097718724+01:00",
+          "start_time": "2026-11-13T01:53:41.008346984+00:00",
+          "end_time": "2026-11-13T01:53:41.671518046+00:00",
+          "generation_ms": 11837.864,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 38,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "1",
-            "argv": "prog,1000_m1",
-            "expected_output": ""
+          "scenario_id": "u-OEAA-m567-a2",
+          "scenario": {
+            "id": "u-OEAA-m567-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": "date+ 1000000 10 sec"
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": "%Z"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(value /= atof(argv[0])) ;`. Chose function `incrdate` from build-view. Iteration 2: synthesized NEW inputs {'argc': '1', 'argv': 'prog,1000_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "The original adds 10 seconds to tloc, while the mutant divides the initial value 0 by 10 and adds 0. Printing %Z exposes the differing timestamp.",
           "validation": {
-            "original_runner_exit_code": 1,
+            "original_runner_exit_code": -11,
             "original_runner_ok": false,
             "tcase_add_ok": false,
             "exemuta_exec_ok": false
@@ -1863,144 +1192,52 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2486,
+            "output": 1039,
+            "total": 3525,
+            "cached": 0,
+            "reasoning": 938,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000310675,
+            "output": 0.0005195,
+            "total": 0.000830175,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.063
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T11:29:14.384283926+01:00",
-          "end_time": "2026-10-19T11:29:15.001857469+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 39,
-          "proteum_tcase_index": 23,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(value /= atof(argv[0])) ;`. Chose function `incrdate` from build-view. Iteration 3: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 617.574
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T11:29:15.285496864+01:00",
-          "end_time": "2026-10-19T11:29:15.910484852+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 40,
-          "proteum_tcase_index": 24,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(value /= atof(argv[0])) ;`. Chose function `incrdate` from build-view. Iteration 4: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 624.9879999999999
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T11:29:16.230951041+01:00",
-          "end_time": "2026-10-19T11:29:16.924764342+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 41,
-          "proteum_tcase_index": 25,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(value /= atof(argv[0])) ;`. Chose function `incrdate` from build-view. Iteration 5: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 693.813
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 11837.864
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7176.0,
+        "output": 2560.0,
+        "total": 9736.0,
+        "cached": 17.0,
+        "reasoning": 2065.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00074177,
+        "output": 0.001057,
+        "total": 0.00179877,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2312,
+          "output": 406,
+          "total": 2718,
+          "cached": 0,
+          "reasoning": 246,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000288925,
+          "output": 0.000203,
+          "total": 0.000491925,
+          "source": "provider"
+        }
       }
     },
     {
@@ -2008,26 +1245,48 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 46,
-      "rationality_summary": "Get on: `(value += atof(argv[0])) ;`. Operator `u-OEAA` in function `incrdate`. Semantic hypothesis: a constant rewrite may leave behaviour unchanged for the value domains this harness exercises, or the constant may be dominated by later logic. Build-view fragment (truncated): 'int incrdate(int argc, char **argv)\\n{\\n static char *unit[] = {\\n  \"sec\", \"min\", \"hour\", \"day\", \"week\", \"mon\", \"year\", \"\"\\n };\\n static int conv[] = {\\n  1, 60, 3600, 86400, 604800, 0, 0\\n };\\n int i;\\n double value;\\n long total;\\n double monthincr = 0.0, yearincr = 0.0;\\n tloc = atol(argv[1]);\\n argc--;\\n argv++;\\n argc--;\\n argv++;\\n value = 0.0;\\n total = 0;\\n while (argc &&\\n        ((**argv == \\'.\\') ||\\n  (**arg'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T11:29:17.511510293+01:00",
-      "end_time": "2026-10-19T11:29:22.016033508+01:00",
-      "duration_ms": 4504.523,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OEAA-m568-a2",
+      "rationality_summary": "The mutant changes `value = atof(argv[0]);` to `value += atof(argv[0]);`, so each amount is added to the previous amount instead of replacing it. It may behave identically when there is only one amount/unit pair, or when the accumulated value does not change the final observable result; with multiple nonzero increments, it can alter the returned date’s timestamp and formatted output. Two scenarios were tried: one with `1 week` then `2 sec`, and one with `2 sec` then `3 sec`, both observing printed output. Neither was accepted by the original runner (`original_runner_ok` was false), so they provide no valid comparison of return value, stdout, or stderr. Equivalence therefore remains possible for narrower inputs, but the mutation is likely distinguishable by a valid multi-increment test.",
+      "initial_time": "2026-11-13T01:53:49.174594313+00:00",
+      "end_time": "2026-11-13T01:55:03.299869403+00:00",
+      "generation_ms": 64958.13,
+      "execution_ms": 0.0,
+      "duration_ms": 64958.13,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-19T11:29:18.343241378+01:00",
-          "end_time": "2026-10-19T11:29:18.689911588+01:00",
+          "start_time": "2026-11-13T01:54:40.503997119+00:00",
+          "end_time": "2026-11-13T01:54:41.177354994+00:00",
+          "generation_ms": 51181.982,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 42,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "0",
-            "argv": "prog,1000_m4",
-            "expected_output": ""
+          "scenario_id": "u-OEAA-m568-a1",
+          "scenario": {
+            "id": "u-OEAA-m568-a1",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 6,
+                  "argv": "date+ 0 1 week 2 sec"
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": "%Z"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(value += atof(argv[0])) ;`. Chose function `incrdate` from build-view. Iteration 1: synthesized NEW inputs {'argc': '0', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "The mutation replaces 'value = atof(argv[0]);' with 'value += atof(argv[0]);', so value is no longer reset at the top of each loop iteration and accumulates across iterations. Feeding two offset pairs ('1 week' then '2 sec') after base time 0: in the original, iteration 1 gives value=1*604800=604800 (total=604800), and iteration 2 resets value=2*1=2 (total=604802). In the mutant, iteration 2 starts from the leftover value, computing (604800+2)*1=604802, so total=1209602. incrdate stores the sum in the global tloc and returns 0 either way, so the difference is invisible on the return channel; calling printdate with format '%Z' prints the global tloc, producing '604802' for the original versus '1209602' for the mutant on stdout.",
           "validation": {
             "original_runner_exit_code": -11,
             "original_runner_ok": false,
@@ -2040,34 +1299,56 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2361,
+            "output": 4488,
+            "total": 6849,
+            "cached": 0,
+            "reasoning": 3718,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 9.42039e-05,
+            "output": 0.0003518592,
+            "total": 0.0004460631,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 346.66999999999996
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 51181.982
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-19T11:29:18.970849364+01:00",
-          "end_time": "2026-10-19T11:29:18.975283097+01:00",
+          "start_time": "2026-11-13T01:54:55.241242954+00:00",
+          "end_time": "2026-11-13T01:54:55.913451752+00:00",
+          "generation_ms": 13776.148,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 43,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "1",
-            "argv": "prog,1000_m1",
-            "expected_output": ""
+          "scenario_id": "u-OEAA-m568-a2",
+          "scenario": {
+            "id": "u-OEAA-m568-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 6,
+                  "argv": "date+ 0 2 sec 3 sec"
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": "%Z"
+                }
+              }
+            ],
+            "observe": [
+              "stdout"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(value += atof(argv[0])) ;`. Chose function `incrdate` from build-view. Iteration 2: synthesized NEW inputs {'argc': '1', 'argv': 'prog,1000_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "The original adds 2 and 3 seconds, while the mutant accumulates the values and adds 2 and then 5 seconds. Printing %Z exposes the differing timestamps.",
           "validation": {
-            "original_runner_exit_code": 1,
+            "original_runner_exit_code": -11,
             "original_runner_ok": false,
             "tcase_add_ok": false,
             "exemuta_exec_ok": false
@@ -2078,144 +1359,52 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2484,
+            "output": 1269,
+            "total": 3753,
+            "cached": 0,
+            "reasoning": 1171,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000310425,
+            "output": 0.0006345,
+            "total": 0.000944925,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.433999999999999
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T11:29:19.260002174+01:00",
-          "end_time": "2026-10-19T11:29:19.883441627+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 44,
-          "proteum_tcase_index": 26,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(value += atof(argv[0])) ;`. Chose function `incrdate` from build-view. Iteration 3: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 623.439
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T11:29:20.185828137+01:00",
-          "end_time": "2026-10-19T11:29:20.778230021+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 45,
-          "proteum_tcase_index": 27,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(value += atof(argv[0])) ;`. Chose function `incrdate` from build-view. Iteration 4: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 592.4019999999999
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T11:29:21.053962533+01:00",
-          "end_time": "2026-10-19T11:29:21.657748743+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 46,
-          "proteum_tcase_index": 28,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(value += atof(argv[0])) ;`. Chose function `incrdate` from build-view. Iteration 5: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 603.7860000000001
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 13776.148
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7150.0,
+        "output": 6338.0,
+        "total": 13488.0,
+        "cached": 0.0,
+        "reasoning": 5296.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0006926789,
+        "output": 0.0012768592,
+        "total": 0.0019695381,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2305,
+          "output": 581,
+          "total": 2886,
+          "cached": 0,
+          "reasoning": 407,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.00028805,
+          "output": 0.0002905,
+          "total": 0.00057855,
+          "source": "provider"
+        }
       }
     },
     {
@@ -2223,26 +1412,48 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "incrdate",
-      "test_case_number": 51,
-      "rationality_summary": "Get on: `(value -= atof(argv[0])) ;`. Operator `u-OEAA` in function `incrdate`. Semantic hypothesis: a constant rewrite may leave behaviour unchanged for the value domains this harness exercises, or the constant may be dominated by later logic. Build-view fragment (truncated): 'int incrdate(int argc, char **argv)\\n{\\n static char *unit[] = {\\n  \"sec\", \"min\", \"hour\", \"day\", \"week\", \"mon\", \"year\", \"\"\\n };\\n static int conv[] = {\\n  1, 60, 3600, 86400, 604800, 0, 0\\n };\\n int i;\\n double value;\\n long total;\\n double monthincr = 0.0, yearincr = 0.0;\\n tloc = atol(argv[1]);\\n argc--;\\n argv++;\\n argc--;\\n argv++;\\n value = 0.0;\\n total = 0;\\n while (argc &&\\n        ((**argv == \\'.\\') ||\\n  (**arg'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T11:29:22.234450252+01:00",
-      "end_time": "2026-10-19T11:29:27.183114580+01:00",
-      "duration_ms": 4948.664,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OEAA-m569-a2",
+      "rationality_summary": "Get on: `(value -= atof(argv[0])) ;` replaces the assignment of the parsed increment with subtraction from the previous `value`. Since `value` starts at zero, even a single valid increment is negated, so `tloc` and the printed date can differ from the original; with multiple increments, the value also carries across iterations. Both attempted scenarios were rejected by the original runner, so they provide no valid return, stdout, or stderr comparison. The mutant is therefore only a *possible* equivalent under the runner if its valid scenarios never expose the changed date; it is not obviously equivalent for ordinary date-increment inputs. Residual doubt remains because no valid scenario exercised the mutation.",
+      "initial_time": "2026-11-13T01:55:03.510644891+00:00",
+      "end_time": "2026-11-13T01:56:49.328233505+00:00",
+      "generation_ms": 97532.775,
+      "execution_ms": 0.0,
+      "duration_ms": 97532.775,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-19T11:29:23.024113616+01:00",
-          "end_time": "2026-10-19T11:29:23.361918705+01:00",
+          "start_time": "2026-11-13T01:56:17.188329268+00:00",
+          "end_time": "2026-11-13T01:56:17.866887737+00:00",
+          "generation_ms": 73529.701,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 47,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "0",
-            "argv": "prog,1000_m4",
-            "expected_output": ""
+          "scenario_id": "u-OEAA-m569-a1",
+          "scenario": {
+            "id": "u-OEAA-m569-a1",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": "date-plus 1000000000 1 day"
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": "%Z"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(value -= atof(argv[0])) ;`. Chose function `incrdate` from build-view. Iteration 1: synthesized NEW inputs {'argc': '0', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "The mutant changes 'value = atof(argv[0])' to 'value -= atof(argv[0])', and since value is initialized to 0.0, the parsed increment is negated. Calling incrdate with base time 1000000000 and the increment pair '1 day' reaches the mutated statement: the original computes value=1.0*86400 and adds 86400 seconds (tloc=1000086400), while the mutant computes value=-1.0*86400 and subtracts them (tloc=999136000). The follow-up printdate call with format '%Z' prints the shared global tloc, so stdout yields '1000086400' for the original versus '999136000' for the mutant, killing the mutant on the stdout channel.",
           "validation": {
             "original_runner_exit_code": -11,
             "original_runner_ok": false,
@@ -2255,32 +1466,54 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2361,
+            "output": 9260,
+            "total": 11621,
+            "cached": 0,
+            "reasoning": 9017,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00033054,
+            "output": 0.0022224,
+            "total": 0.00255294,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 337.805
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 73529.701
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-19T11:29:23.668891162+01:00",
-          "end_time": "2026-10-19T11:29:23.996478795+01:00",
+          "start_time": "2026-11-13T01:56:42.154742970+00:00",
+          "end_time": "2026-11-13T01:56:42.834343325+00:00",
+          "generation_ms": 24003.074,
+          "execution_ms": 0.0,
           "function_under_testing": "incrdate",
-          "test_case_number": 48,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "1",
-            "argv": "prog,1000_m1",
-            "expected_output": ""
+          "scenario_id": "u-OEAA-m569-a2",
+          "scenario": {
+            "id": "u-OEAA-m569-a2",
+            "steps": [
+              {
+                "call": "incrdate",
+                "args": {
+                  "argc": 4,
+                  "argv": "date-plus 0 1 day"
+                }
+              },
+              {
+                "call": "printdate",
+                "args": {
+                  "argc": 1,
+                  "argv": "%Z"
+                }
+              }
+            ],
+            "observe": [
+              "stdout"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(value -= atof(argv[0])) ;`. Chose function `incrdate` from build-view. Iteration 2: synthesized NEW inputs {'argc': '1', 'argv': 'prog,1000_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "A one-day increment makes the original and mutant adjust tloc in opposite directions, so printing %Z exposes different timestamps.",
           "validation": {
             "original_runner_exit_code": -11,
             "original_runner_ok": false,
@@ -2293,1219 +1526,52 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2484,
+            "output": 2115,
+            "total": 4599,
+            "cached": 0,
+            "reasoning": 2031,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.000310425,
+            "output": 0.0010575,
+            "total": 0.001367925,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 327.587
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T11:29:24.315818324+01:00",
-          "end_time": "2026-10-19T11:29:24.921306674+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 49,
-          "proteum_tcase_index": 29,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(value -= atof(argv[0])) ;`. Chose function `incrdate` from build-view. Iteration 3: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 605.488
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T11:29:25.215570100+01:00",
-          "end_time": "2026-10-19T11:29:25.858664851+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 50,
-          "proteum_tcase_index": 30,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(value -= atof(argv[0])) ;`. Chose function `incrdate` from build-view. Iteration 4: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 643.094
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T11:29:26.154510778+01:00",
-          "end_time": "2026-10-19T11:29:26.810078828+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 51,
-          "proteum_tcase_index": 31,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(value -= atof(argv[0])) ;`. Chose function `incrdate` from build-view. Iteration 5: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 655.568
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 24003.074
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 7147.0,
+        "output": 11830.0,
+        "total": 18977.0,
+        "cached": 0.0,
+        "reasoning": 11356.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 570,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "incrdate",
-      "test_case_number": 56,
-      "rationality_summary": "Get on: `(i *= 0) ;`. Operator `u-OEAA` in function `incrdate`. Semantic hypothesis: a constant rewrite may leave behaviour unchanged for the value domains this harness exercises, or the constant may be dominated by later logic. Build-view fragment (truncated): 'int incrdate(int argc, char **argv)\\n{\\n static char *unit[] = {\\n  \"sec\", \"min\", \"hour\", \"day\", \"week\", \"mon\", \"year\", \"\"\\n };\\n static int conv[] = {\\n  1, 60, 3600, 86400, 604800, 0, 0\\n };\\n int i;\\n double value;\\n long total;\\n double monthincr = 0.0, yearincr = 0.0;\\n tloc = atol(argv[1]);\\n argc--;\\n argv++;\\n argc--;\\n argv++;\\n value = 0.0;\\n total = 0;\\n while (argc &&\\n        ((**argv == \\'.\\') ||\\n  (**arg'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T11:29:27.415314699+01:00",
-      "end_time": "2026-10-19T11:29:32.595025491+01:00",
-      "duration_ms": 5179.711,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-19T11:29:27.548765023+01:00",
-          "end_time": "2026-10-19T11:29:28.888698148+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 52,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "0",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(i *= 0) ;`. Chose function `incrdate` from build-view. Iteration 1: synthesized NEW inputs {'argc': '0', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1339.933
+        "input": 0.00092864,
+        "output": 0.0035074,
+        "total": 0.0044360400000000005,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 2302,
+          "output": 455,
+          "total": 2757,
+          "cached": 0,
+          "reasoning": 308,
+          "source": "provider"
         },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-19T11:29:29.174595801+01:00",
-          "end_time": "2026-10-19T11:29:29.532960061+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 53,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "1",
-            "argv": "prog,1000_m1",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(i *= 0) ;`. Chose function `incrdate` from build-view. Iteration 2: synthesized NEW inputs {'argc': '1', 'argv': 'prog,1000_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": -11,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 358.365
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T11:29:29.815493518+01:00",
-          "end_time": "2026-10-19T11:29:30.399000402+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 54,
-          "proteum_tcase_index": 32,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(i *= 0) ;`. Chose function `incrdate` from build-view. Iteration 3: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 583.507
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T11:29:30.686025744+01:00",
-          "end_time": "2026-10-19T11:29:31.320675471+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 55,
-          "proteum_tcase_index": 33,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(i *= 0) ;`. Chose function `incrdate` from build-view. Iteration 4: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 634.6500000000001
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T11:29:31.618135803+01:00",
-          "end_time": "2026-10-19T11:29:32.227795940+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 56,
-          "proteum_tcase_index": 34,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(i *= 0) ;`. Chose function `incrdate` from build-view. Iteration 5: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 609.66
+        "cost_usd": {
+          "input": 0.000287675,
+          "output": 0.0002275,
+          "total": 0.000515175,
+          "source": "provider"
         }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 571,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "incrdate",
-      "test_case_number": 61,
-      "rationality_summary": "Get on: `(i /= 0) ;`. Operator `u-OEAA` in function `incrdate`. Semantic hypothesis: a constant rewrite may leave behaviour unchanged for the value domains this harness exercises, or the constant may be dominated by later logic. Build-view fragment (truncated): 'int incrdate(int argc, char **argv)\\n{\\n static char *unit[] = {\\n  \"sec\", \"min\", \"hour\", \"day\", \"week\", \"mon\", \"year\", \"\"\\n };\\n static int conv[] = {\\n  1, 60, 3600, 86400, 604800, 0, 0\\n };\\n int i;\\n double value;\\n long total;\\n double monthincr = 0.0, yearincr = 0.0;\\n tloc = atol(argv[1]);\\n argc--;\\n argv++;\\n argc--;\\n argv++;\\n value = 0.0;\\n total = 0;\\n while (argc &&\\n        ((**argv == \\'.\\') ||\\n  (**arg'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T11:29:32.816149341+01:00",
-      "end_time": "2026-10-19T11:29:38.266814776+01:00",
-      "duration_ms": 5450.665,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-19T11:29:32.950221689+01:00",
-          "end_time": "2026-10-19T11:29:33.550749267+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 57,
-          "proteum_tcase_index": 35,
-          "csv_values": {
-            "argc": "0",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(i /= 0) ;`. Chose function `incrdate` from build-view. Iteration 1: synthesized NEW inputs {'argc': '0', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 600.5279999999999
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-19T11:29:33.836275299+01:00",
-          "end_time": "2026-10-19T11:29:35.099703497+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 58,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "1",
-            "argv": "prog,1000_m1",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(i /= 0) ;`. Chose function `incrdate` from build-view. Iteration 2: synthesized NEW inputs {'argc': '1', 'argv': 'prog,1000_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1263.4279999999999
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T11:29:35.385075571+01:00",
-          "end_time": "2026-10-19T11:29:35.986725916+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 59,
-          "proteum_tcase_index": 36,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(i /= 0) ;`. Chose function `incrdate` from build-view. Iteration 3: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 601.65
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T11:29:36.297955600+01:00",
-          "end_time": "2026-10-19T11:29:36.979725677+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 60,
-          "proteum_tcase_index": 37,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(i /= 0) ;`. Chose function `incrdate` from build-view. Iteration 4: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 681.77
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T11:29:37.290708676+01:00",
-          "end_time": "2026-10-19T11:29:37.906375225+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 61,
-          "proteum_tcase_index": 38,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(i /= 0) ;`. Chose function `incrdate` from build-view. Iteration 5: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 615.6669999999999
-        }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 572,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "incrdate",
-      "test_case_number": 66,
-      "rationality_summary": "Get on: `(i %= 0) ;`. Operator `u-OEAA` in function `incrdate`. Semantic hypothesis: a constant rewrite may leave behaviour unchanged for the value domains this harness exercises, or the constant may be dominated by later logic. Build-view fragment (truncated): 'int incrdate(int argc, char **argv)\\n{\\n static char *unit[] = {\\n  \"sec\", \"min\", \"hour\", \"day\", \"week\", \"mon\", \"year\", \"\"\\n };\\n static int conv[] = {\\n  1, 60, 3600, 86400, 604800, 0, 0\\n };\\n int i;\\n double value;\\n long total;\\n double monthincr = 0.0, yearincr = 0.0;\\n tloc = atol(argv[1]);\\n argc--;\\n argv++;\\n argc--;\\n argv++;\\n value = 0.0;\\n total = 0;\\n while (argc &&\\n        ((**argv == \\'.\\') ||\\n  (**arg'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T11:29:38.496294448+01:00",
-      "end_time": "2026-10-19T11:29:43.310264124+01:00",
-      "duration_ms": 4813.97,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-19T11:29:39.401748551+01:00",
-          "end_time": "2026-10-19T11:29:39.749455388+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 62,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "0",
-            "argv": "prog,1000_m4",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `(i %= 0) ;`. Chose function `incrdate` from build-view. Iteration 1: synthesized NEW inputs {'argc': '0', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": -11,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 347.707
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-19T11:29:40.028293789+01:00",
-          "end_time": "2026-10-19T11:29:40.378355617+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 63,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "1",
-            "argv": "prog,1000_m1",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `(i %= 0) ;`. Chose function `incrdate` from build-view. Iteration 2: synthesized NEW inputs {'argc': '1', 'argv': 'prog,1000_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": -11,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 350.062
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T11:29:40.653172186+01:00",
-          "end_time": "2026-10-19T11:29:41.225272149+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 64,
-          "proteum_tcase_index": 39,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(i %= 0) ;`. Chose function `incrdate` from build-view. Iteration 3: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 572.1
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T11:29:41.496326784+01:00",
-          "end_time": "2026-10-19T11:29:42.074842040+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 65,
-          "proteum_tcase_index": 40,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(i %= 0) ;`. Chose function `incrdate` from build-view. Iteration 4: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 578.5160000000001
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T11:29:42.363048368+01:00",
-          "end_time": "2026-10-19T11:29:42.944046781+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 66,
-          "proteum_tcase_index": 41,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(i %= 0) ;`. Chose function `incrdate` from build-view. Iteration 5: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 580.998
-        }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 573,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "incrdate",
-      "test_case_number": 71,
-      "rationality_summary": "Get on: `(i += 0) ;`. Operator `u-OEAA` in function `incrdate`. Semantic hypothesis: a constant rewrite may leave behaviour unchanged for the value domains this harness exercises, or the constant may be dominated by later logic. Build-view fragment (truncated): 'int incrdate(int argc, char **argv)\\n{\\n static char *unit[] = {\\n  \"sec\", \"min\", \"hour\", \"day\", \"week\", \"mon\", \"year\", \"\"\\n };\\n static int conv[] = {\\n  1, 60, 3600, 86400, 604800, 0, 0\\n };\\n int i;\\n double value;\\n long total;\\n double monthincr = 0.0, yearincr = 0.0;\\n tloc = atol(argv[1]);\\n argc--;\\n argv++;\\n argc--;\\n argv++;\\n value = 0.0;\\n total = 0;\\n while (argc &&\\n        ((**argv == \\'.\\') ||\\n  (**arg'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T11:29:43.516154716+01:00",
-      "end_time": "2026-10-19T11:29:47.778036017+01:00",
-      "duration_ms": 4261.882,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-19T11:29:43.639109552+01:00",
-          "end_time": "2026-10-19T11:29:44.208846354+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 67,
-          "proteum_tcase_index": 42,
-          "csv_values": {
-            "argc": "0",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(i += 0) ;`. Chose function `incrdate` from build-view. Iteration 1: synthesized NEW inputs {'argc': '0', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 569.7370000000001
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-19T11:29:44.487713113+01:00",
-          "end_time": "2026-10-19T11:29:44.825394307+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 68,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "1",
-            "argv": "prog,1000_m1",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(i += 0) ;`. Chose function `incrdate` from build-view. Iteration 2: synthesized NEW inputs {'argc': '1', 'argv': 'prog,1000_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": -11,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 337.681
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T11:29:45.116268740+01:00",
-          "end_time": "2026-10-19T11:29:45.685849455+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 69,
-          "proteum_tcase_index": 43,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(i += 0) ;`. Chose function `incrdate` from build-view. Iteration 3: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 569.581
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T11:29:45.963810731+01:00",
-          "end_time": "2026-10-19T11:29:46.543710455+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 70,
-          "proteum_tcase_index": 44,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(i += 0) ;`. Chose function `incrdate` from build-view. Iteration 4: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 579.9
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T11:29:46.820739301+01:00",
-          "end_time": "2026-10-19T11:29:47.408615209+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 71,
-          "proteum_tcase_index": 45,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(i += 0) ;`. Chose function `incrdate` from build-view. Iteration 5: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 587.876
-        }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 574,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "incrdate",
-      "test_case_number": 76,
-      "rationality_summary": "Get on: `(i -= 0) ;`. Operator `u-OEAA` in function `incrdate`. Semantic hypothesis: a constant rewrite may leave behaviour unchanged for the value domains this harness exercises, or the constant may be dominated by later logic. Build-view fragment (truncated): 'int incrdate(int argc, char **argv)\\n{\\n static char *unit[] = {\\n  \"sec\", \"min\", \"hour\", \"day\", \"week\", \"mon\", \"year\", \"\"\\n };\\n static int conv[] = {\\n  1, 60, 3600, 86400, 604800, 0, 0\\n };\\n int i;\\n double value;\\n long total;\\n double monthincr = 0.0, yearincr = 0.0;\\n tloc = atol(argv[1]);\\n argc--;\\n argv++;\\n argc--;\\n argv++;\\n value = 0.0;\\n total = 0;\\n while (argc &&\\n        ((**argv == \\'.\\') ||\\n  (**arg'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-19T11:29:47.986825865+01:00",
-      "end_time": "2026-10-19T11:29:52.862767995+01:00",
-      "duration_ms": 4875.942,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-19T11:29:48.863624419+01:00",
-          "end_time": "2026-10-19T11:29:49.188076335+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 72,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "0",
-            "argv": "prog,1000_m4",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `(i -= 0) ;`. Chose function `incrdate` from build-view. Iteration 1: synthesized NEW inputs {'argc': '0', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": -11,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 324.452
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-19T11:29:49.483647991+01:00",
-          "end_time": "2026-10-19T11:29:49.827792962+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 73,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "argc": "1",
-            "argv": "prog,1000_m1",
-            "expected_output": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `(i -= 0) ;`. Chose function `incrdate` from build-view. Iteration 2: synthesized NEW inputs {'argc': '1', 'argv': 'prog,1000_m1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=False). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": -11,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 344.145
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-19T11:29:50.163586789+01:00",
-          "end_time": "2026-10-19T11:29:50.800982984+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 74,
-          "proteum_tcase_index": 46,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m2",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(i -= 0) ;`. Chose function `incrdate` from build-view. Iteration 3: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 637.396
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-19T11:29:51.079602837+01:00",
-          "end_time": "2026-10-19T11:29:51.660255677+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 75,
-          "proteum_tcase_index": 47,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m3",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(i -= 0) ;`. Chose function `incrdate` from build-view. Iteration 4: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 580.653
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-19T11:29:51.930276253+01:00",
-          "end_time": "2026-10-19T11:29:52.507729747+01:00",
-          "function_under_testing": "incrdate",
-          "test_case_number": 76,
-          "proteum_tcase_index": 48,
-          "csv_values": {
-            "argc": "2",
-            "argv": "prog,1000_m4",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(i -= 0) ;`. Chose function `incrdate` from build-view. Iteration 5: synthesized NEW inputs {'argc': '2', 'argv': 'prog,1000_m4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 577.453
-        }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
       }
     }
   ]

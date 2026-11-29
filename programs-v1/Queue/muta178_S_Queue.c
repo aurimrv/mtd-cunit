@@ -1,0 +1,14 @@
+int is_empty(QUEUE *pq)
+{
+ if (pq == ((void *)0)) {
+  @
+return -1;@
+
+  return -1;
+ }
+ if (pq->head == pq->tail) {
+  init(pq);
+  return 1;
+ } else
+  return 0;
+}

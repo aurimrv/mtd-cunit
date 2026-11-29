@@ -1,0 +1,27 @@
+int incrdate(int argc, char **argv)
+{
+ static char *unit[] = {
+  "sec", "min", "hour", "day", "week", "mon", "year", ""
+ };
+ static int conv[] = {
+  1, 60, 3600, 86400, 604800, 0, 0
+ };
+ int i;
+ double value;
+ long total;
+ double monthincr = 0.0, yearincr = 0.0;
+ tloc = atol(argv[1]);
+ argc--;
+ argv++;
+ argc--;
+ argv++;
+ value = 0.0;
+ total = 0;
+ @
+UTRAP_ON_STAT();@
+tloc += total;
+ ts = localtime(&tloc);
+ ts->tm_mon += (int)monthincr;
+ ts->tm_year += (int)yearincr;
+ return 0;
+}

@@ -3,36 +3,109 @@
   "program": "boundedQueue",
   "operator": "u-OESA",
   "session": "S_boundedQueue",
-  "max_iterations": 5,
-  "llm_name": "composer-mutation-directed-v1",
-  "created_at": "2026-10-18T18:59:37.585953637+01:00",
-  "updated_at": "2026-10-18T19:01:28.398892740+01:00",
+  "llm_gen_models": [
+    "z-ai/glm-5.3-flash",
+    "openai/gpt-6-luna"
+  ],
+  "max_attempts": 2,
+  "llm_equiv_model": "openai/gpt-6-luna",
+  "created_at": "2026-11-11T02:28:33.207254296+00:00",
+  "updated_at": "2026-11-11T02:31:46.916539812+00:00",
   "mutants": [
     {
       "mutant_number": 71,
-      "status": "EQUIVALENT",
+      "status": "KILLED",
       "killed_by_mutant_target": null,
       "function_under_testing": "createQueue",
-      "test_case_number": 5,
-      "rationality_summary": "Get on: `((q->size) <<= 0) ;`. Operator `u-OESA` in function `createQueue`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'BoundedQueue *createQueue(int maxElements)\\n{\\n BoundedQueue *q;\\n if (maxElements < 0) {\\n  printf(\"Invalid size.\\\\n\");\\n  q = 0;\\n  return q;\\n }\\n q = (BoundedQueue *) malloc(sizeof(BoundedQueue));\\n q->elements = (int *)malloc(sizeof(int) * maxElements);\\n @\\nq->size = 0;@\\n\\n q->capacity = maxElements;\\n q->front = 0;\\n q->back = 0;\\n return q;\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T18:59:37.697741997+01:00",
-      "end_time": "2026-10-18T18:59:45.920561791+01:00",
-      "duration_ms": 8222.82,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OESA-m71-a1",
+      "rationality_summary": "The mutation replaces 'q->size = 0;' with 'q->size <<= 0;', which is a no-op, so the mutant leaves q->size holding the uninitialized malloc garbage g instead of 0. In the original, a freshly created queue has size 0. Step 2 calls isEmpty: the original returns 1, while the mutant returns (g == 0), i.e. 0 whenever the malloc'd struct reuses non-zero heap bytes, giving an immediate return-channel difference. Step 3 calls printBoundedQueue: the original prints '[]', while the mutant loops g times over the uninitialized elements buffer, printing garbage integers (or crashing, differing on stderr), a stdout/stderr difference. After two enqueues, step 6 prints: the original prints '[42, 43]' but the mutant prints g+2 elements starting at index 0, so extra uninitialized values appear on stdout. Step 7 calls isFull: original returns 0 (size 2 of capacity 1000); the mutant returns (g+2 == 1000), which is 0 for essentially any garbage value, and if g were pathological the earlier isEmpty and print outputs already diverged. Step 8's dequeue returns the same 42 in both, but step 9's final print again shows '[43]' in the original versus g+1 garbage-laden entries in the mutant. Multiple channels (return, stdout, stderr) distinguish original from mutant as long as the leftover heap byte pattern in q->size is non-zero, which the harness's prior allocations make overwhelmingly likely.",
+      "initial_time": "2026-11-11T02:28:33.324857561+00:00",
+      "end_time": "2026-11-11T02:31:29.847487188+00:00",
+      "generation_ms": 171540.265,
+      "execution_ms": 4265.497,
+      "duration_ms": 175805.762,
+      "number_of_iterations": 1,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-18T18:59:37.811766481+01:00",
-          "end_time": "2026-10-18T18:59:38.427534549+01:00",
+          "start_time": "2026-11-11T02:31:24.998796183+00:00",
+          "end_time": "2026-11-11T02:31:29.539032650+00:00",
+          "generation_ms": 171540.265,
+          "execution_ms": 4265.497,
           "function_under_testing": "createQueue",
-          "test_case_number": 1,
+          "scenario_id": "u-OESA-m71-a1",
+          "scenario": {
+            "id": "u-OESA-m71-a1",
+            "steps": [
+              {
+                "call": "createQueue",
+                "args": {
+                  "maxElements": 1000
+                },
+                "bind": "q"
+              },
+              {
+                "call": "isEmpty",
+                "args": {
+                  "q": "@q"
+                },
+                "bind": "empty0"
+              },
+              {
+                "call": "printBoundedQueue",
+                "args": {
+                  "q": "@q"
+                }
+              },
+              {
+                "call": "enqueue",
+                "args": {
+                  "q": "@q",
+                  "e": 42
+                }
+              },
+              {
+                "call": "enqueue",
+                "args": {
+                  "q": "@q",
+                  "e": 43
+                }
+              },
+              {
+                "call": "printBoundedQueue",
+                "args": {
+                  "q": "@q"
+                }
+              },
+              {
+                "call": "isFull",
+                "args": {
+                  "q": "@q"
+                },
+                "bind": "full0"
+              },
+              {
+                "call": "dequeue",
+                "args": {
+                  "q": "@q"
+                },
+                "bind": "d1"
+              },
+              {
+                "call": "printBoundedQueue",
+                "args": {
+                  "q": "@q"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
           "proteum_tcase_index": 1,
-          "csv_values": {
-            "maxElements": "-3",
-            "expected_output": "NULL",
-            "expected_stdout": "Invalid size."
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->size) <<= 0) ;`. Chose function `createQueue` from build-view. Iteration 1: synthesized NEW inputs {'maxElements': '-3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "rationality": "The mutation replaces 'q->size = 0;' with 'q->size <<= 0;', which is a no-op, so the mutant leaves q->size holding the uninitialized malloc garbage g instead of 0. In the original, a freshly created queue has size 0. Step 2 calls isEmpty: the original returns 1, while the mutant returns (g == 0), i.e. 0 whenever the malloc'd struct reuses non-zero heap bytes, giving an immediate return-channel difference. Step 3 calls printBoundedQueue: the original prints '[]', while the mutant loops g times over the uninitialized elements buffer, printing garbage integers (or crashing, differing on stderr), a stdout/stderr difference. After two enqueues, step 6 prints: the original prints '[42, 43]' but the mutant prints g+2 elements starting at index 0, so extra uninitialized values appear on stdout. Step 7 calls isFull: original returns 0 (size 2 of capacity 1000); the mutant returns (g+2 == 1000), which is 0 for essentially any garbage value, and if g were pathological the earlier isEmpty and print outputs already diverged. Step 8's dequeue returns the same 42 in both, but step 9's final print again shows '[43]' in the original versus g+1 garbage-laden entries in the mutant. Multiple channels (return, stdout, stderr) distinguish original from mutant as long as the leftover heap byte pattern in q->size is non-zero, which the harness's prior allocations make overwhelmingly likely.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -40,825 +113,78 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": [
+              72,
+              75,
+              76,
+              77,
+              78,
+              291,
+              292,
+              293,
+              294,
+              295,
+              296,
+              669,
+              673,
+              674
+            ]
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 1170,
+            "output": 5022,
+            "total": 6192,
+            "cached": 0,
+            "reasoning": 4466,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 4.914e-05,
+            "output": 0.000924048,
+            "total": 0.000973188,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 615.768
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-18T18:59:38.701653738+01:00",
-          "end_time": "2026-10-18T18:59:39.329298252+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 2,
-          "proteum_tcase_index": 2,
-          "csv_values": {
-            "maxElements": "-2",
-            "expected_output": "NULL",
-            "expected_stdout": "Invalid size."
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->size) <<= 0) ;`. Chose function `createQueue` from build-view. Iteration 2: synthesized NEW inputs {'maxElements': '-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 627.645
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T18:59:39.634568960+01:00",
-          "end_time": "2026-10-18T18:59:41.465138682+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 3,
-          "proteum_tcase_index": 3,
-          "csv_values": {
-            "maxElements": "5",
-            "expected_output": "NONNULL",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->size) <<= 0) ;`. Chose function `createQueue` from build-view. Iteration 3: synthesized NEW inputs {'maxElements': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1830.57
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T18:59:41.756029015+01:00",
-          "end_time": "2026-10-18T18:59:43.417308718+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 4,
-          "proteum_tcase_index": 4,
-          "csv_values": {
-            "maxElements": "0",
-            "expected_output": "NONNULL",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->size) <<= 0) ;`. Chose function `createQueue` from build-view. Iteration 4: synthesized NEW inputs {'maxElements': '0'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1661.279
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T18:59:43.706412400+01:00",
-          "end_time": "2026-10-18T18:59:45.565413653+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 5,
-          "proteum_tcase_index": 5,
-          "csv_values": {
-            "maxElements": "1",
-            "expected_output": "NONNULL",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->size) <<= 0) ;`. Chose function `createQueue` from build-view. Iteration 5: synthesized NEW inputs {'maxElements': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1859.001
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 175805.762
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 1170.0,
+        "output": 5022.0,
+        "total": 6192.0,
+        "cached": 0.0,
+        "reasoning": 4466.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 4.914e-05,
+        "output": 0.000924048,
+        "total": 0.000973188,
+        "source": "reported"
       }
     },
     {
       "mutant_number": 72,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
+      "status": "KILLED",
+      "killed_by_mutant_target": 71,
       "function_under_testing": "createQueue",
-      "test_case_number": 10,
-      "rationality_summary": "Get on: `((q->size) >>= 0) ;`. Operator `u-OESA` in function `createQueue`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'BoundedQueue *createQueue(int maxElements)\\n{\\n BoundedQueue *q;\\n if (maxElements < 0) {\\n  printf(\"Invalid size.\\\\n\");\\n  q = 0;\\n  return q;\\n }\\n q = (BoundedQueue *) malloc(sizeof(BoundedQueue));\\n q->elements = (int *)malloc(sizeof(int) * maxElements);\\n @\\nq->size = 0;@\\n\\n q->capacity = maxElements;\\n q->front = 0;\\n q->back = 0;\\n return q;\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T18:59:46.126472030+01:00",
-      "end_time": "2026-10-18T18:59:54.414120198+01:00",
-      "duration_ms": 8287.648000000001,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-18T18:59:46.246091379+01:00",
-          "end_time": "2026-10-18T18:59:46.871961638+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 6,
-          "proteum_tcase_index": 6,
-          "csv_values": {
-            "maxElements": "-3",
-            "expected_output": "NULL",
-            "expected_stdout": "Invalid size."
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->size) >>= 0) ;`. Chose function `createQueue` from build-view. Iteration 1: synthesized NEW inputs {'maxElements': '-3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 625.87
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-18T18:59:47.132627628+01:00",
-          "end_time": "2026-10-18T18:59:47.754860522+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 7,
-          "proteum_tcase_index": 7,
-          "csv_values": {
-            "maxElements": "-2",
-            "expected_output": "NULL",
-            "expected_stdout": "Invalid size."
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->size) >>= 0) ;`. Chose function `createQueue` from build-view. Iteration 2: synthesized NEW inputs {'maxElements': '-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 622.2330000000001
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T18:59:48.029653460+01:00",
-          "end_time": "2026-10-18T18:59:49.845989117+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 8,
-          "proteum_tcase_index": 8,
-          "csv_values": {
-            "maxElements": "5",
-            "expected_output": "NONNULL",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->size) >>= 0) ;`. Chose function `createQueue` from build-view. Iteration 3: synthesized NEW inputs {'maxElements': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1816.336
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T18:59:50.120695774+01:00",
-          "end_time": "2026-10-18T18:59:51.953172798+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 9,
-          "proteum_tcase_index": 9,
-          "csv_values": {
-            "maxElements": "0",
-            "expected_output": "NONNULL",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->size) >>= 0) ;`. Chose function `createQueue` from build-view. Iteration 4: synthesized NEW inputs {'maxElements': '0'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1832.4769999999999
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T18:59:52.245183675+01:00",
-          "end_time": "2026-10-18T18:59:54.051955953+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 10,
-          "proteum_tcase_index": 10,
-          "csv_values": {
-            "maxElements": "1",
-            "expected_output": "NONNULL",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->size) >>= 0) ;`. Chose function `createQueue` from build-view. Iteration 5: synthesized NEW inputs {'maxElements': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1806.772
-        }
-      ],
+      "scenario_id": "u-OESA-m71-a1",
+      "rationality_summary": "Killed by scenario u-OESA-m71-a1 generated for mutant 71.",
+      "initial_time": "2026-11-11T02:31:29.958453497+00:00",
+      "end_time": "2026-11-11T02:31:30.057159711+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
         "input": null,
         "output": null,
         "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 73,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "createQueue",
-      "test_case_number": 15,
-      "rationality_summary": "Get on: `((q->capacity) <<= maxElements) ;`. Operator `u-OESA` in function `createQueue`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'BoundedQueue *createQueue(int maxElements)\\n{\\n BoundedQueue *q;\\n if (maxElements < 0) {\\n  printf(\"Invalid size.\\\\n\");\\n  q = 0;\\n  return q;\\n }\\n q = (BoundedQueue *) malloc(sizeof(BoundedQueue));\\n q->elements = (int *)malloc(sizeof(int) * maxElements);\\n q->size = 0;\\n @\\nq->capacity = maxElements;@\\n\\n q->front = 0;\\n q->back = 0;\\n return q;\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T18:59:54.620843285+01:00",
-      "end_time": "2026-10-18T19:00:02.546583597+01:00",
-      "duration_ms": 7925.74,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-18T18:59:54.746046576+01:00",
-          "end_time": "2026-10-18T18:59:55.362176426+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 11,
-          "proteum_tcase_index": 11,
-          "csv_values": {
-            "maxElements": "-3",
-            "expected_output": "NULL",
-            "expected_stdout": "Invalid size."
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->capacity) <<= maxElements) ;`. Chose function `createQueue` from build-view. Iteration 1: synthesized NEW inputs {'maxElements': '-3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 616.13
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-18T18:59:55.629767673+01:00",
-          "end_time": "2026-10-18T18:59:56.249249861+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 12,
-          "proteum_tcase_index": 12,
-          "csv_values": {
-            "maxElements": "-2",
-            "expected_output": "NULL",
-            "expected_stdout": "Invalid size."
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->capacity) <<= maxElements) ;`. Chose function `createQueue` from build-view. Iteration 2: synthesized NEW inputs {'maxElements': '-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 619.482
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T18:59:56.523319862+01:00",
-          "end_time": "2026-10-18T18:59:58.205689765+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 13,
-          "proteum_tcase_index": 13,
-          "csv_values": {
-            "maxElements": "5",
-            "expected_output": "NONNULL",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->capacity) <<= maxElements) ;`. Chose function `createQueue` from build-view. Iteration 3: synthesized NEW inputs {'maxElements': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1682.37
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T18:59:58.476558434+01:00",
-          "end_time": "2026-10-18T19:00:00.226987379+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 14,
-          "proteum_tcase_index": 14,
-          "csv_values": {
-            "maxElements": "0",
-            "expected_output": "NONNULL",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->capacity) <<= maxElements) ;`. Chose function `createQueue` from build-view. Iteration 4: synthesized NEW inputs {'maxElements': '0'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1750.429
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T19:00:00.506533949+01:00",
-          "end_time": "2026-10-18T19:00:02.192550211+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 15,
-          "proteum_tcase_index": 15,
-          "csv_values": {
-            "maxElements": "1",
-            "expected_output": "NONNULL",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->capacity) <<= maxElements) ;`. Chose function `createQueue` from build-view. Iteration 5: synthesized NEW inputs {'maxElements': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1686.017
-        }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 74,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "createQueue",
-      "test_case_number": 20,
-      "rationality_summary": "Get on: `((q->capacity) >>= maxElements) ;`. Operator `u-OESA` in function `createQueue`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'BoundedQueue *createQueue(int maxElements)\\n{\\n BoundedQueue *q;\\n if (maxElements < 0) {\\n  printf(\"Invalid size.\\\\n\");\\n  q = 0;\\n  return q;\\n }\\n q = (BoundedQueue *) malloc(sizeof(BoundedQueue));\\n q->elements = (int *)malloc(sizeof(int) * maxElements);\\n q->size = 0;\\n @\\nq->capacity = maxElements;@\\n\\n q->front = 0;\\n q->back = 0;\\n return q;\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T19:00:02.745665355+01:00",
-      "end_time": "2026-10-18T19:00:10.914233671+01:00",
-      "duration_ms": 8168.568,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-18T19:00:02.861413163+01:00",
-          "end_time": "2026-10-18T19:00:03.584927667+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 16,
-          "proteum_tcase_index": 16,
-          "csv_values": {
-            "maxElements": "-3",
-            "expected_output": "NULL",
-            "expected_stdout": "Invalid size."
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->capacity) >>= maxElements) ;`. Chose function `createQueue` from build-view. Iteration 1: synthesized NEW inputs {'maxElements': '-3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 723.514
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-18T19:00:03.861679214+01:00",
-          "end_time": "2026-10-18T19:00:04.519800411+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 17,
-          "proteum_tcase_index": 17,
-          "csv_values": {
-            "maxElements": "-2",
-            "expected_output": "NULL",
-            "expected_stdout": "Invalid size."
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->capacity) >>= maxElements) ;`. Chose function `createQueue` from build-view. Iteration 2: synthesized NEW inputs {'maxElements': '-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 658.121
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T19:00:04.791814003+01:00",
-          "end_time": "2026-10-18T19:00:06.545112925+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 18,
-          "proteum_tcase_index": 18,
-          "csv_values": {
-            "maxElements": "5",
-            "expected_output": "NONNULL",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->capacity) >>= maxElements) ;`. Chose function `createQueue` from build-view. Iteration 3: synthesized NEW inputs {'maxElements': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1753.298
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T19:00:06.813617080+01:00",
-          "end_time": "2026-10-18T19:00:08.619254465+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 19,
-          "proteum_tcase_index": 19,
-          "csv_values": {
-            "maxElements": "0",
-            "expected_output": "NONNULL",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->capacity) >>= maxElements) ;`. Chose function `createQueue` from build-view. Iteration 4: synthesized NEW inputs {'maxElements': '0'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1805.637
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T19:00:08.906759679+01:00",
-          "end_time": "2026-10-18T19:00:10.554960216+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 20,
-          "proteum_tcase_index": 20,
-          "csv_values": {
-            "maxElements": "1",
-            "expected_output": "NONNULL",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->capacity) >>= maxElements) ;`. Chose function `createQueue` from build-view. Iteration 5: synthesized NEW inputs {'maxElements': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1648.201
-        }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -870,210 +196,24 @@
     },
     {
       "mutant_number": 75,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
+      "status": "KILLED",
+      "killed_by_mutant_target": 71,
       "function_under_testing": "createQueue",
-      "test_case_number": 25,
-      "rationality_summary": "Get on: `((q->front) <<= 0) ;`. Operator `u-OESA` in function `createQueue`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'BoundedQueue *createQueue(int maxElements)\\n{\\n BoundedQueue *q;\\n if (maxElements < 0) {\\n  printf(\"Invalid size.\\\\n\");\\n  q = 0;\\n  return q;\\n }\\n q = (BoundedQueue *) malloc(sizeof(BoundedQueue));\\n q->elements = (int *)malloc(sizeof(int) * maxElements);\\n q->size = 0;\\n q->capacity = maxElements;\\n @\\nq->front = 0;@\\n\\n q->back = 0;\\n return q;\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T19:00:11.111819689+01:00",
-      "end_time": "2026-10-18T19:00:19.130262639+01:00",
-      "duration_ms": 8018.442999999999,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-18T19:00:11.237015670+01:00",
-          "end_time": "2026-10-18T19:00:11.852107703+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 21,
-          "proteum_tcase_index": 21,
-          "csv_values": {
-            "maxElements": "-3",
-            "expected_output": "NULL",
-            "expected_stdout": "Invalid size."
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->front) <<= 0) ;`. Chose function `createQueue` from build-view. Iteration 1: synthesized NEW inputs {'maxElements': '-3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 615.092
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-18T19:00:12.139723221+01:00",
-          "end_time": "2026-10-18T19:00:12.750437451+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 22,
-          "proteum_tcase_index": 22,
-          "csv_values": {
-            "maxElements": "-2",
-            "expected_output": "NULL",
-            "expected_stdout": "Invalid size."
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->front) <<= 0) ;`. Chose function `createQueue` from build-view. Iteration 2: synthesized NEW inputs {'maxElements': '-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 610.7139999999999
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T19:00:13.046640369+01:00",
-          "end_time": "2026-10-18T19:00:14.756754593+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 23,
-          "proteum_tcase_index": 23,
-          "csv_values": {
-            "maxElements": "5",
-            "expected_output": "NONNULL",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->front) <<= 0) ;`. Chose function `createQueue` from build-view. Iteration 3: synthesized NEW inputs {'maxElements': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1710.1139999999998
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T19:00:15.023231690+01:00",
-          "end_time": "2026-10-18T19:00:16.772883250+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 24,
-          "proteum_tcase_index": 24,
-          "csv_values": {
-            "maxElements": "0",
-            "expected_output": "NONNULL",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->front) <<= 0) ;`. Chose function `createQueue` from build-view. Iteration 4: synthesized NEW inputs {'maxElements': '0'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1749.652
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T19:00:17.052747391+01:00",
-          "end_time": "2026-10-18T19:00:18.785941380+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 25,
-          "proteum_tcase_index": 25,
-          "csv_values": {
-            "maxElements": "1",
-            "expected_output": "NONNULL",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->front) <<= 0) ;`. Chose function `createQueue` from build-view. Iteration 5: synthesized NEW inputs {'maxElements': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1733.194
-        }
-      ],
+      "scenario_id": "u-OESA-m71-a1",
+      "rationality_summary": "Killed by scenario u-OESA-m71-a1 generated for mutant 71.",
+      "initial_time": "2026-11-11T02:31:30.157286378+00:00",
+      "end_time": "2026-11-11T02:31:30.257471120+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -1085,210 +225,24 @@
     },
     {
       "mutant_number": 76,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
+      "status": "KILLED",
+      "killed_by_mutant_target": 71,
       "function_under_testing": "createQueue",
-      "test_case_number": 30,
-      "rationality_summary": "Get on: `((q->front) >>= 0) ;`. Operator `u-OESA` in function `createQueue`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'BoundedQueue *createQueue(int maxElements)\\n{\\n BoundedQueue *q;\\n if (maxElements < 0) {\\n  printf(\"Invalid size.\\\\n\");\\n  q = 0;\\n  return q;\\n }\\n q = (BoundedQueue *) malloc(sizeof(BoundedQueue));\\n q->elements = (int *)malloc(sizeof(int) * maxElements);\\n q->size = 0;\\n q->capacity = maxElements;\\n @\\nq->front = 0;@\\n\\n q->back = 0;\\n return q;\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T19:00:19.330554898+01:00",
-      "end_time": "2026-10-18T19:00:27.401853339+01:00",
-      "duration_ms": 8071.299,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-18T19:00:19.455160988+01:00",
-          "end_time": "2026-10-18T19:00:20.062700388+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 26,
-          "proteum_tcase_index": 26,
-          "csv_values": {
-            "maxElements": "-3",
-            "expected_output": "NULL",
-            "expected_stdout": "Invalid size."
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->front) >>= 0) ;`. Chose function `createQueue` from build-view. Iteration 1: synthesized NEW inputs {'maxElements': '-3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 607.54
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-18T19:00:20.333641808+01:00",
-          "end_time": "2026-10-18T19:00:20.973790601+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 27,
-          "proteum_tcase_index": 27,
-          "csv_values": {
-            "maxElements": "-2",
-            "expected_output": "NULL",
-            "expected_stdout": "Invalid size."
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->front) >>= 0) ;`. Chose function `createQueue` from build-view. Iteration 2: synthesized NEW inputs {'maxElements': '-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 640.149
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T19:00:21.262588830+01:00",
-          "end_time": "2026-10-18T19:00:23.032456459+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 28,
-          "proteum_tcase_index": 28,
-          "csv_values": {
-            "maxElements": "5",
-            "expected_output": "NONNULL",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->front) >>= 0) ;`. Chose function `createQueue` from build-view. Iteration 3: synthesized NEW inputs {'maxElements': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1769.868
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T19:00:23.305687529+01:00",
-          "end_time": "2026-10-18T19:00:25.073074811+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 29,
-          "proteum_tcase_index": 29,
-          "csv_values": {
-            "maxElements": "0",
-            "expected_output": "NONNULL",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->front) >>= 0) ;`. Chose function `createQueue` from build-view. Iteration 4: synthesized NEW inputs {'maxElements': '0'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1767.387
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T19:00:25.351613967+01:00",
-          "end_time": "2026-10-18T19:00:27.057302494+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 30,
-          "proteum_tcase_index": 30,
-          "csv_values": {
-            "maxElements": "1",
-            "expected_output": "NONNULL",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->front) >>= 0) ;`. Chose function `createQueue` from build-view. Iteration 5: synthesized NEW inputs {'maxElements': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1705.689
-        }
-      ],
+      "scenario_id": "u-OESA-m71-a1",
+      "rationality_summary": "Killed by scenario u-OESA-m71-a1 generated for mutant 71.",
+      "initial_time": "2026-11-11T02:31:30.353949564+00:00",
+      "end_time": "2026-11-11T02:31:30.451726285+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -1300,210 +254,24 @@
     },
     {
       "mutant_number": 77,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
+      "status": "KILLED",
+      "killed_by_mutant_target": 71,
       "function_under_testing": "createQueue",
-      "test_case_number": 35,
-      "rationality_summary": "Get on: `((q->back) <<= 0) ;`. Operator `u-OESA` in function `createQueue`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'BoundedQueue *createQueue(int maxElements)\\n{\\n BoundedQueue *q;\\n if (maxElements < 0) {\\n  printf(\"Invalid size.\\\\n\");\\n  q = 0;\\n  return q;\\n }\\n q = (BoundedQueue *) malloc(sizeof(BoundedQueue));\\n q->elements = (int *)malloc(sizeof(int) * maxElements);\\n q->size = 0;\\n q->capacity = maxElements;\\n q->front = 0;\\n @\\nq->back = 0;@\\n\\n return q;\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T19:00:27.603957481+01:00",
-      "end_time": "2026-10-18T19:00:35.757224099+01:00",
-      "duration_ms": 8153.267,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-18T19:00:27.726788325+01:00",
-          "end_time": "2026-10-18T19:00:28.362800227+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 31,
-          "proteum_tcase_index": 31,
-          "csv_values": {
-            "maxElements": "-3",
-            "expected_output": "NULL",
-            "expected_stdout": "Invalid size."
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->back) <<= 0) ;`. Chose function `createQueue` from build-view. Iteration 1: synthesized NEW inputs {'maxElements': '-3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 636.0120000000001
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-18T19:00:28.641776909+01:00",
-          "end_time": "2026-10-18T19:00:29.251945332+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 32,
-          "proteum_tcase_index": 32,
-          "csv_values": {
-            "maxElements": "-2",
-            "expected_output": "NULL",
-            "expected_stdout": "Invalid size."
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->back) <<= 0) ;`. Chose function `createQueue` from build-view. Iteration 2: synthesized NEW inputs {'maxElements': '-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 610.169
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T19:00:29.519457890+01:00",
-          "end_time": "2026-10-18T19:00:31.361136590+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 33,
-          "proteum_tcase_index": 33,
-          "csv_values": {
-            "maxElements": "5",
-            "expected_output": "NONNULL",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->back) <<= 0) ;`. Chose function `createQueue` from build-view. Iteration 3: synthesized NEW inputs {'maxElements': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1841.679
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T19:00:31.634590525+01:00",
-          "end_time": "2026-10-18T19:00:33.412082291+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 34,
-          "proteum_tcase_index": 34,
-          "csv_values": {
-            "maxElements": "0",
-            "expected_output": "NONNULL",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->back) <<= 0) ;`. Chose function `createQueue` from build-view. Iteration 4: synthesized NEW inputs {'maxElements': '0'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1777.492
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T19:00:33.712431230+01:00",
-          "end_time": "2026-10-18T19:00:35.403491036+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 35,
-          "proteum_tcase_index": 35,
-          "csv_values": {
-            "maxElements": "1",
-            "expected_output": "NONNULL",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->back) <<= 0) ;`. Chose function `createQueue` from build-view. Iteration 5: synthesized NEW inputs {'maxElements': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1691.06
-        }
-      ],
+      "scenario_id": "u-OESA-m71-a1",
+      "rationality_summary": "Killed by scenario u-OESA-m71-a1 generated for mutant 71.",
+      "initial_time": "2026-11-11T02:31:30.551041738+00:00",
+      "end_time": "2026-11-11T02:31:30.648264854+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -1515,210 +283,24 @@
     },
     {
       "mutant_number": 78,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
+      "status": "KILLED",
+      "killed_by_mutant_target": 71,
       "function_under_testing": "createQueue",
-      "test_case_number": 40,
-      "rationality_summary": "Get on: `((q->back) >>= 0) ;`. Operator `u-OESA` in function `createQueue`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'BoundedQueue *createQueue(int maxElements)\\n{\\n BoundedQueue *q;\\n if (maxElements < 0) {\\n  printf(\"Invalid size.\\\\n\");\\n  q = 0;\\n  return q;\\n }\\n q = (BoundedQueue *) malloc(sizeof(BoundedQueue));\\n q->elements = (int *)malloc(sizeof(int) * maxElements);\\n q->size = 0;\\n q->capacity = maxElements;\\n q->front = 0;\\n @\\nq->back = 0;@\\n\\n return q;\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T19:00:35.973509785+01:00",
-      "end_time": "2026-10-18T19:00:44.111998097+01:00",
-      "duration_ms": 8138.489,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-18T19:00:36.111902807+01:00",
-          "end_time": "2026-10-18T19:00:36.730033618+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 36,
-          "proteum_tcase_index": 36,
-          "csv_values": {
-            "maxElements": "-3",
-            "expected_output": "NULL",
-            "expected_stdout": "Invalid size."
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->back) >>= 0) ;`. Chose function `createQueue` from build-view. Iteration 1: synthesized NEW inputs {'maxElements': '-3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 618.131
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-18T19:00:36.995175788+01:00",
-          "end_time": "2026-10-18T19:00:37.660386365+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 37,
-          "proteum_tcase_index": 37,
-          "csv_values": {
-            "maxElements": "-2",
-            "expected_output": "NULL",
-            "expected_stdout": "Invalid size."
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->back) >>= 0) ;`. Chose function `createQueue` from build-view. Iteration 2: synthesized NEW inputs {'maxElements': '-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 665.211
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T19:00:37.941194546+01:00",
-          "end_time": "2026-10-18T19:00:39.573748682+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 38,
-          "proteum_tcase_index": 38,
-          "csv_values": {
-            "maxElements": "5",
-            "expected_output": "NONNULL",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->back) >>= 0) ;`. Chose function `createQueue` from build-view. Iteration 3: synthesized NEW inputs {'maxElements': '5'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1632.554
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T19:00:39.895523550+01:00",
-          "end_time": "2026-10-18T19:00:41.704880479+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 39,
-          "proteum_tcase_index": 39,
-          "csv_values": {
-            "maxElements": "0",
-            "expected_output": "NONNULL",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->back) >>= 0) ;`. Chose function `createQueue` from build-view. Iteration 4: synthesized NEW inputs {'maxElements': '0'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1809.3570000000002
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T19:00:41.970612047+01:00",
-          "end_time": "2026-10-18T19:00:43.762786708+01:00",
-          "function_under_testing": "createQueue",
-          "test_case_number": 40,
-          "proteum_tcase_index": 40,
-          "csv_values": {
-            "maxElements": "1",
-            "expected_output": "NONNULL",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->back) >>= 0) ;`. Chose function `createQueue` from build-view. Iteration 5: synthesized NEW inputs {'maxElements': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1792.174
-        }
-      ],
+      "scenario_id": "u-OESA-m71-a1",
+      "rationality_summary": "Killed by scenario u-OESA-m71-a1 generated for mutant 71.",
+      "initial_time": "2026-11-11T02:31:30.746986556+00:00",
+      "end_time": "2026-11-11T02:31:30.845492697+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -1731,66 +313,23 @@
     {
       "mutant_number": 291,
       "status": "KILLED",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "enqueue",
-      "test_case_number": 1,
-      "rationality_summary": "Mutation-directed invent for Get on: `((q->size) <<= ((q->size) + 1)) ;`. Chose function `enqueue` from build-view. Iteration 1: synthesized NEW inputs {'q': 'cap=1|init=', 'e': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-      "initial_time": "2026-10-18T19:00:44.319546326+01:00",
-      "end_time": "2026-10-18T19:00:47.584917039+01:00",
-      "duration_ms": 3265.371,
-      "number_of_iterations": 1,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-18T19:00:44.435896734+01:00",
-          "end_time": "2026-10-18T19:00:47.298093681+01:00",
-          "function_under_testing": "enqueue",
-          "test_case_number": 1,
-          "proteum_tcase_index": 41,
-          "csv_values": {
-            "q": "cap=1|init=",
-            "e": "3",
-            "expected_output": "",
-            "expected_stdout": "[3]"
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->size) <<= ((q->size) + 1)) ;`. Chose function `enqueue` from build-view. Iteration 1: synthesized NEW inputs {'q': 'cap=1|init=', 'e': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Dead",
-            "target_killed": true,
-            "collateral_kills": [
-              292,
-              293,
-              294,
-              956,
-              957,
-              958,
-              959
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 2862.197
-        }
-      ],
+      "killed_by_mutant_target": 71,
+      "function_under_testing": "createQueue",
+      "scenario_id": "u-OESA-m71-a1",
+      "rationality_summary": "Killed by scenario u-OESA-m71-a1 generated for mutant 71.",
+      "initial_time": "2026-11-11T02:31:30.945532858+00:00",
+      "end_time": "2026-11-11T02:31:31.045542527+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -1803,18 +342,23 @@
     {
       "mutant_number": 292,
       "status": "KILLED",
-      "killed_by_mutant_target": 291,
-      "function_under_testing": "enqueue",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-18T19:00:47.697527234+01:00",
-      "end_time": "2026-10-18T19:00:47.817651758+01:00",
-      "duration_ms": 120.124,
+      "killed_by_mutant_target": 71,
+      "function_under_testing": "createQueue",
+      "scenario_id": "u-OESA-m71-a1",
+      "rationality_summary": "Killed by scenario u-OESA-m71-a1 generated for mutant 71.",
+      "initial_time": "2026-11-11T02:31:31.144688133+00:00",
+      "end_time": "2026-11-11T02:31:31.242718833+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
       "number_of_iterations": 0,
       "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -1827,18 +371,23 @@
     {
       "mutant_number": 293,
       "status": "KILLED",
-      "killed_by_mutant_target": 291,
-      "function_under_testing": "enqueue",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-18T19:00:47.952081911+01:00",
-      "end_time": "2026-10-18T19:00:48.054570881+01:00",
-      "duration_ms": 102.48899999999999,
+      "killed_by_mutant_target": 71,
+      "function_under_testing": "createQueue",
+      "scenario_id": "u-OESA-m71-a1",
+      "rationality_summary": "Killed by scenario u-OESA-m71-a1 generated for mutant 71.",
+      "initial_time": "2026-11-11T02:31:31.339591654+00:00",
+      "end_time": "2026-11-11T02:31:31.437843430+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
       "number_of_iterations": 0,
       "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -1851,114 +400,23 @@
     {
       "mutant_number": 294,
       "status": "KILLED",
-      "killed_by_mutant_target": 291,
-      "function_under_testing": "enqueue",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-18T19:00:48.165582536+01:00",
-      "end_time": "2026-10-18T19:00:48.287532047+01:00",
-      "duration_ms": 121.95,
+      "killed_by_mutant_target": 71,
+      "function_under_testing": "createQueue",
+      "scenario_id": "u-OESA-m71-a1",
+      "rationality_summary": "Killed by scenario u-OESA-m71-a1 generated for mutant 71.",
+      "initial_time": "2026-11-11T02:31:31.534576882+00:00",
+      "end_time": "2026-11-11T02:31:31.632361810+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
       "number_of_iterations": 0,
       "attempts": [],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
         "input": null,
         "output": null,
         "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 956,
-      "status": "KILLED",
-      "killed_by_mutant_target": 291,
-      "function_under_testing": "enqueue",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-18T19:00:48.403269147+01:00",
-      "end_time": "2026-10-18T19:00:48.528930229+01:00",
-      "duration_ms": 125.661,
-      "number_of_iterations": 0,
-      "attempts": [],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 957,
-      "status": "KILLED",
-      "killed_by_mutant_target": 291,
-      "function_under_testing": "enqueue",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-18T19:00:48.627884706+01:00",
-      "end_time": "2026-10-18T19:00:48.728328443+01:00",
-      "duration_ms": 100.444,
-      "number_of_iterations": 0,
-      "attempts": [],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 958,
-      "status": "KILLED",
-      "killed_by_mutant_target": 291,
-      "function_under_testing": "enqueue",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-18T19:00:48.824539948+01:00",
-      "end_time": "2026-10-18T19:00:48.919380650+01:00",
-      "duration_ms": 94.841,
-      "number_of_iterations": 0,
-      "attempts": [],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 959,
-      "status": "KILLED",
-      "killed_by_mutant_target": 291,
-      "function_under_testing": "enqueue",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-18T19:00:49.016386691+01:00",
-      "end_time": "2026-10-18T19:00:49.110250865+01:00",
-      "duration_ms": 93.864,
-      "number_of_iterations": 0,
-      "attempts": [],
-      "tokens_total": {
-        "input": null,
-        "output": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -1971,99 +429,23 @@
     {
       "mutant_number": 295,
       "status": "KILLED",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "enqueue",
-      "test_case_number": 3,
-      "rationality_summary": "Mutation-directed invent for Get on: `((q->back) <<= (((q->back) + 1) % (q->capacity))) ;`. Chose function `enqueue` from build-view. Iteration 2: synthesized NEW inputs {'q': 'cap=2|init=1', 'e': '4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-      "initial_time": "2026-10-18T19:00:49.340929709+01:00",
-      "end_time": "2026-10-18T19:00:53.641033957+01:00",
-      "duration_ms": 4300.104,
-      "number_of_iterations": 2,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-18T19:00:49.465181234+01:00",
-          "end_time": "2026-10-18T19:00:51.204413074+01:00",
-          "function_under_testing": "enqueue",
-          "test_case_number": 2,
-          "proteum_tcase_index": 42,
-          "csv_values": {
-            "q": "cap=1|init=",
-            "e": "3",
-            "expected_output": "",
-            "expected_stdout": "[3]"
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->back) <<= (((q->back) + 1) % (q->capacity))) ;`. Chose function `enqueue` from build-view. Iteration 1: synthesized NEW inputs {'q': 'cap=1|init=', 'e': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1739.232
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-18T19:00:51.490316470+01:00",
-          "end_time": "2026-10-18T19:00:53.368578011+01:00",
-          "function_under_testing": "enqueue",
-          "test_case_number": 3,
-          "proteum_tcase_index": 43,
-          "csv_values": {
-            "q": "cap=2|init=1",
-            "e": "4",
-            "expected_output": "",
-            "expected_stdout": "[1, 4]"
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->back) <<= (((q->back) + 1) % (q->capacity))) ;`. Chose function `enqueue` from build-view. Iteration 2: synthesized NEW inputs {'q': 'cap=2|init=1', 'e': '4'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Dead",
-            "target_killed": true,
-            "collateral_kills": [
-              296
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1878.2620000000002
-        }
-      ],
+      "killed_by_mutant_target": 71,
+      "function_under_testing": "createQueue",
+      "scenario_id": "u-OESA-m71-a1",
+      "rationality_summary": "Killed by scenario u-OESA-m71-a1 generated for mutant 71.",
+      "initial_time": "2026-11-11T02:31:31.729971548+00:00",
+      "end_time": "2026-11-11T02:31:31.826802306+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -2076,18 +458,23 @@
     {
       "mutant_number": 296,
       "status": "KILLED",
-      "killed_by_mutant_target": 295,
-      "function_under_testing": "enqueue",
-      "test_case_number": 3,
-      "rationality_summary": null,
-      "initial_time": "2026-10-18T19:00:53.745254994+01:00",
-      "end_time": "2026-10-18T19:00:53.841796105+01:00",
-      "duration_ms": 96.542,
+      "killed_by_mutant_target": 71,
+      "function_under_testing": "createQueue",
+      "scenario_id": "u-OESA-m71-a1",
+      "rationality_summary": "Killed by scenario u-OESA-m71-a1 generated for mutant 71.",
+      "initial_time": "2026-11-11T02:31:31.924547603+00:00",
+      "end_time": "2026-11-11T02:31:32.021951521+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
       "number_of_iterations": 0,
       "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -2099,541 +486,24 @@
     },
     {
       "mutant_number": 669,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "dequeue",
-      "test_case_number": 5,
-      "rationality_summary": "Get on: `((q->size) <<= ((q->size) - 1)) ;`. Operator `u-OESA` in function `dequeue`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'int dequeue(BoundedQueue *q)\\n{\\n int r;\\n if (q->size == 0) {\\n  printf(\"Queue is already empty!\\\\n\");\\n  return -1;\\n } else {\\n  @\\nq->size = q->size - 1;@\\n\\n  r = q->elements[(q->front % q->capacity)];\\n  q->front = (q->front + 1) % q->capacity;\\n  return r;\\n }\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T19:00:54.031279692+01:00",
-      "end_time": "2026-10-18T19:01:02.133340431+01:00",
-      "duration_ms": 8102.061000000001,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-18T19:00:54.160244477+01:00",
-          "end_time": "2026-10-18T19:00:54.851779256+01:00",
-          "function_under_testing": "dequeue",
-          "test_case_number": 1,
-          "proteum_tcase_index": 44,
-          "csv_values": {
-            "q": "cap=1|init=",
-            "expected_output": "-1",
-            "expected_stdout": "Queue is already empty!"
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->size) <<= ((q->size) - 1)) ;`. Chose function `dequeue` from build-view. Iteration 1: synthesized NEW inputs {'q': 'cap=1|init='} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 691.535
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-18T19:00:55.162116527+01:00",
-          "end_time": "2026-10-18T19:00:56.819608997+01:00",
-          "function_under_testing": "dequeue",
-          "test_case_number": 2,
-          "proteum_tcase_index": 45,
-          "csv_values": {
-            "q": "cap=2|init=1",
-            "expected_output": "1",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->size) <<= ((q->size) - 1)) ;`. Chose function `dequeue` from build-view. Iteration 2: synthesized NEW inputs {'q': 'cap=2|init=1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              671,
-              672
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1657.492
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T19:00:57.091593510+01:00",
-          "end_time": "2026-10-18T19:00:58.829092517+01:00",
-          "function_under_testing": "dequeue",
-          "test_case_number": 3,
-          "proteum_tcase_index": 46,
-          "csv_values": {
-            "q": "cap=3|init=12,22,32",
-            "expected_output": "12",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->size) <<= ((q->size) - 1)) ;`. Chose function `dequeue` from build-view. Iteration 3: synthesized NEW inputs {'q': 'cap=3|init=12,22,32'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              671,
-              672
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1737.4989999999998
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T19:00:59.111773602+01:00",
-          "end_time": "2026-10-18T19:00:59.789835476+01:00",
-          "function_under_testing": "dequeue",
-          "test_case_number": 4,
-          "proteum_tcase_index": 47,
-          "csv_values": {
-            "q": "cap=4|init=",
-            "expected_output": "-1",
-            "expected_stdout": "Queue is already empty!"
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->size) <<= ((q->size) - 1)) ;`. Chose function `dequeue` from build-view. Iteration 4: synthesized NEW inputs {'q': 'cap=4|init='} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              671,
-              672
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 678.062
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T19:01:00.071309258+01:00",
-          "end_time": "2026-10-18T19:01:01.782581012+01:00",
-          "function_under_testing": "dequeue",
-          "test_case_number": 5,
-          "proteum_tcase_index": 48,
-          "csv_values": {
-            "q": "cap=5|init=1",
-            "expected_output": "1",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->size) <<= ((q->size) - 1)) ;`. Chose function `dequeue` from build-view. Iteration 5: synthesized NEW inputs {'q': 'cap=5|init=1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              671,
-              672
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1711.272
-        }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 670,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "dequeue",
-      "test_case_number": 10,
-      "rationality_summary": "Get on: `((q->size) >>= ((q->size) - 1)) ;`. Operator `u-OESA` in function `dequeue`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'int dequeue(BoundedQueue *q)\\n{\\n int r;\\n if (q->size == 0) {\\n  printf(\"Queue is already empty!\\\\n\");\\n  return -1;\\n } else {\\n  @\\nq->size = q->size - 1;@\\n\\n  r = q->elements[(q->front % q->capacity)];\\n  q->front = (q->front + 1) % q->capacity;\\n  return r;\\n }\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T19:01:02.334875146+01:00",
-      "end_time": "2026-10-18T19:01:10.405322734+01:00",
-      "duration_ms": 8070.447,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-18T19:01:02.494121016+01:00",
-          "end_time": "2026-10-18T19:01:03.154635449+01:00",
-          "function_under_testing": "dequeue",
-          "test_case_number": 6,
-          "proteum_tcase_index": 49,
-          "csv_values": {
-            "q": "cap=1|init=",
-            "expected_output": "-1",
-            "expected_stdout": "Queue is already empty!"
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->size) >>= ((q->size) - 1)) ;`. Chose function `dequeue` from build-view. Iteration 1: synthesized NEW inputs {'q': 'cap=1|init='} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              671,
-              672
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 660.514
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-18T19:01:03.434582315+01:00",
-          "end_time": "2026-10-18T19:01:05.129000808+01:00",
-          "function_under_testing": "dequeue",
-          "test_case_number": 7,
-          "proteum_tcase_index": 50,
-          "csv_values": {
-            "q": "cap=2|init=1",
-            "expected_output": "1",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->size) >>= ((q->size) - 1)) ;`. Chose function `dequeue` from build-view. Iteration 2: synthesized NEW inputs {'q': 'cap=2|init=1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              671,
-              672
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1694.418
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T19:01:05.439226999+01:00",
-          "end_time": "2026-10-18T19:01:07.061281463+01:00",
-          "function_under_testing": "dequeue",
-          "test_case_number": 8,
-          "proteum_tcase_index": 51,
-          "csv_values": {
-            "q": "cap=3|init=12,22,32",
-            "expected_output": "12",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->size) >>= ((q->size) - 1)) ;`. Chose function `dequeue` from build-view. Iteration 3: synthesized NEW inputs {'q': 'cap=3|init=12,22,32'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              671,
-              672
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1622.055
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T19:01:07.340652091+01:00",
-          "end_time": "2026-10-18T19:01:07.933183320+01:00",
-          "function_under_testing": "dequeue",
-          "test_case_number": 9,
-          "proteum_tcase_index": 52,
-          "csv_values": {
-            "q": "cap=4|init=",
-            "expected_output": "-1",
-            "expected_stdout": "Queue is already empty!"
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->size) >>= ((q->size) - 1)) ;`. Chose function `dequeue` from build-view. Iteration 4: synthesized NEW inputs {'q': 'cap=4|init='} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              671,
-              672
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 592.5310000000001
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T19:01:08.197661900+01:00",
-          "end_time": "2026-10-18T19:01:10.029722936+01:00",
-          "function_under_testing": "dequeue",
-          "test_case_number": 10,
-          "proteum_tcase_index": 53,
-          "csv_values": {
-            "q": "cap=5|init=1",
-            "expected_output": "1",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->size) >>= ((q->size) - 1)) ;`. Chose function `dequeue` from build-view. Iteration 5: synthesized NEW inputs {'q': 'cap=5|init=1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              671,
-              672
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1832.061
-        }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 671,
       "status": "KILLED",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "dequeue",
-      "test_case_number": 11,
-      "rationality_summary": "Mutation-directed invent for Get on: `(r <<= (q->elements)[((q->front) % (q->capacity))]) ;`. Chose function `dequeue` from build-view. Iteration 1: synthesized NEW inputs {'q': 'cap=1|init='} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-      "initial_time": "2026-10-18T19:01:10.624785374+01:00",
-      "end_time": "2026-10-18T19:01:11.608793987+01:00",
-      "duration_ms": 984.008,
-      "number_of_iterations": 1,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-18T19:01:10.752631905+01:00",
-          "end_time": "2026-10-18T19:01:11.340684036+01:00",
-          "function_under_testing": "dequeue",
-          "test_case_number": 11,
-          "proteum_tcase_index": 54,
-          "csv_values": {
-            "q": "cap=1|init=",
-            "expected_output": "-1",
-            "expected_stdout": "Queue is already empty!"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(r <<= (q->elements)[((q->front) % (q->capacity))]) ;`. Chose function `dequeue` from build-view. Iteration 1: synthesized NEW inputs {'q': 'cap=1|init='} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Dead",
-            "target_killed": true,
-            "collateral_kills": [
-              672
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 588.053
-        }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 672,
-      "status": "KILLED",
-      "killed_by_mutant_target": 671,
-      "function_under_testing": "dequeue",
-      "test_case_number": 11,
-      "rationality_summary": null,
-      "initial_time": "2026-10-18T19:01:11.713215650+01:00",
-      "end_time": "2026-10-18T19:01:11.809610751+01:00",
-      "duration_ms": 96.395,
+      "killed_by_mutant_target": 71,
+      "function_under_testing": "createQueue",
+      "scenario_id": "u-OESA-m71-a1",
+      "rationality_summary": "Killed by scenario u-OESA-m71-a1 generated for mutant 71.",
+      "initial_time": "2026-11-11T02:31:32.117882923+00:00",
+      "end_time": "2026-11-11T02:31:32.217252185+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
       "number_of_iterations": 0,
       "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -2645,210 +515,24 @@
     },
     {
       "mutant_number": 673,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "dequeue",
-      "test_case_number": 16,
-      "rationality_summary": "Get on: `((q->front) <<= (((q->front) + 1) % (q->capacity))) ;`. Operator `u-OESA` in function `dequeue`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'int dequeue(BoundedQueue *q)\\n{\\n int r;\\n if (q->size == 0) {\\n  printf(\"Queue is already empty!\\\\n\");\\n  return -1;\\n } else {\\n  q->size = q->size - 1;\\n  r = q->elements[(q->front % q->capacity)];\\n  @\\nq->front = (q->front + 1) % q->capacity;@\\n\\n  return r;\\n }\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T19:01:12.002013906+01:00",
-      "end_time": "2026-10-18T19:01:19.955723936+01:00",
-      "duration_ms": 7953.71,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-18T19:01:12.132838086+01:00",
-          "end_time": "2026-10-18T19:01:12.710743763+01:00",
-          "function_under_testing": "dequeue",
-          "test_case_number": 12,
-          "proteum_tcase_index": 55,
-          "csv_values": {
-            "q": "cap=1|init=",
-            "expected_output": "-1",
-            "expected_stdout": "Queue is already empty!"
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->front) <<= (((q->front) + 1) % (q->capacity))) ;`. Chose function `dequeue` from build-view. Iteration 1: synthesized NEW inputs {'q': 'cap=1|init='} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 577.905
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-18T19:01:13.009830516+01:00",
-          "end_time": "2026-10-18T19:01:14.676645083+01:00",
-          "function_under_testing": "dequeue",
-          "test_case_number": 13,
-          "proteum_tcase_index": 56,
-          "csv_values": {
-            "q": "cap=2|init=1",
-            "expected_output": "1",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->front) <<= (((q->front) + 1) % (q->capacity))) ;`. Chose function `dequeue` from build-view. Iteration 2: synthesized NEW inputs {'q': 'cap=2|init=1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1666.8149999999998
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T19:01:15.006967411+01:00",
-          "end_time": "2026-10-18T19:01:16.800601696+01:00",
-          "function_under_testing": "dequeue",
-          "test_case_number": 14,
-          "proteum_tcase_index": 57,
-          "csv_values": {
-            "q": "cap=3|init=12,22,32",
-            "expected_output": "12",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->front) <<= (((q->front) + 1) % (q->capacity))) ;`. Chose function `dequeue` from build-view. Iteration 3: synthesized NEW inputs {'q': 'cap=3|init=12,22,32'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1793.634
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T19:01:17.083184351+01:00",
-          "end_time": "2026-10-18T19:01:17.671456247+01:00",
-          "function_under_testing": "dequeue",
-          "test_case_number": 15,
-          "proteum_tcase_index": 58,
-          "csv_values": {
-            "q": "cap=4|init=",
-            "expected_output": "-1",
-            "expected_stdout": "Queue is already empty!"
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->front) <<= (((q->front) + 1) % (q->capacity))) ;`. Chose function `dequeue` from build-view. Iteration 4: synthesized NEW inputs {'q': 'cap=4|init='} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 588.272
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T19:01:17.947617448+01:00",
-          "end_time": "2026-10-18T19:01:19.611129179+01:00",
-          "function_under_testing": "dequeue",
-          "test_case_number": 16,
-          "proteum_tcase_index": 59,
-          "csv_values": {
-            "q": "cap=5|init=1",
-            "expected_output": "1",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->front) <<= (((q->front) + 1) % (q->capacity))) ;`. Chose function `dequeue` from build-view. Iteration 5: synthesized NEW inputs {'q': 'cap=5|init=1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1663.5120000000002
-        }
-      ],
+      "status": "KILLED",
+      "killed_by_mutant_target": 71,
+      "function_under_testing": "createQueue",
+      "scenario_id": "u-OESA-m71-a1",
+      "rationality_summary": "Killed by scenario u-OESA-m71-a1 generated for mutant 71.",
+      "initial_time": "2026-11-11T02:31:32.314994555+00:00",
+      "end_time": "2026-11-11T02:31:32.414317346+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -2860,210 +544,24 @@
     },
     {
       "mutant_number": 674,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "dequeue",
-      "test_case_number": 21,
-      "rationality_summary": "Get on: `((q->front) >>= (((q->front) + 1) % (q->capacity))) ;`. Operator `u-OESA` in function `dequeue`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'int dequeue(BoundedQueue *q)\\n{\\n int r;\\n if (q->size == 0) {\\n  printf(\"Queue is already empty!\\\\n\");\\n  return -1;\\n } else {\\n  q->size = q->size - 1;\\n  r = q->elements[(q->front % q->capacity)];\\n  @\\nq->front = (q->front + 1) % q->capacity;@\\n\\n  return r;\\n }\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T19:01:20.156281175+01:00",
-      "end_time": "2026-10-18T19:01:28.396960029+01:00",
-      "duration_ms": 8240.679,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-18T19:01:20.283995429+01:00",
-          "end_time": "2026-10-18T19:01:20.997634563+01:00",
-          "function_under_testing": "dequeue",
-          "test_case_number": 17,
-          "proteum_tcase_index": 60,
-          "csv_values": {
-            "q": "cap=1|init=",
-            "expected_output": "-1",
-            "expected_stdout": "Queue is already empty!"
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->front) >>= (((q->front) + 1) % (q->capacity))) ;`. Chose function `dequeue` from build-view. Iteration 1: synthesized NEW inputs {'q': 'cap=1|init='} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 713.639
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-18T19:01:21.287871734+01:00",
-          "end_time": "2026-10-18T19:01:23.025064288+01:00",
-          "function_under_testing": "dequeue",
-          "test_case_number": 18,
-          "proteum_tcase_index": 61,
-          "csv_values": {
-            "q": "cap=2|init=1",
-            "expected_output": "1",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->front) >>= (((q->front) + 1) % (q->capacity))) ;`. Chose function `dequeue` from build-view. Iteration 2: synthesized NEW inputs {'q': 'cap=2|init=1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1737.193
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T19:01:23.334197917+01:00",
-          "end_time": "2026-10-18T19:01:25.058211696+01:00",
-          "function_under_testing": "dequeue",
-          "test_case_number": 19,
-          "proteum_tcase_index": 62,
-          "csv_values": {
-            "q": "cap=3|init=12,22,32",
-            "expected_output": "12",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->front) >>= (((q->front) + 1) % (q->capacity))) ;`. Chose function `dequeue` from build-view. Iteration 3: synthesized NEW inputs {'q': 'cap=3|init=12,22,32'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1724.014
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T19:01:25.333873850+01:00",
-          "end_time": "2026-10-18T19:01:25.999931902+01:00",
-          "function_under_testing": "dequeue",
-          "test_case_number": 20,
-          "proteum_tcase_index": 63,
-          "csv_values": {
-            "q": "cap=4|init=",
-            "expected_output": "-1",
-            "expected_stdout": "Queue is already empty!"
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->front) >>= (((q->front) + 1) % (q->capacity))) ;`. Chose function `dequeue` from build-view. Iteration 4: synthesized NEW inputs {'q': 'cap=4|init='} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 666.058
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T19:01:26.272795817+01:00",
-          "end_time": "2026-10-18T19:01:28.029730431+01:00",
-          "function_under_testing": "dequeue",
-          "test_case_number": 21,
-          "proteum_tcase_index": 64,
-          "csv_values": {
-            "q": "cap=5|init=1",
-            "expected_output": "1",
-            "expected_stdout": ""
-          },
-          "rationality": "Mutation-directed invent for Get on: `((q->front) >>= (((q->front) + 1) % (q->capacity))) ;`. Chose function `dequeue` from build-view. Iteration 5: synthesized NEW inputs {'q': 'cap=5|init=1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1756.935
-        }
-      ],
+      "status": "KILLED",
+      "killed_by_mutant_target": 71,
+      "function_under_testing": "createQueue",
+      "scenario_id": "u-OESA-m71-a1",
+      "rationality_summary": "Killed by scenario u-OESA-m71-a1 generated for mutant 71.",
+      "initial_time": "2026-11-11T02:31:32.513084054+00:00",
+      "end_time": "2026-11-11T02:31:32.612709449+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -3071,6 +569,109 @@
         "output": null,
         "total": null,
         "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 670,
+      "status": "KILLED",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "dequeue",
+      "scenario_id": "u-OESA-m670-a1",
+      "rationality_summary": "After enqueueing one element, size is 1. In the original, the first dequeue sets size to 0, so the second dequeue prints 'Queue is already empty!' and returns -1. In the mutant, the statement becomes size >>= (size - 1) = 1 >> 0, leaving size at 1, so the second dequeue again returns the element 5. The return channel differs (-1 vs 5) and stdout differs (empty message vs none).",
+      "initial_time": "2026-11-11T02:31:32.818936004+00:00",
+      "end_time": "2026-11-11T02:31:46.914648159+00:00",
+      "generation_ms": 13144.094,
+      "execution_ms": 307.721,
+      "duration_ms": 13451.815,
+      "number_of_iterations": 1,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-11T02:31:46.094855875+00:00",
+          "end_time": "2026-11-11T02:31:46.612391176+00:00",
+          "generation_ms": 13144.094,
+          "execution_ms": 307.721,
+          "function_under_testing": "dequeue",
+          "scenario_id": "u-OESA-m670-a1",
+          "scenario": {
+            "id": "u-OESA-m670-a1",
+            "steps": [
+              {
+                "call": "createQueue",
+                "args": {
+                  "maxElements": 2
+                },
+                "bind": "q"
+              },
+              {
+                "call": "enqueue",
+                "args": {
+                  "q": "@q",
+                  "e": 5
+                }
+              },
+              {
+                "call": "dequeue",
+                "args": {
+                  "q": "@q"
+                }
+              },
+              {
+                "call": "dequeue",
+                "args": {
+                  "q": "@q"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout"
+            ]
+          },
+          "proteum_tcase_index": 2,
+          "rationality": "After enqueueing one element, size is 1. In the original, the first dequeue sets size to 0, so the second dequeue prints 'Queue is already empty!' and returns -1. In the mutant, the statement becomes size >>= (size - 1) = 1 >> 0, leaving size at 1, so the second dequeue again returns the element 5. The return channel differs (-1 vs 5) and stdout differs (empty message vs none).",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 1179,
+            "output": 569,
+            "total": 1748,
+            "cached": 17,
+            "reasoning": 362,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 7.023e-05,
+            "output": 0.0001707,
+            "total": 0.00024093,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 13451.815
+        }
+      ],
+      "tokens_total": {
+        "input": 1179.0,
+        "output": 569.0,
+        "total": 1748.0,
+        "cached": 17.0,
+        "reasoning": 362.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 7.023e-05,
+        "output": 0.0001707,
+        "total": 0.00024093,
+        "source": "reported"
       }
     }
   ]

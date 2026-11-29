@@ -3,37 +3,138 @@
   "program": "pcal",
   "operator": "u-VSCR",
   "session": "S_pcal",
-  "max_iterations": 5,
-  "llm_name": "composer-mutation-directed-v1",
-  "created_at": "2026-10-19T04:45:13.175800428+01:00",
-  "updated_at": "2026-10-19T04:45:20.710130751+01:00",
+  "llm_gen_models": [
+    "z-ai/glm-5.3-flash",
+    "openai/gpt-6-luna"
+  ],
+  "max_attempts": 2,
+  "llm_equiv_model": "openai/gpt-6-luna",
+  "created_at": "2026-11-15T18:03:45.055978517+00:00",
+  "updated_at": "2026-11-15T18:34:20.819280459+00:00",
   "mutants": [
     {
       "mutant_number": 252,
-      "status": "KILLED",
+      "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": "Mutation-directed invent for Get on: `((* month) = ((dateinfo->tm_sec) + 1)) ;`. Chose function `getmmddyy` from build-view. Iteration 1: synthesized NEW inputs {'month': 'ptr_m4', 'day': 'ptr', 'year': 'ptr'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-      "initial_time": "2026-10-19T04:45:13.346869306+01:00",
-      "end_time": "2026-10-19T04:45:15.710934608+01:00",
-      "duration_ms": 2364.065,
-      "number_of_iterations": 1,
+      "scenario_id": "u-VSCR-m252-a2",
+      "rationality_summary": "The mutant changes `getmmddyy`’s month assignment from `tm_mon + 1` to `tm_sec + 1` (`Get on: ((* month) = ((dateinfo->tm_sec) + 1)) ;`). This can change the value written through `month`, but the function is `void`, and the successful scenario observed only its return value—not the modified pointer contents—so both versions appear to return identically. The first attempt also called `getmmddyy` and then `genweek`, but the original runner failed, so it provides no valid comparison. The second attempt called `getmmddyy` and observed only `return`; the original runner succeeded and the mutant was not killed. There is residual doubt because the month output is genuinely different in general, and observing that output (or using it in later output-producing code) could expose the mutant.",
+      "initial_time": "2026-11-15T18:03:45.194565962+00:00",
+      "end_time": "2026-11-15T18:07:45.611176129+00:00",
+      "generation_ms": 233777.477,
+      "execution_ms": 317.552,
+      "duration_ms": 234095.029,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-19T04:45:13.463059927+01:00",
-          "end_time": "2026-10-19T04:45:15.453848609+01:00",
+          "start_time": "2026-11-15T18:07:10.740779340+00:00",
+          "end_time": "2026-11-15T18:07:10.742859386+00:00",
+          "generation_ms": 205395.534,
+          "execution_ms": 0.0,
           "function_under_testing": "getmmddyy",
-          "test_case_number": 1,
-          "proteum_tcase_index": 1,
-          "csv_values": {
-            "month": "ptr_m4",
-            "day": "ptr",
-            "year": "ptr",
-            "expected_output": "10,19,126"
+          "scenario_id": "u-VSCR-m252-a1",
+          "scenario": {
+            "id": "u-VSCR-m252-a1",
+            "steps": [
+              {
+                "call": "scenario_new_int",
+                "args": {},
+                "bind": "m"
+              },
+              {
+                "call": "scenario_new_int",
+                "args": {},
+                "bind": "d"
+              },
+              {
+                "call": "scenario_new_int",
+                "args": {},
+                "bind": "y"
+              },
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": "@m",
+                  "day": "@d",
+                  "year": "@y"
+                }
+              },
+              {
+                "call": "genweek",
+                "args": {
+                  "week": "@m",
+                  "weeknum": 5,
+                  "startday": 1,
+                  "daysinweek": 7,
+                  "numdays": 31
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `((* month) = ((dateinfo->tm_sec) + 1)) ;`. Chose function `getmmddyy` from build-view. Iteration 1: synthesized NEW inputs {'month': 'ptr_m4', 'day': 'ptr', 'year': 'ptr'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "The mutation only alters the store through a non-NULL month pointer: the original writes tm_mon+1 (range 1..12) while the mutant writes tm_sec+1 (range 1..61). I bind three zeroed int buffers (m, d, y) with scenario_new_int and pass them to getmmddyy so every pointer parameter is valid and the mutated statement executes on a real buffer, leaving the tainted value in @m. To observe it, @m is fed to genweek, the only listed call that consumes an int[]. With weeknum=5, startday=1, daysinweek=7, numdays=31 the function does not return early, and since endday(7) < numdays(31) the THESPLIT branch is live. genweek prints week[0] with %2d on stdout, so the printed digits differ whenever tm_sec+1 != tm_mon+1, and for mutant values above 24 the '_/' separators and the row-4 cell text change as well; moreover, genweek is a void function taking a single array, so the harness reports that array, containing the month value, on the return channel. The only way original and mutant can coincide is the roughly 1-in-60 chance that the wall-clock second at call time equals the current month index.",
+          "validation": {
+            "original_runner_exit_code": null,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3285,
+            "output": 21846,
+            "total": 25131,
+            "cached": 0,
+            "reasoning": 21416,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00035478,
+            "output": 0.0076461,
+            "total": 0.00800088,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 205395.534
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:07:39.397472307+00:00",
+          "end_time": "2026-11-15T18:07:39.913573208+00:00",
+          "generation_ms": 28381.943,
+          "execution_ms": 317.552,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m252-a2",
+          "scenario": {
+            "id": "u-VSCR-m252-a2",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": 0,
+                  "year": 0
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "With day and year null, the month array exposes the changed value on the return channel. The original writes the current month (1–12), while the mutant writes seconds plus one (1–60), so they differ unless those values happen to coincide.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -41,686 +142,4486 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Dead",
-            "target_killed": true,
-            "collateral_kills": [
-              253,
-              254,
-              255,
-              256,
-              257,
-              258,
-              259,
-              260,
-              261,
-              262,
-              263,
-              264,
-              265,
-              266,
-              267,
-              268,
-              269,
-              270,
-              271,
-              272,
-              273,
-              274,
-              275,
-              276,
-              277,
-              278
-            ]
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 3503,
+            "output": 2235,
+            "total": 5738,
+            "cached": 0,
+            "reasoning": 2142,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0004378,
+            "output": 0.0011175,
+            "total": 0.0015553,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1990.789
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 28699.495
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9980.0,
+        "output": 24445.0,
+        "total": 34425.0,
+        "cached": 0.0,
+        "reasoning": 23735.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.001191505,
+        "output": 0.0089456,
+        "total": 0.010137105,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3192,
+          "output": 364,
+          "total": 3556,
+          "cached": 0,
+          "reasoning": 177,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000398925,
+          "output": 0.000182,
+          "total": 0.000580925,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 253,
-      "status": "KILLED",
-      "killed_by_mutant_target": 252,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T04:45:15.811543046+01:00",
-      "end_time": "2026-10-19T04:45:15.903233268+01:00",
-      "duration_ms": 91.69,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-VSCR-m253-a2",
+      "rationality_summary": "The `u-VSCR` mutant changes `Get on:` so `getmmddyy` assigns `tm_min + 1` to `*month` instead of assigning `tm_mon + 1`. The function is `void`, and the attempted scenarios observed only its return, so the incorrect month value was not part of the comparison; neither stdout nor stderr is produced by this function. I tried calls with non-null month, day, and year pointers, including a second call with `day` and `year` set to null, and the original runner accepted both scenarios without killing the mutant. In the program’s normal dispatch path, `getmmddyy` is called with a null month pointer, so this changed assignment is skipped there. There is still doubt: a caller that inspects the month output would usually see a different value, and a runner that observes out-parameters could distinguish the mutant.",
+      "initial_time": "2026-11-15T18:07:45.821010240+00:00",
+      "end_time": "2026-11-15T18:08:49.303914666+00:00",
+      "generation_ms": 55784.0,
+      "execution_ms": 636.968,
+      "duration_ms": 56420.968,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-15T18:08:29.062174022+00:00",
+          "end_time": "2026-11-15T18:08:29.580225690+00:00",
+          "generation_ms": 43094.552,
+          "execution_ms": 318.289,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m253-a1",
+          "scenario": {
+            "id": "u-VSCR-m253-a1",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant rewrites the 'if (month)' branch so it stores dateinfo->tm_min + 1 into *month instead of dateinfo->tm_mon + 1. The original program never triggers this because dispatch calls getmmddyy(0, 0, &curyear) with a NULL month, so the scenario must call getmmddyy directly with a non-NULL month buffer. Calling it with one-element int arrays for month, day, and year makes the harness allocate real buffers, so all three 'if' branches fire, and since getmmddyy is void its array arguments are reported on the return channel after the call. The original reports month = tm_mon + 1 (always 1..12), while the mutant reports month = tm_min + 1 (the current minute plus 1, which is 13..60 whenever the minute is >= 12 and otherwise equals tm_mon + 1 only by coincidence), so the reported month value differs on the return channel while day and year remain identical.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3285,
+            "output": 4638,
+            "total": 7923,
+            "cached": 0,
+            "reasoning": 4362,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0004599,
+            "output": 0.00111312,
+            "total": 0.00157302,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 43412.841
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:08:42.576952752+00:00",
+          "end_time": "2026-11-15T18:08:43.093540086+00:00",
+          "generation_ms": 12689.448,
+          "execution_ms": 318.679,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m253-a2",
+          "scenario": {
+            "id": "u-VSCR-m253-a2",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": 0,
+                  "year": 0
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "With only the month output array active, the return channel exposes the value written there. The original writes the current month; the mutant writes the current minute plus one, which differs for nearly all minute values.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3398,
+            "output": 881,
+            "total": 4279,
+            "cached": 0,
+            "reasoning": 798,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000424675,
+            "output": 0.0004405,
+            "total": 0.000865175,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 13008.127
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9770.0,
+        "output": 5900.0,
+        "total": 15670.0,
+        "cached": 0.0,
+        "reasoning": 5351.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.001270375,
+        "output": 0.00174412,
+        "total": 0.003014495,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3087,
+          "output": 381,
+          "total": 3468,
+          "cached": 0,
+          "reasoning": 191,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.0003858,
+          "output": 0.0001905,
+          "total": 0.0005763,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 254,
-      "status": "KILLED",
-      "killed_by_mutant_target": 252,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T04:45:15.994916282+01:00",
-      "end_time": "2026-10-19T04:45:16.086152936+01:00",
-      "duration_ms": 91.236,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-VSCR-m254-a2",
+      "rationality_summary": "The mutant changes `getmmddyy` so `*month` receives `dateinfo->tm_hour + 1` instead of `dateinfo->tm_mon + 1`; the day and year assignments are unchanged. The return-only scenario cannot expose this because the function is `void`, while the other scenario uses the month output as `genweek`’s first week entry, so it may still produce matching output if the hour-derived and month-derived values happen to coincide. The attempted scenarios were a `getmmddyy` call followed by `genweek` with return/stdout/stderr observed, and a separate `getmmddyy` call observing only return; neither killed the mutant. There is residual doubt because the changed value is time-dependent, and the downstream output could differ for other clock values or test inputs.",
+      "initial_time": "2026-11-15T18:08:49.508395976+00:00",
+      "end_time": "2026-11-15T18:12:10.210533770+00:00",
+      "generation_ms": 191210.68,
+      "execution_ms": 642.66,
+      "duration_ms": 191853.34,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-15T18:11:38.944929479+00:00",
+          "end_time": "2026-11-15T18:11:39.468462675+00:00",
+          "generation_ms": 169289.519,
+          "execution_ms": 322.001,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m254-a1",
+          "scenario": {
+            "id": "u-VSCR-m254-a1",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                },
+                "bind": "m"
+              },
+              {
+                "call": "genweek",
+                "args": {
+                  "week": "@m",
+                  "weeknum": 1,
+                  "startday": 1,
+                  "daysinweek": 7,
+                  "numdays": 31
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "Only a direct call to getmmddyy with a non-NULL month reaches the mutated statement; dispatch calls getmmddyy(0,0,&year), which skips the month branch entirely. Step 1 passes real arrays for month/day/year, so the original executes *month = dateinfo->tm_mon + 1 while the mutant executes *month = dateinfo->tm_hour + 1. A void function's array argument is reported on the return channel, so step 1's return shows the month array as [tm_mon+1,...] versus [tm_hour+1,...], which differ whenever the current hour-of-day differs from the current month number (when they are equal the stored values are identical and no observation can distinguish them). The month array is bound and handed to genweek in step 2: genweek is a void function taking exactly one array, so it reports that array ([m,0,0,0,0,0,0]) on the return channel and also prints the stored value with %2d into the calendar row on stdout, giving a redundant second observation of the same divergence on two channels.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3285,
+            "output": 23781,
+            "total": 27066,
+            "cached": 0,
+            "reasoning": 23393,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00049275,
+            "output": 0.0118905,
+            "total": 0.01238325,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 169611.52
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:12:01.697208304+00:00",
+          "end_time": "2026-11-15T18:12:02.217702538+00:00",
+          "generation_ms": 21921.161,
+          "execution_ms": 320.659,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m254-a2",
+          "scenario": {
+            "id": "u-VSCR-m254-a2",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [],
+                  "year": []
+                },
+                "bind": "date"
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "Leave day and year null so month is the only active array; its value differs between the correct tm_mon+1 assignment and the mutant tm_hour+1 assignment.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3472,
+            "output": 1601,
+            "total": 5073,
+            "cached": 0,
+            "reasoning": 1523,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000433925,
+            "output": 0.0008005,
+            "total": 0.001234425,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 22241.82
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9921.0,
+        "output": 25994.0,
+        "total": 35915.0,
+        "cached": 0.0,
+        "reasoning": 25354.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0013221,
+        "output": 0.012997,
+        "total": 0.0143191,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3164,
+          "output": 612,
+          "total": 3776,
+          "cached": 0,
+          "reasoning": 438,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000395425,
+          "output": 0.000306,
+          "total": 0.000701425,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 255,
-      "status": "KILLED",
-      "killed_by_mutant_target": 252,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T04:45:16.174573923+01:00",
-      "end_time": "2026-10-19T04:45:16.262984577+01:00",
-      "duration_ms": 88.411,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-VSCR-m255-a2",
+      "rationality_summary": "The mutation changes `Get on:` from assigning `tm_mon + 1` to assigning `tm_gmtoff + 1` through `month`. In the tried scenarios, the runner observed only the return value; since `getmmddyy` is `void` and prints nothing, that changed pointer value was not observed. Both attempts called the function with a non-null month pointer, but neither compared the resulting arguments. In normal `pcal` use, `dispatch` passes `NULL` for `month`, so this assignment is skipped there. I’d still doubt equivalence if a scenario checks the pointed-to month value: the mutant’s result depends on the timezone offset and generally differs from the calendar month.",
+      "initial_time": "2026-11-15T18:12:10.420604226+00:00",
+      "end_time": "2026-11-15T18:13:23.128921185+00:00",
+      "generation_ms": 65941.34,
+      "execution_ms": 647.066,
+      "duration_ms": 66588.406,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-15T18:12:52.437142730+00:00",
+          "end_time": "2026-11-15T18:12:52.953189345+00:00",
+          "generation_ms": 41867.443,
+          "execution_ms": 319.249,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m255-a1",
+          "scenario": {
+            "id": "u-VSCR-m255-a1",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant rewrites the guarded statement to *month = dateinfo->tm_gmtoff + 1 instead of *month = dateinfo->tm_mon + 1. Calling getmmddyy with a non-NULL month array (along with day and year arrays) executes the mutated statement. Since getmmddyy is void and writes through its array out-parameters, the harness reports the arrays on the return channel. The original stores the current calendar month (tm_mon+1, always in 1..12), while the mutant stores the timezone offset in seconds plus 1 (tm_gmtoff is a seconds value such as 0, 3600, -18000, ...). Because tm_mon is in 0..11 and tm_gmtoff is a seconds offset, they are essentially never equal, so the month array observed on the return channel differs between original and mutant, killing the mutant.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3288,
+            "output": 4125,
+            "total": 7413,
+            "cached": 0,
+            "reasoning": 4100,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0001311912,
+            "output": 0.0003234,
+            "total": 0.0004545912,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 42186.692
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:13:17.336952018+00:00",
+          "end_time": "2026-11-15T18:13:17.863046867+00:00",
+          "generation_ms": 24073.897,
+          "execution_ms": 327.817,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m255-a2",
+          "scenario": {
+            "id": "u-VSCR-m255-a2",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [],
+                  "year": []
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "Only month has storage, so its updated value is observable while day and year are null; the original writes the calendar month, whereas the mutant writes the GMT offset plus one.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3404,
+            "output": 2030,
+            "total": 5434,
+            "cached": 0,
+            "reasoning": 1955,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000425425,
+            "output": 0.001015,
+            "total": 0.001440425,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 24401.714
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9782.0,
+        "output": 6501.0,
+        "total": 16283.0,
+        "cached": 0.0,
+        "reasoning": 6249.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0009427912,
+        "output": 0.0015114,
+        "total": 0.0024541911999999997,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3090,
+          "output": 346,
+          "total": 3436,
+          "cached": 0,
+          "reasoning": 194,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000386175,
+          "output": 0.000173,
+          "total": 0.000559175,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 256,
-      "status": "KILLED",
-      "killed_by_mutant_target": 252,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T04:45:16.352717323+01:00",
-      "end_time": "2026-10-19T04:45:16.441879621+01:00",
-      "duration_ms": 89.162,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-VSCR-m256-a2",
+      "rationality_summary": "The mutant changes `getmmddyy` so that `month` receives `tm_mday + 1` instead of the original `tm_mon + 1`; the day and year assignments are unchanged. Because the function is `void` and produces no output, the return value, stdout, and stderr can all match even when the value written through `month` differs. The attempted scenarios called the function with all three pointers supplied, but observed only return/stdout/stderr, so they did not check the pointed-to values. One attempt observed all three channels, and another observed only the return value; neither killed the mutant. Residual doubt: if the runner were to observe mutated pointer contents, this would generally be detectable, except when the two calculated values happen to coincide.",
+      "initial_time": "2026-11-15T18:13:23.329222075+00:00",
+      "end_time": "2026-11-15T18:14:32.985518200+00:00",
+      "generation_ms": 62953.45,
+      "execution_ms": 659.379,
+      "duration_ms": 63612.829,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-15T18:13:48.142785887+00:00",
+          "end_time": "2026-11-15T18:13:48.657536747+00:00",
+          "generation_ms": 24662.157,
+          "execution_ms": 318.542,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m256-a1",
+          "scenario": {
+            "id": "u-VSCR-m256-a1",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant rewrites the month branch of getmmddyy to *month = tm_mday + 1 instead of tm_mon + 1. The mutation can only fire when the month pointer is non-NULL, and the program's only internal caller, dispatch, invokes getmmddyy(0, 0, &curyear) with month = 0, so no path through dispatch or genmonth can expose it. Therefore getmmddyy must be called directly with a non-NULL month array. Passing one-element int arrays for month, day, and year makes all three branches execute: the original stores tm_mon + 1 (range 1..12) into month, while the mutant stores tm_mday + 1 (day-of-month plus one, range 2..32). These differ except on the rare dates where tm_mday equals tm_mon, so for the current date the out-array contents differ. getmmddyy is a void function whose results are delivered through its array out-parameters, which are reported on the return channel, so observing return (plus stdout and stderr for completeness) shows month[0] = tm_mon + 1 for the original versus tm_mday + 1 for the mutant, killing mutant 256.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3286,
+            "output": 2443,
+            "total": 5729,
+            "cached": 0,
+            "reasoning": 2002,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0001311114,
+            "output": 0.0001915312,
+            "total": 0.0003226426,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 24980.699
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:14:27.263145526+00:00",
+          "end_time": "2026-11-15T18:14:27.809954654+00:00",
+          "generation_ms": 38291.293,
+          "execution_ms": 340.837,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m256-a2",
+          "scenario": {
+            "id": "u-VSCR-m256-a2",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The call writes the current month and day into separate arrays. The original sets month to tm_mon + 1, while the mutant sets it to tm_mday + 1, so the returned arrays differ unless the current day of month equals the current month.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3406,
+            "output": 2841,
+            "total": 6247,
+            "cached": 0,
+            "reasoning": 2746,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000425675,
+            "output": 0.0014205,
+            "total": 0.001846175,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 38632.13
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9788.0,
+        "output": 5631.0,
+        "total": 15419.0,
+        "cached": 0.0,
+        "reasoning": 4932.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0009437114,
+        "output": 0.0017855312,
+        "total": 0.0027292426,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3096,
+          "output": 347,
+          "total": 3443,
+          "cached": 0,
+          "reasoning": 184,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000386925,
+          "output": 0.0001735,
+          "total": 0.000560425,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 257,
-      "status": "KILLED",
-      "killed_by_mutant_target": 252,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T04:45:16.530575696+01:00",
-      "end_time": "2026-10-19T04:45:16.624562005+01:00",
-      "duration_ms": 93.987,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-VSCR-m257-a2",
+      "rationality_summary": "The mutant changes `Get on:` the month assignment from `tm_mon + 1` to `tm_isdst + 1`, so it writes 1 or 2 instead of the actual month. The function is `void` and produces no stdout or stderr; with the runner observing only `return`, both versions can appear to complete identically. The attempted scenarios called `getmmddyy` with output-like arguments and with a mix of pointer and scalar arguments, observing only the return. That observation does not establish equivalence if the month value is checked: it will generally differ, though it can coincide in January or February depending on daylight-saving status.",
+      "initial_time": "2026-11-15T18:14:33.189777461+00:00",
+      "end_time": "2026-11-15T18:15:07.055148994+00:00",
+      "generation_ms": 25532.766,
+      "execution_ms": 653.672,
+      "duration_ms": 26186.438,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-15T18:14:38.316244100+00:00",
+          "end_time": "2026-11-15T18:14:38.842344338+00:00",
+          "generation_ms": 4971.65,
+          "execution_ms": 333.293,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m257-a1",
+          "scenario": {
+            "id": "u-VSCR-m257-a1",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "Call getmmddyy with non-NULL month, day, and year arrays so all three outputs are written and reported on the return channel. The original sets *month = tm_mon + 1 (a value in 1..12 reflecting the current calendar month), while the mutant sets *month = tm_isdst + 1 (which can only be 0+1=1 or 1+1=2, or -1+1=0 when DST status is unknown). These values coincide only in the rare case where the current month is January/February and DST state matches; in all other cases the month array contents differ between original and mutant, killing the mutant on the return channel. Passing non-NULL pointers for all three parameters ensures the mutated assignment on month actually executes rather than being skipped by the if (month) guard.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3288,
+            "output": 749,
+            "total": 4037,
+            "cached": 0,
+            "reasoning": 541,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0004932,
+            "output": 0.0003745,
+            "total": 0.0008677,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 5304.943
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:14:59.722768794+00:00",
+          "end_time": "2026-11-15T18:15:00.243925191+00:00",
+          "generation_ms": 20561.116,
+          "execution_ms": 320.379,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m257-a2",
+          "scenario": {
+            "id": "u-VSCR-m257-a2",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": 0,
+                  "year": 0
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "With only the month array non-null, the return channel exposes the value written there. The original writes the current month; the mutant writes tm_isdst + 1, which differs for the current date.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3400,
+            "output": 1585,
+            "total": 4985,
+            "cached": 0,
+            "reasoning": 1502,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000424925,
+            "output": 0.0007925,
+            "total": 0.001217425,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 20881.495
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9777.0,
+        "output": 2791.0,
+        "total": 12568.0,
+        "cached": 0.0,
+        "reasoning": 2361.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0013041749999999999,
+        "output": 0.0013955,
+        "total": 0.002699675,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3089,
+          "output": 457,
+          "total": 3546,
+          "cached": 0,
+          "reasoning": 318,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.00038605,
+          "output": 0.0002285,
+          "total": 0.00061455,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 258,
-      "status": "KILLED",
-      "killed_by_mutant_target": 252,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T04:45:16.715492746+01:00",
-      "end_time": "2026-10-19T04:45:16.809363280+01:00",
-      "duration_ms": 93.871,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-VSCR-m258-a2",
+      "rationality_summary": "The mutant changes `getmmddyy`’s month assignment from `tm_mon + 1` to `tm_year + 1`, so it stores a year-based value instead of the current month. The scenarios called the function with a writable month pointer—once with day and year null, and once with all three pointers—but observed only return, stdout, and stderr. Since the function returns `void` and prints nothing, those observations can match even though the value written through `month` differs. The runner did not observe the pointed-to values, so these attempts did not establish equivalence. A caller that reads `month` would likely distinguish the mutant.",
+      "initial_time": "2026-11-15T18:15:07.268737839+00:00",
+      "end_time": "2026-11-15T18:16:15.177637189+00:00",
+      "generation_ms": 58847.192,
+      "execution_ms": 639.498,
+      "duration_ms": 59486.69,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-15T18:15:44.694022623+00:00",
+          "end_time": "2026-11-15T18:15:45.214448028+00:00",
+          "generation_ms": 37273.987,
+          "execution_ms": 321.913,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m258-a1",
+          "scenario": {
+            "id": "u-VSCR-m258-a1",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": null,
+                  "year": null
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant swaps the month assignment: original writes *month = dateinfo->tm_mon + 1 (current month, 1..12), mutant writes *month = dateinfo->tm_year + 1 (e.g., 126 for 2025). The statement is guarded by if(month), so passing a non-NULL month buffer reaches the Get-on point. Calling getmmddyy with only one array argument (month=[0], day and year NULL) makes it a void call taking one array, so the harness reports that array's post-call contents on the return channel: the original yields a value in 1..12 while the mutant yields tm_year+1 (~125-127), a guaranteed difference for any modern run date. dispatch cannot expose this mutant because it calls getmmddyy(0,0,&curyear) with a NULL month, skipping the mutated line entirely, so a direct call is required.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3285,
+            "output": 9167,
+            "total": 12452,
+            "cached": 0,
+            "reasoning": 8913,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00049275,
+            "output": 0.0045835,
+            "total": 0.00507625,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 37595.9
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:16:07.098689174+00:00",
+          "end_time": "2026-11-15T18:16:07.615292302+00:00",
+          "generation_ms": 21573.205,
+          "execution_ms": 317.585,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m258-a2",
+          "scenario": {
+            "id": "u-VSCR-m258-a2",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant assigns tm_year + 1 to month instead of tm_mon + 1. Supplying writable arrays makes the changed month value observable on the return channel.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3395,
+            "output": 1736,
+            "total": 5131,
+            "cached": 0,
+            "reasoning": 1656,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0004243,
+            "output": 0.000868,
+            "total": 0.0012923,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 21890.79
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9771.0,
+        "output": 11194.0,
+        "total": 20965.0,
+        "cached": 0.0,
+        "reasoning": 10720.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00130335,
+        "output": 0.0055969999999999995,
+        "total": 0.0069003499999999995,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3091,
+          "output": 291,
+          "total": 3382,
+          "cached": 0,
+          "reasoning": 151,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.0003863,
+          "output": 0.0001455,
+          "total": 0.0005318,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 259,
-      "status": "KILLED",
-      "killed_by_mutant_target": 252,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T04:45:16.902108435+01:00",
-      "end_time": "2026-10-19T04:45:17.015763321+01:00",
-      "duration_ms": 113.655,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-VSCR-m259-a2",
+      "rationality_summary": "The mutant changes `getmmddyy` so `month` receives `dateinfo->tm_wday + 1` (the weekday) instead of `dateinfo->tm_mon + 1` (the month). The function is `void` and produces no stdout or stderr, so under a runner observing only return value and streams, this changed pointer output may not be visible. The attempts called it with all three output pointers and also tried a return-only observation, but neither killed the mutant. There is still doubt: callers that inspect `month` can distinguish the versions, and the scenario runner may simply not expose written pointer values; if it does, a particular run could also miss the difference when the weekday number happens to equal the month number.",
+      "initial_time": "2026-11-15T18:16:15.385989027+00:00",
+      "end_time": "2026-11-15T18:16:46.736653617+00:00",
+      "generation_ms": 23182.133,
+      "execution_ms": 653.593,
+      "duration_ms": 23835.726,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-15T18:16:16.783755747+00:00",
+          "end_time": "2026-11-15T18:16:17.308091402+00:00",
+          "generation_ms": 1246.499,
+          "execution_ms": 323.258,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m259-a1",
+          "scenario": {
+            "id": "u-VSCR-m259-a1",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                },
+                "bind": "m"
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "Pass a non-NULL month pointer so the mutant writes tm_wday+1 instead of tm_mon+1 into it; the differing value is reported on the return channel.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3287,
+            "output": 110,
+            "total": 3397,
+            "cached": 0,
+            "reasoning": 30,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00049305,
+            "output": 5.5e-05,
+            "total": 0.00054805,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 1569.757
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:16:39.562443505+00:00",
+          "end_time": "2026-11-15T18:16:40.089590325+00:00",
+          "generation_ms": 21935.634,
+          "execution_ms": 330.335,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m259-a2",
+          "scenario": {
+            "id": "u-VSCR-m259-a2",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [],
+                  "year": []
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "Only the month array is provided, so the function’s array output is observable. The original writes the current month, while the mutant writes the weekday plus one.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3411,
+            "output": 1676,
+            "total": 5087,
+            "cached": 0,
+            "reasoning": 1604,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0004263,
+            "output": 0.000838,
+            "total": 0.0012643,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 22265.969
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9795.0,
+        "output": 2166.0,
+        "total": 11961.0,
+        "cached": 0.0,
+        "reasoning": 1856.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0013064,
+        "output": 0.001083,
+        "total": 0.0023894,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3097,
+          "output": 380,
+          "total": 3477,
+          "cached": 0,
+          "reasoning": 222,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.00038705,
+          "output": 0.00019,
+          "total": 0.00057705,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 260,
-      "status": "KILLED",
-      "killed_by_mutant_target": 252,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T04:45:17.118697735+01:00",
-      "end_time": "2026-10-19T04:45:17.212519131+01:00",
-      "duration_ms": 93.822,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-VSCR-m260-a2",
+      "rationality_summary": "The mutant changes `getmmddyy` so a non-null `month` pointer receives `tm_yday + 1` (day of year) instead of `tm_mon + 1` (month number). In normal `pcal` execution, `dispatch` passes `NULL` for `month`, so this changed assignment is skipped and the calendar’s observable behaviour can remain unchanged. The first attempted scenario passed a month buffer and then used it as `genweek`’s week array, observing stdout; the second called `getmmddyy` but observed only its void return. Those attempts did not kill the mutant, but the second cannot detect a changed pointed-to value, and the first does not exercise a normal consumer of a month number. There is residual doubt: code that reads the returned month value directly could distinguish the mutant, especially outside January.",
+      "initial_time": "2026-11-15T18:16:46.943337464+00:00",
+      "end_time": "2026-11-15T18:17:28.682016444+00:00",
+      "generation_ms": 30745.174,
+      "execution_ms": 655.775,
+      "duration_ms": 31400.949,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-15T18:16:59.427906177+00:00",
+          "end_time": "2026-11-15T18:16:59.951633583+00:00",
+          "generation_ms": 12331.853,
+          "execution_ms": 323.323,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m260-a1",
+          "scenario": {
+            "id": "u-VSCR-m260-a1",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                },
+                "bind": "m"
+              },
+              {
+                "call": "genweek",
+                "args": {
+                  "week": "@m",
+                  "weeknum": 1,
+                  "startday": 1,
+                  "daysinweek": 7,
+                  "numdays": 31
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "getmmddyy writes tm_mon+1 (1..12) into month[0] in the original but tm_yday+1 (1..366) in the mutant. Binding the month array and feeding it to genweek makes week[0] hold that value, which genweek prints with %2d in row 0 of the calendar grid. The original prints a one/two-digit day-of-month-style number while the mutant prints a large day-of-year number (e.g. 7 vs 188 in July), so stdout differs. The arrays also surface on the return channel since getmmddyy is void with array parameters. The values coincide only if the scenario runs exactly on January 1 (tm_yday == tm_mon == 0); on any other date the outputs diverge, killing the mutant.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3287,
+            "output": 2254,
+            "total": 5541,
+            "cached": 0,
+            "reasoning": 1961,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00049305,
+            "output": 0.001127,
+            "total": 0.00162005,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 12655.176
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:17:18.681604168+00:00",
+          "end_time": "2026-11-15T18:17:19.266061291+00:00",
+          "generation_ms": 18413.321,
+          "execution_ms": 332.452,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m260-a2",
+          "scenario": {
+            "id": "u-VSCR-m260-a2",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The call writes the current month, day, and year through its arrays. The mutant writes day-of-year plus one to month instead of month-of-year plus one, so the returned array values differ except on January 1.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3474,
+            "output": 1363,
+            "total": 4837,
+            "cached": 0,
+            "reasoning": 1275,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000434175,
+            "output": 0.0006815,
+            "total": 0.001115675,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 18745.773
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9925.0,
+        "output": 4297.0,
+        "total": 14222.0,
+        "cached": 0.0,
+        "reasoning": 3735.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0013226499999999999,
+        "output": 0.0021485000000000002,
+        "total": 0.00347115,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3164,
+          "output": 680,
+          "total": 3844,
+          "cached": 0,
+          "reasoning": 499,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000395425,
+          "output": 0.00034,
+          "total": 0.000735425,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 261,
-      "status": "KILLED",
-      "killed_by_mutant_target": 252,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T04:45:17.306369581+01:00",
-      "end_time": "2026-10-19T04:45:17.408650225+01:00",
-      "duration_ms": 102.28099999999999,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-VSCR-m261-a2",
+      "rationality_summary": "The `Get on:` change replaces `*day = dateinfo->tm_mday` with `*day = dateinfo->tm_sec`, so it stores the current second rather than the day of the month. The function is `void` and prints nothing, so with the runner observing only `return`, this changed output parameter is not visible and the original and mutant can appear identical. The attempted scenarios called `getmmddyy` repeatedly, observing only the return value; the original runner accepted them, but they did not distinguish the mutant. There is residual doubt because observing the `day` argument would expose the difference whenever the current second differs from the day of the month.",
+      "initial_time": "2026-11-15T18:17:28.945103405+00:00",
+      "end_time": "2026-11-15T18:18:45.421631273+00:00",
+      "generation_ms": 69160.442,
+      "execution_ms": 647.195,
+      "duration_ms": 69807.637,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-15T18:18:18.703820157+00:00",
+          "end_time": "2026-11-15T18:18:19.284146278+00:00",
+          "generation_ms": 49595.924,
+          "execution_ms": 325.041,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m261-a1",
+          "scenario": {
+            "id": "u-VSCR-m261-a1",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                }
+              },
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                }
+              },
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant replaces '*day = dateinfo->tm_mday' with '*day = dateinfo->tm_sec' inside getmmddyy, guarded by 'if (day)'. dispatch cannot reach the mutation because it calls getmmddyy(0, 0, &curyear) with a NULL day pointer, so I call getmmddyy directly with three non-NULL int buffers, which reaches the mutated statement. getmmddyy is void and produces no stdout/stderr; its only effect is writing its array out-parameters, which are reported on the return channel. The original stores the day-of-month (tm_mday, range 1-31) into day[0], while the mutant stores the wall-clock seconds (tm_sec, range 0-59); month[0] (tm_mon+1) and year[0] (tm_year) are untouched by the mutation and identical in both versions. Therefore the reported day buffer differs between original and mutant whenever the current second does not coincidentally equal the day of month. Repeating the call several times hedges against that coincidence: tm_mday is constant for the whole day, so if any two calls land in different seconds their tm_sec readings cannot both equal tm_mday, guaranteeing an observable difference on the return channel.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3279,
+            "output": 9557,
+            "total": 12836,
+            "cached": 0,
+            "reasoning": 9366,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00049185,
+            "output": 0.0047785,
+            "total": 0.00527035,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 49920.965
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:18:39.164444843+00:00",
+          "end_time": "2026-11-15T18:18:39.690445922+00:00",
+          "generation_ms": 19564.518,
+          "execution_ms": 322.154,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m261-a2",
+          "scenario": {
+            "id": "u-VSCR-m261-a2",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "day": [
+                    0
+                  ]
+                }
+              },
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "day": [
+                    0
+                  ]
+                }
+              },
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "day": [
+                    0
+                  ]
+                }
+              },
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "day": [
+                    0
+                  ]
+                }
+              },
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "day": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "Leave month and year null so the day array is the sole output. The original writes the day of the month, while the mutant writes the current seconds value; repeated calls make it more likely that at least one observed value distinguishes them.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3454,
+            "output": 1514,
+            "total": 4968,
+            "cached": 0,
+            "reasoning": 1376,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000431675,
+            "output": 0.000757,
+            "total": 0.001188675,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 19886.672
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9941.0,
+        "output": 11350.0,
+        "total": 21291.0,
+        "cached": 0.0,
+        "reasoning": 10878.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00132445,
+        "output": 0.0056749999999999995,
+        "total": 0.00699945,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3208,
+          "output": 279,
+          "total": 3487,
+          "cached": 0,
+          "reasoning": 136,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000400925,
+          "output": 0.0001395,
+          "total": 0.000540425,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 262,
-      "status": "KILLED",
-      "killed_by_mutant_target": 252,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T04:45:17.510110652+01:00",
-      "end_time": "2026-10-19T04:45:17.633534431+01:00",
-      "duration_ms": 123.424,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-VSCR-m262-a2",
+      "rationality_summary": "The mutant changes the day assignment in `getmmddyy`: `Get on: ((* day) = (dateinfo->tm_min)) ;` uses the current minute instead of `dateinfo->tm_mday`. The function still returns normally and produces no stdout or stderr, so those observed channels can match even when the pointed-to day value differs. The tried scenarios called the function with all pointers supplied and with only `day` supplied, but observed only `return`; neither checked the value written through `day`. In the program’s `dispatch` path, `getmmddyy` is called with a null day pointer, so this change does not affect that use. There is residual doubt because callers that provide `day` and inspect it can distinguish the mutant, except when the minute happens to equal the day of the month.",
+      "initial_time": "2026-11-15T18:18:45.640582852+00:00",
+      "end_time": "2026-11-15T18:19:42.017744018+00:00",
+      "generation_ms": 48851.078,
+      "execution_ms": 634.646,
+      "duration_ms": 49485.724,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-15T18:19:13.060239168+00:00",
+          "end_time": "2026-11-15T18:19:13.582003498+00:00",
+          "generation_ms": 27266.132,
+          "execution_ms": 321.288,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m262-a1",
+          "scenario": {
+            "id": "u-VSCR-m262-a1",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "Mutant 262 changes '*day = dateinfo->tm_mday' to '*day = dateinfo->tm_min' in getmmddyy. Calling getmmddyy with a non-null day array forces both versions to write through the day pointer: the original stores the day of month (1-31) while the mutant stores the current minute (0-59). Since the arrays passed in are reported with their final contents on the return channel, the observed day[0] value differs whenever tm_min != tm_mday - which is guaranteed whenever the current minute is 0 or greater than 31, and fails to distinguish only in the rare case the minute happens to equal the day of the month. Month and year outputs are untouched by the mutation and serve as sanity context on the same return observation.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3279,
+            "output": 3514,
+            "total": 6793,
+            "cached": 0,
+            "reasoning": 3282,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00039348,
+            "output": 0.0014056,
+            "total": 0.00179908,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 27587.42
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:19:35.482990180+00:00",
+          "end_time": "2026-11-15T18:19:35.991731217+00:00",
+          "generation_ms": 21584.946,
+          "execution_ms": 313.358,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m262-a2",
+          "scenario": {
+            "id": "u-VSCR-m262-a2",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "day": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "Pass only the day array so the void call exposes that array on the return channel. The original writes tm_mday, while the mutant writes tm_min.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3392,
+            "output": 1578,
+            "total": 4970,
+            "cached": 0,
+            "reasoning": 1512,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000423925,
+            "output": 0.000789,
+            "total": 0.001212925,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 21898.304
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9741.0,
+        "output": 5464.0,
+        "total": 15205.0,
+        "cached": 0.0,
+        "reasoning": 4992.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00120108,
+        "output": 0.0023806,
+        "total": 0.00358168,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3070,
+          "output": 372,
+          "total": 3442,
+          "cached": 0,
+          "reasoning": 198,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000383675,
+          "output": 0.000186,
+          "total": 0.000569675,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 263,
-      "status": "KILLED",
-      "killed_by_mutant_target": 252,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T04:45:17.741779561+01:00",
-      "end_time": "2026-10-19T04:45:17.866475923+01:00",
-      "duration_ms": 124.696,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-VSCR-m263-a2",
+      "rationality_summary": "The mutant changes `getmmddyy`’s day assignment from `dateinfo->tm_mday` to `dateinfo->tm_hour`. Its observable behaviour can still match in the tried scenarios because the function returns `void`, prints nothing, and the runner observed only the return value—not the values written through the `day` pointer. The two attempts called it with a non-null day pointer, but neither checked the resulting pointer contents or stdout/stderr. Residual doubt remains: a test that observes `*day` would generally distinguish the mutant, except when the hour happens to equal the day of the month.",
+      "initial_time": "2026-11-15T18:19:42.228293457+00:00",
+      "end_time": "2026-11-15T18:20:35.050772369+00:00",
+      "generation_ms": 46168.592,
+      "execution_ms": 663.551,
+      "duration_ms": 46832.143,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-15T18:20:05.693422331+00:00",
+          "end_time": "2026-11-15T18:20:06.275968733+00:00",
+          "generation_ms": 23311.036,
+          "execution_ms": 342.767,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m263-a1",
+          "scenario": {
+            "id": "u-VSCR-m263-a1",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    1
+                  ],
+                  "day": [
+                    1
+                  ],
+                  "year": [
+                    2020
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant replaces '*day = dateinfo->tm_mday' with '*day = dateinfo->tm_hour'. Calling getmmddyy with non-null month/day/year arrays makes the harness report the out-arrays on the return channel. The original stores the day of month (1-31) in day, while the mutant stores the current hour (0-23); these values differ at any run time where the hour is not equal to the day of the month, so the reported day array differs between original and mutant on the return channel. No pointer chaining is needed since the arrays themselves are the observed output.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3279,
+            "output": 2619,
+            "total": 5898,
+            "cached": 0,
+            "reasoning": 2427,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00039348,
+            "output": 0.0007857,
+            "total": 0.00117918,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 23653.803
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:20:29.450369578+00:00",
+          "end_time": "2026-11-15T18:20:29.968669147+00:00",
+          "generation_ms": 22857.556,
+          "execution_ms": 320.784,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m263-a2",
+          "scenario": {
+            "id": "u-VSCR-m263-a2",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [],
+                  "day": [
+                    0
+                  ],
+                  "year": []
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "Leave month and year null while observing the sole non-null array, day; the original stores tm_mday there, while the mutant stores tm_hour.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3393,
+            "output": 1594,
+            "total": 4987,
+            "cached": 0,
+            "reasoning": 1524,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00042405,
+            "output": 0.000797,
+            "total": 0.00122105,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 23178.34
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9751.0,
+        "output": 4540.0,
+        "total": 14291.0,
+        "cached": 0.0,
+        "reasoning": 4147.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00120233,
+        "output": 0.0017461999999999998,
+        "total": 0.00294853,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3079,
+          "output": 327,
+          "total": 3406,
+          "cached": 0,
+          "reasoning": 196,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.0003848,
+          "output": 0.0001635,
+          "total": 0.0005483,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 264,
-      "status": "KILLED",
-      "killed_by_mutant_target": 252,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T04:45:17.971673411+01:00",
-      "end_time": "2026-10-19T04:45:18.063997474+01:00",
-      "duration_ms": 92.324,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-VSCR-m264-a2",
+      "rationality_summary": "The `Get on:` change replaces the day assignment from `dateinfo->tm_mday` with `dateinfo->tm_gmtoff`, so the day pointer receives the timezone offset instead of the calendar day. The runner may still treat the mutant as equivalent because the attempted scenarios observed only the function’s return value, and this `void` function returns no meaningful value; neither stdout nor stderr was observed. Both attempts called `getmmddyy` with non-null day pointers, but the runner reported the original as valid and did not distinguish the mutant. This does not establish equivalence: if the pointed-to values were compared, the day would usually differ.",
+      "initial_time": "2026-11-15T18:20:35.257923873+00:00",
+      "end_time": "2026-11-15T18:21:00.555167732+00:00",
+      "generation_ms": 17776.596,
+      "execution_ms": 638.713,
+      "duration_ms": 18415.309,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-15T18:20:42.556840413+00:00",
+          "end_time": "2026-11-15T18:20:43.077465222+00:00",
+          "generation_ms": 7145.283,
+          "execution_ms": 321.091,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m264-a1",
+          "scenario": {
+            "id": "u-VSCR-m264-a1",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant replaces '*day = dateinfo->tm_mday' with '*day = dateinfo->tm_gmtoff'. Calling getmmddyy with a non-NULL day array forces the out-parameter to be written: the original stores the day of month (1-31) while the mutant stores the timezone offset in seconds (0 or a multiple of hundreds/thousands of seconds), so the array reported on the return channel differs between original and mutant.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3282,
+            "output": 2071,
+            "total": 5353,
+            "cached": 0,
+            "reasoning": 1930,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00039384,
+            "output": 0.0010355,
+            "total": 0.00142934,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 7466.374
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:20:54.024772718+00:00",
+          "end_time": "2026-11-15T18:20:54.538528610+00:00",
+          "generation_ms": 10631.313,
+          "execution_ms": 317.622,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m264-a2",
+          "scenario": {
+            "id": "u-VSCR-m264-a2",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [],
+                  "day": [
+                    0
+                  ],
+                  "year": []
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "Only day is non-null, so the void call reports that array. The original writes the day of the month; the mutant writes the timezone offset, distinguishing the results.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3398,
+            "output": 701,
+            "total": 4099,
+            "cached": 0,
+            "reasoning": 627,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000424675,
+            "output": 0.0003505,
+            "total": 0.000775175,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 10948.935
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9764.0,
+        "output": 3097.0,
+        "total": 12861.0,
+        "cached": 0.0,
+        "reasoning": 2742.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0012039400000000001,
+        "output": 0.0015485,
+        "total": 0.00275244,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3084,
+          "output": 325,
+          "total": 3409,
+          "cached": 0,
+          "reasoning": 185,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000385425,
+          "output": 0.0001625,
+          "total": 0.000547925,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 265,
-      "status": "KILLED",
-      "killed_by_mutant_target": 252,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T04:45:18.157082633+01:00",
-      "end_time": "2026-10-19T04:45:18.249577598+01:00",
-      "duration_ms": 92.49499999999999,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-VSCR-m265-a2",
+      "rationality_summary": "`Get on: ((* day) = (dateinfo->tm_isdst)) ;` replaces the original assignment of `dateinfo->tm_mday` to `*day`, so the day output is now the daylight-saving flag. The function is `void`, and the tested scenarios observed only its return, not the values written through its pointers; its return and any stdout or stderr can therefore match the original. The scenarios tried calls with month, day, and year pointers, and with only a day pointer, but neither checked the resulting day value. In normal program flow, `dispatch` calls `getmmddyy(0, 0, &curyear)`, so this changed assignment is skipped and calendar output is unaffected. The mutant may still be distinguishable by observing the day output for a date where `tm_mday` differs from `tm_isdst`, so equivalence remains uncertain.",
+      "initial_time": "2026-11-15T18:21:00.766473039+00:00",
+      "end_time": "2026-11-15T18:21:39.768371498+00:00",
+      "generation_ms": 32563.925,
+      "execution_ms": 741.781,
+      "duration_ms": 33305.706,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-15T18:21:10.517150230+00:00",
+          "end_time": "2026-11-15T18:21:11.145976169+00:00",
+          "generation_ms": 9594.696,
+          "execution_ms": 426.241,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m265-a1",
+          "scenario": {
+            "id": "u-VSCR-m265-a1",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "Call getmmddyy directly with non-NULL day pointer. The original writes dateinfo->tm_mday (day of month, 1-31) into day[0], while the mutant writes dateinfo->tm_isdst (0, 1, or -1). Since tm_mday is at least 1 and almost never equals tm_isdst, the reported day array on the return channel will differ between original and mutant. Note that dispatch calls getmmddyy(0,0,&curyear) with a NULL day pointer, so the mutation is skipped there; a direct call is required to reach the mutated assignment.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3298,
+            "output": 619,
+            "total": 3917,
+            "cached": 17,
+            "reasoning": 440,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00019737,
+            "output": 0.0001857,
+            "total": 0.00038307,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 10020.937
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:21:34.423071131+00:00",
+          "end_time": "2026-11-15T18:21:34.935240225+00:00",
+          "generation_ms": 22969.229,
+          "execution_ms": 315.54,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m265-a2",
+          "scenario": {
+            "id": "u-VSCR-m265-a2",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "day": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "Supply only the day array so the void call reports that array on the return channel. The original writes the current day of month, while the mutant writes the daylight-saving flag.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3394,
+            "output": 1969,
+            "total": 5363,
+            "cached": 0,
+            "reasoning": 1899,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000424175,
+            "output": 0.0009845,
+            "total": 0.001408675,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 23284.769
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9764.0,
+        "output": 2900.0,
+        "total": 12664.0,
+        "cached": 17.0,
+        "reasoning": 2463.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00100547,
+        "output": 0.0013261999999999998,
+        "total": 0.00233167,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3072,
+          "output": 312,
+          "total": 3384,
+          "cached": 0,
+          "reasoning": 124,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000383925,
+          "output": 0.000156,
+          "total": 0.000539925,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 266,
-      "status": "KILLED",
-      "killed_by_mutant_target": 252,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T04:45:18.341975233+01:00",
-      "end_time": "2026-10-19T04:45:18.432852160+01:00",
-      "duration_ms": 90.877,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-VSCR-m266-a2",
+      "rationality_summary": "The mutant changes the `day` output assignment from `dateinfo->tm_mday` to `dateinfo->tm_mon`, so a non-null day pointer receives the zero-based month instead of the day of the month. It may appear equivalent because `getmmddyy` returns `void` and produces no stdout or stderr; if the scenario runner observes only the return, the changed pointer value is invisible. The two tried scenarios passed non-null day pointers (first `-1`, then `0`) but observed only `return`, so neither compared the written values. There is still doubt because callers that inspect `*day`, or a runner that observes mutated arguments, can distinguish the mutant.",
+      "initial_time": "2026-11-15T18:21:39.978403118+00:00",
+      "end_time": "2026-11-15T18:22:42.768739557+00:00",
+      "generation_ms": 55976.964,
+      "execution_ms": 637.946,
+      "duration_ms": 56614.91,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-15T18:22:04.989783602+00:00",
+          "end_time": "2026-11-15T18:22:05.505091363+00:00",
+          "generation_ms": 24857.043,
+          "execution_ms": 317.409,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m266-a1",
+          "scenario": {
+            "id": "u-VSCR-m266-a1",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    -1
+                  ],
+                  "day": [
+                    -1
+                  ],
+                  "year": [
+                    -1
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant rewrites the day assignment inside getmmddyy from *day = dateinfo->tm_mday to *day = dateinfo->tm_mon (the get_on statement). The only caller in the program, dispatch, invokes getmmddyy(0, 0, &curyear) with a NULL day pointer, so the mutated statement is skipped and stdout would be identical; therefore getmmddyy must be called directly with a non-NULL day array to reach the mutation. Passing three one-element int arrays lets the guards (if (month), if (day), if (year)) all be true, so the mutated statement executes and writes through the day pointer. getmmddyy is void and its array arguments are reported on the return channel: the original stores tm_mday (range 1..31) into day, while the mutant stores tm_mon (range 0..11). These values differ on every date except the rare ones where the day-of-month equals the zero-based month index, so the reported day array distinguishes original from mutant on the return channel, while month (tm_mon+1) and year (tm_year) remain identical in both versions.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3279,
+            "output": 3482,
+            "total": 6761,
+            "cached": 0,
+            "reasoning": 3290,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00049185,
+            "output": 0.001741,
+            "total": 0.00223285,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 25174.452
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:22:36.938948388+00:00",
+          "end_time": "2026-11-15T18:22:37.457055266+00:00",
+          "generation_ms": 31119.921,
+          "execution_ms": 320.537,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m266-a2",
+          "scenario": {
+            "id": "u-VSCR-m266-a2",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant assigns the zero-based month to day instead of the day of the month, so observing the output arrays distinguishes it whenever those values differ.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3392,
+            "output": 2365,
+            "total": 5757,
+            "cached": 0,
+            "reasoning": 2293,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000423925,
+            "output": 0.0011825,
+            "total": 0.001606425,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 31440.458
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9753.0,
+        "output": 6152.0,
+        "total": 15905.0,
+        "cached": 0.0,
+        "reasoning": 5742.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00130095,
+        "output": 0.0030759999999999997,
+        "total": 0.00437695,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3082,
+          "output": 305,
+          "total": 3387,
+          "cached": 0,
+          "reasoning": 159,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000385175,
+          "output": 0.0001525,
+          "total": 0.000537675,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 267,
-      "status": "KILLED",
-      "killed_by_mutant_target": 252,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T04:45:18.525141240+01:00",
-      "end_time": "2026-10-19T04:45:18.617735255+01:00",
-      "duration_ms": 92.594,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-VSCR-m267-a2",
+      "rationality_summary": "The mutant changes the `day` assignment from `dateinfo->tm_mday` to `dateinfo->tm_year`. In `pcal`’s normal dispatch path, `getmmddyy` is called with a null day pointer, so that change has no effect on the calendar output. Two scenarios tried to pass a day buffer and then use it in `genweek`, but the original runner rejected both, so they provide no valid comparison. A direct caller that observes the day value could distinguish the mutant; the available attempts do not establish whether such a case is reachable or tested.",
+      "initial_time": "2026-11-15T18:22:42.986589166+00:00",
+      "end_time": "2026-11-15T18:25:26.107851684+00:00",
+      "generation_ms": 156218.902,
+      "execution_ms": 0.0,
+      "duration_ms": 156218.902,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-15T18:25:00.023103494+00:00",
+          "end_time": "2026-11-15T18:25:00.025376107+00:00",
+          "generation_ms": 136877.321,
+          "execution_ms": 0.0,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m267-a1",
+          "scenario": {
+            "id": "u-VSCR-m267-a1",
+            "steps": [
+              {
+                "call": "scenario_new_int",
+                "args": {
+                  "n": 7
+                },
+                "bind": "daybuf"
+              },
+              {
+                "call": "scenario_new_int",
+                "args": {
+                  "n": 1
+                },
+                "bind": "scratch"
+              },
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": "@scratch",
+                  "day": "@daybuf",
+                  "year": "@scratch"
+                }
+              },
+              {
+                "call": "genweek",
+                "args": {
+                  "week": "@daybuf",
+                  "weeknum": 1,
+                  "startday": 1,
+                  "daysinweek": 7,
+                  "numdays": 31
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The mutant replaces '*day = dateinfo->tm_mday' with '*day = dateinfo->tm_year'. Calling getmmddyy with a non-NULL day buffer makes the original store today's day-of-month (1-31) while the mutant stores tm_year (years since 1900, which is >= 100 for any modern run), so the stored values can never coincide. The same bound buffer is then passed to genweek as week[]: genweek prints week[0] with %2d on stdout and, being a void function taking one array, also reports the array on the return channel, so the original (e.g. 15) and the mutant (e.g. 125) produce visibly different output. month and year share a separate scratch int so the year write cannot clobber the day slot, and weeknum=1 keeps THESPLIT false so the only differing text is the day value itself.",
+          "validation": {
+            "original_runner_exit_code": null,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3279,
+            "output": 14248,
+            "total": 17527,
+            "cached": 0,
+            "reasoning": 13908,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000354132,
+            "output": 0.0049868,
+            "total": 0.005340932,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 136877.321
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:25:19.654999474+00:00",
+          "end_time": "2026-11-15T18:25:19.656977490+00:00",
+          "generation_ms": 19341.581,
+          "execution_ms": 0.0,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m267-a2",
+          "scenario": {
+            "id": "u-VSCR-m267-a2",
+            "steps": [
+              {
+                "call": "scenario_new_int",
+                "args": {
+                  "n": 7
+                },
+                "bind": "daybuf"
+              },
+              {
+                "call": "scenario_new_int",
+                "args": {
+                  "n": 1
+                },
+                "bind": "monthbuf"
+              },
+              {
+                "call": "scenario_new_int",
+                "args": {
+                  "n": 1
+                },
+                "bind": "yearbuf"
+              },
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": "@monthbuf",
+                  "day": "@daybuf",
+                  "year": "@yearbuf"
+                }
+              },
+              {
+                "call": "genweek",
+                "args": {
+                  "week": "@daybuf",
+                  "weeknum": 1,
+                  "startday": 1,
+                  "daysinweek": 7,
+                  "numdays": 31
+                }
+              }
+            ],
+            "observe": [
+              "stdout"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "genweek prints the first nonzero week entry. The original stores the current day of the month in daybuf[0], while the mutant stores tm_year there, so their printed output differs.",
+          "validation": {
+            "original_runner_exit_code": null,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3492,
+            "output": 1591,
+            "total": 5083,
+            "cached": 0,
+            "reasoning": 1418,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000436425,
+            "output": 0.0007955,
+            "total": 0.001231925,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 19341.581
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 10074.0,
+        "output": 16219.0,
+        "total": 26293.0,
+        "cached": 0.0,
+        "reasoning": 15580.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.001203357,
+        "output": 0.0059723,
+        "total": 0.007175656999999999,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3303,
+          "output": 380,
+          "total": 3683,
+          "cached": 0,
+          "reasoning": 254,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.0004128,
+          "output": 0.00019,
+          "total": 0.0006028,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 268,
-      "status": "KILLED",
-      "killed_by_mutant_target": 252,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T04:45:18.710497264+01:00",
-      "end_time": "2026-10-19T04:45:18.802359346+01:00",
-      "duration_ms": 91.862,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-VSCR-m268-a2",
+      "rationality_summary": "The `u-VSCR` mutant changes `getmmddyy`’s day assignment from `dateinfo->tm_mday` (day of the month) to `dateinfo->tm_wday` (day of the week). For the scenarios tried, the function’s `void` return and its lack of stdout/stderr output are unchanged; any difference is only in the value written through the `day` pointer. The runner tried two calls with zero-initialized arguments while observing return, stdout, and stderr, then a call with `day` initialized to 99 while observing only return; neither observation could expose the changed pointed-to value. The mutant may therefore appear equivalent under these observations, though it is not generally equivalent if callers can inspect `day`. There is residual uncertainty because the tested date could also make the two day values coincide, and the scenarios do not establish whether other runner observations expose argument mutations.",
+      "initial_time": "2026-11-15T18:25:26.332425408+00:00",
+      "end_time": "2026-11-15T18:26:04.064820862+00:00",
+      "generation_ms": 29475.782,
+      "execution_ms": 652.058,
+      "duration_ms": 30127.84,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-15T18:25:33.684012161+00:00",
+          "end_time": "2026-11-15T18:25:34.217615252+00:00",
+          "generation_ms": 7195.218,
+          "execution_ms": 327.671,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m268-a1",
+          "scenario": {
+            "id": "u-VSCR-m268-a1",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                }
+              },
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant replaces the assignment *day = dateinfo->tm_mday with *day = dateinfo->tm_wday. Calling getmmddyy with a non-NULL day pointer makes the original store the day of month (1-31) while the mutant stores the weekday (0-6) into the day array. These values differ for almost every possible current date, so the returned day array contents will differ between original and mutant on the return channel. Calling it twice just confirms the divergence is stable.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3298,
+            "output": 529,
+            "total": 3827,
+            "cached": 17,
+            "reasoning": 340,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00019737,
+            "output": 0.0001587,
+            "total": 0.00035607,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 7522.889
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:25:56.826112771+00:00",
+          "end_time": "2026-11-15T18:25:57.348794727+00:00",
+          "generation_ms": 22280.564,
+          "execution_ms": 324.387,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m268-a2",
+          "scenario": {
+            "id": "u-VSCR-m268-a2",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    99
+                  ],
+                  "year": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant writes tm_wday to day, while the original writes tm_mday; observing the output arrays should expose the differing day value.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3431,
+            "output": 1882,
+            "total": 5313,
+            "cached": 0,
+            "reasoning": 1811,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0004288,
+            "output": 0.000941,
+            "total": 0.0013698,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 22604.951
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9850.0,
+        "output": 2876.0,
+        "total": 12726.0,
+        "cached": 17.0,
+        "reasoning": 2424.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00101622,
+        "output": 0.0013322,
+        "total": 0.00234842,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3121,
+          "output": 465,
+          "total": 3586,
+          "cached": 0,
+          "reasoning": 273,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.00039005,
+          "output": 0.0002325,
+          "total": 0.00062255,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 269,
-      "status": "KILLED",
-      "killed_by_mutant_target": 252,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T04:45:18.899179066+01:00",
-      "end_time": "2026-10-19T04:45:18.992679386+01:00",
-      "duration_ms": 93.5,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-VSCR-m269-a2",
+      "rationality_summary": "The mutant changes `getmmddyy`’s day assignment from `dateinfo->tm_mday` (day of the month) to `dateinfo->tm_yday` (zero-based day of the year). The function has no return value and prints nothing, so a scenario runner observing only return value, stdout, and stderr may see no difference even when the pointed-to day changes. The first attempted scenario passed month, day, and year pointers and observed return/stdout/stderr; the second passed only a day pointer and observed the return value. Both left the mutant alive, consistent with the runner not comparing values written through arguments. Residual doubt remains: a caller that reads `*day` would generally observe different values, so this is only a possible equivalent under the runner’s observations, not generally equivalent behavior.",
+      "initial_time": "2026-11-15T18:26:04.280927898+00:00",
+      "end_time": "2026-11-15T18:26:30.584693108+00:00",
+      "generation_ms": 16939.401,
+      "execution_ms": 645.062,
+      "duration_ms": 17584.463,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-15T18:26:09.416933849+00:00",
+          "end_time": "2026-11-15T18:26:09.936453994+00:00",
+          "generation_ms": 4976.176,
+          "execution_ms": 321.954,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m269-a1",
+          "scenario": {
+            "id": "u-VSCR-m269-a1",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                },
+                "bind": "res"
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant replaces *day = dateinfo->tm_mday with *day = dateinfo->tm_yday. Calling getmmddyy with a day output array makes the mutant store the zero-based day-of-year while the original stores the day-of-month; these values always differ (e.g., in January tm_yday = tm_mday - 1, and later months differ by even more). Observing the return channel, which reports the array contents written by this void function, will show the differing day value between original and mutant.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3282,
+            "output": 680,
+            "total": 3962,
+            "cached": 0,
+            "reasoning": 510,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0004923,
+            "output": 0.00034,
+            "total": 0.0008323,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 5298.13
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:26:22.219874358+00:00",
+          "end_time": "2026-11-15T18:26:22.744598601+00:00",
+          "generation_ms": 11963.225,
+          "execution_ms": 323.108,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m269-a2",
+          "scenario": {
+            "id": "u-VSCR-m269-a2",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [],
+                  "day": [
+                    0
+                  ],
+                  "year": []
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "Leave only the day output buffer nonempty so its value is observable. The original stores the day of the month, while the mutant stores the zero-based day of the year; these values differ.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3405,
+            "output": 826,
+            "total": 4231,
+            "cached": 0,
+            "reasoning": 747,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00042555,
+            "output": 0.000413,
+            "total": 0.00083855,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 12286.333
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9778.0,
+        "output": 2077.0,
+        "total": 11855.0,
+        "cached": 0.0,
+        "reasoning": 1655.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00130415,
+        "output": 0.0010385,
+        "total": 0.00234265,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3091,
+          "output": 571,
+          "total": 3662,
+          "cached": 0,
+          "reasoning": 398,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.0003863,
+          "output": 0.0002855,
+          "total": 0.0006718,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 270,
-      "status": "KILLED",
-      "killed_by_mutant_target": 252,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T04:45:19.085221098+01:00",
-      "end_time": "2026-10-19T04:45:19.177802757+01:00",
-      "duration_ms": 92.581,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-VSCR-m270-a2",
+      "rationality_summary": "The mutant changes the year assignment from `dateinfo->tm_year` to `dateinfo->tm_sec`, so a supplied year pointer receives the current seconds value instead of the year offset from 1900. A direct `getmmddyy` call returns `void`, and the runner’s return-only observation does not expose the value written through that pointer. The first attempt also called `dispatch` and observed stdout, but that setup did not produce a detected difference; the second observed only the return from `getmmddyy`. The mutant is still meaningfully different: `dispatch` uses the assigned year to generate calendar output, so a scenario that reliably checks that output could distinguish it. There is residual doubt because the tried scenarios did not make the changed year value directly observable, and the output depends on the runner’s date/time environment.",
+      "initial_time": "2026-11-15T18:26:30.800076316+00:00",
+      "end_time": "2026-11-15T18:27:16.075701037+00:00",
+      "generation_ms": 32076.177,
+      "execution_ms": 641.774,
+      "duration_ms": 32717.951,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-15T18:26:52.729264533+00:00",
+          "end_time": "2026-11-15T18:26:53.261283758+00:00",
+          "generation_ms": 21769.7,
+          "execution_ms": 321.305,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m270-a1",
+          "scenario": {
+            "id": "u-VSCR-m270-a1",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                }
+              },
+              {
+                "call": "dispatch",
+                "args": {
+                  "argc": 1,
+                  "argv": ""
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant replaces '*year = dateinfo->tm_year' with '*year = dateinfo->tm_sec'. Step 1 calls getmmddyy with a non-NULL year array, so the original stores tm_year (>= 125 for any modern run date) while the mutant stores tm_sec, which is always in [0, 60]; the written array contents are reported on the return channel and can never coincide. Step 2 (dispatch with no arguments) feeds the same value into curyear and adds 1900: the original prints twelve months of the current year (2025+), while the mutant prints twelve months of some year in 1900-1960, so the calendars on stdout differ as well. Either observation alone kills the mutant.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3279,
+            "output": 3203,
+            "total": 6482,
+            "cached": 0,
+            "reasoning": 2948,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00039348,
+            "output": 0.0012812,
+            "total": 0.00167468,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 22091.005
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:27:03.888953217+00:00",
+          "end_time": "2026-11-15T18:27:04.406524713+00:00",
+          "generation_ms": 10306.477,
+          "execution_ms": 320.469,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m270-a2",
+          "scenario": {
+            "id": "u-VSCR-m270-a2",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [],
+                  "day": [],
+                  "year": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "With only the year array active, the call exposes the written value on the return channel. The original writes tm_year, while the mutant writes tm_sec; these values differ for the current date.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3416,
+            "output": 763,
+            "total": 4179,
+            "cached": 0,
+            "reasoning": 683,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000426925,
+            "output": 0.0003815,
+            "total": 0.000808425,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 10626.946
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9797.0,
+        "output": 4702.0,
+        "total": 14499.0,
+        "cached": 0.0,
+        "reasoning": 4192.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0012080799999999998,
+        "output": 0.0020307,
+        "total": 0.00323878,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3102,
+          "output": 736,
+          "total": 3838,
+          "cached": 0,
+          "reasoning": 561,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000387675,
+          "output": 0.000368,
+          "total": 0.000755675,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 271,
-      "status": "KILLED",
-      "killed_by_mutant_target": 252,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T04:45:19.269664719+01:00",
-      "end_time": "2026-10-19T04:45:19.361692333+01:00",
-      "duration_ms": 92.02799999999999,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-VSCR-m271-a2",
+      "rationality_summary": "The mutant changes `getmmddyy` so that a requested year receives `dateinfo->tm_min` (0–59) instead of `dateinfo->tm_year`. In the direct `getmmddyy` scenario, only the function’s return is observed, so the changed value written through the year pointer is not part of the observation. The runner also tried `dispatch` with no arguments and observed return, stdout, and stderr; that call uses the year and would normally be expected to produce different calendar output. Both scenarios were reported as not killing the mutant, but that result does not establish equivalence: it may reflect limitations in how the runner captures or compares these effects. I would still expect the default `dispatch` output to differ in ordinary conditions, so residual doubt is substantial.",
+      "initial_time": "2026-11-15T18:27:16.289151982+00:00",
+      "end_time": "2026-11-15T18:27:44.113651530+00:00",
+      "generation_ms": 18046.104,
+      "execution_ms": 681.883,
+      "duration_ms": 18727.987,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-15T18:27:28.431908146+00:00",
+          "end_time": "2026-11-15T18:27:28.951181045+00:00",
+          "generation_ms": 11987.104,
+          "execution_ms": 320.074,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m271-a1",
+          "scenario": {
+            "id": "u-VSCR-m271-a1",
+            "steps": [
+              {
+                "call": "dispatch",
+                "args": {
+                  "argc": 1,
+                  "argv": "pcal"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "Calling dispatch with argc=1 skips the argument-parsing loop (so the char[] argv is never dereferenced) and directly executes getmmddyy(0, 0, &curyear), which reaches the mutated statement with a non-NULL year pointer. In the original, *year = dateinfo->tm_year (e.g., 125), so after 'curyear += 1900' the output header prints the current year (e.g., 2025) and genmonth renders that year's twelve month calendars. In the mutant, *year = dateinfo->tm_min (0-59), so curyear becomes 1900-1959, yielding an entirely different year header and different calendar layouts (leap-year pattern, start weekdays) on stdout. Since tm_min <= 59 can never equal tm_year (~125 at present), the original and mutant outputs on stdout necessarily differ, killing the mutant.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3280,
+            "output": 2677,
+            "total": 5957,
+            "cached": 0,
+            "reasoning": 2441,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000492,
+            "output": 0.0013385,
+            "total": 0.0018305,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 12307.178
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:27:35.334904143+00:00",
+          "end_time": "2026-11-15T18:27:35.897224489+00:00",
+          "generation_ms": 6059.0,
+          "execution_ms": 361.809,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m271-a2",
+          "scenario": {
+            "id": "u-VSCR-m271-a2",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "A non-null year pointer reaches the mutated assignment. The original stores tm_year (years since 1900), while the mutant stores tm_min, so the returned output arrays differ.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3390,
+            "output": 414,
+            "total": 3804,
+            "cached": 0,
+            "reasoning": 335,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000423675,
+            "output": 0.000207,
+            "total": 0.000630675,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 6420.809
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9750.0,
+        "output": 3753.0,
+        "total": 13503.0,
+        "cached": 0.0,
+        "reasoning": 3271.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0013006,
+        "output": 0.0018765000000000001,
+        "total": 0.0031771,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3080,
+          "output": 662,
+          "total": 3742,
+          "cached": 0,
+          "reasoning": 495,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000384925,
+          "output": 0.000331,
+          "total": 0.000715925,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 272,
-      "status": "KILLED",
-      "killed_by_mutant_target": 252,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T04:45:19.454467718+01:00",
-      "end_time": "2026-10-19T04:45:19.547666740+01:00",
-      "duration_ms": 93.199,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-VSCR-m272-a2",
+      "rationality_summary": "The mutant changes `getmmddyy` so that the year output receives `dateinfo->tm_hour` instead of `dateinfo->tm_year`. That can alter the default year used by `dispatch`—and therefore the calendar printed—but it has no effect when `-y` supplies a year that overrides the default. The attempted no-argument `dispatch` scenario observed return, stdout, and stderr, while the direct `getmmddyy` scenario observed only the return value, not the year written through its pointer. Since `getmmddyy` is `void`, that direct observation cannot reveal the changed output parameter. The no-argument run should normally make the bad year visible in stdout, so its failure to kill the mutant leaves doubt about the runner’s date handling or comparison; this is not evidence that the mutant is equivalent.",
+      "initial_time": "2026-11-15T18:27:44.331623952+00:00",
+      "end_time": "2026-11-15T18:28:26.707872430+00:00",
+      "generation_ms": 31064.012,
+      "execution_ms": 637.131,
+      "duration_ms": 31701.143,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-15T18:28:09.842894813+00:00",
+          "end_time": "2026-11-15T18:28:10.360622831+00:00",
+          "generation_ms": 25354.834,
+          "execution_ms": 318.452,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m272-a1",
+          "scenario": {
+            "id": "u-VSCR-m272-a1",
+            "steps": [
+              {
+                "call": "dispatch",
+                "args": {
+                  "argc": 1,
+                  "argv": "pcal"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "dispatch begins with getmmddyy(0, 0, &curyear), passing a non-NULL year pointer, which executes the mutated statement (*year = dateinfo->tm_hour) instead of the original (*year = dateinfo->tm_year). The mutant therefore stores the current hour (0-23) as the years-since-1900 value, so after 'curyear += 1900' it produces a year in 1900-1923, while the original produces the real current year (e.g., 2025). That year is printed in every month header ('%-4d') and drives jan1, isleapyear, and dayofweek, so all twelve generated month calendars differ on stdout between original and mutant. With argc=1 the argument-parsing loop never runs, so the call proceeds straight to the calendar printing and terminates normally.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3280,
+            "output": 2863,
+            "total": 6143,
+            "cached": 0,
+            "reasoning": 2615,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00035424,
+            "output": 0.00100205,
+            "total": 0.00135629,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 25673.286
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:28:16.397032430+00:00",
+          "end_time": "2026-11-15T18:28:16.911500501+00:00",
+          "generation_ms": 5709.178,
+          "execution_ms": 318.679,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m272-a2",
+          "scenario": {
+            "id": "u-VSCR-m272-a2",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": 0,
+                  "day": 0,
+                  "year": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "Only the year pointer is non-null, so the return channel exposes its updated value. The original writes tm_year, while the mutant writes tm_hour; these values differ.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3390,
+            "output": 412,
+            "total": 3802,
+            "cached": 0,
+            "reasoning": 335,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000423675,
+            "output": 0.000206,
+            "total": 0.000629675,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 6027.857
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9750.0,
+        "output": 3838.0,
+        "total": 13588.0,
+        "cached": 0.0,
+        "reasoning": 3336.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00116284,
+        "output": 0.00148955,
+        "total": 0.00265239,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3080,
+          "output": 563,
+          "total": 3643,
+          "cached": 0,
+          "reasoning": 386,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000384925,
+          "output": 0.0002815,
+          "total": 0.000666425,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 273,
-      "status": "KILLED",
-      "killed_by_mutant_target": 252,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T04:45:19.640313972+01:00",
-      "end_time": "2026-10-19T04:45:19.732325227+01:00",
-      "duration_ms": 92.012,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-VSCR-m273-a2",
+      "rationality_summary": "`Get on: ((* year) = (dateinfo->tm_gmtoff)) ;` replaces the assignment of `tm_year` with the timezone offset in seconds. Since `getmmddyy` is `void`, its return is unchanged; a call that observes only the return cannot detect the changed year pointer value. The attempted scenarios called it once with null output pointers before `dispatch` (observing stdout) and once with a year pointer (observing only return); neither killed the mutant. However, `dispatch` uses the altered year to print calendars, so its stdout would normally differ from the original, making survival surprising. There is residual doubt that the runner’s output comparison or environment masked that difference; this is not clearly equivalent.",
+      "initial_time": "2026-11-15T18:28:26.926938909+00:00",
+      "end_time": "2026-11-15T18:29:45.155738527+00:00",
+      "generation_ms": 68438.729,
+      "execution_ms": 643.355,
+      "duration_ms": 69082.084,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-15T18:29:12.809674509+00:00",
+          "end_time": "2026-11-15T18:29:13.336099304+00:00",
+          "generation_ms": 45724.511,
+          "execution_ms": 324.037,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m273-a1",
+          "scenario": {
+            "id": "u-VSCR-m273-a1",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                }
+              },
+              {
+                "call": "dispatch",
+                "args": {
+                  "argc": 1,
+                  "argv": "pcal"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant swaps the year assignment: original stores dateinfo->tm_year (years since 1900, e.g. 125) while the mutant stores dateinfo->tm_gmtoff (UTC offset in seconds, e.g. 0 or -18000). Step 1 calls getmmddyy with a non-NULL year array, which reaches the mutated statement 'if (year) *year = ...'; the year array reported on the return channel therefore holds tm_year in the original but tm_gmtoff in the mutant, and these values can never coincide for any real timezone. Step 2 gives an independent witness through a caller: dispatch(1, ...) invokes getmmddyy(0, 0, &curyear) and prints curyear+1900 in every month header before generating the calendars. The original prints the current year (e.g. 2025) with its calendar layout, whereas the mutant prints 1900+tm_gmtoff (e.g. 1900 or a negative year), changing both the printed year and the day-of-week layout computed by jan1/dayofweek, so stdout differs as well.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3284,
+            "output": 5898,
+            "total": 9182,
+            "cached": 0,
+            "reasoning": 5556,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00039408,
+            "output": 0.0023592,
+            "total": 0.00275328,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 46048.548
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:29:36.372772143+00:00",
+          "end_time": "2026-11-15T18:29:36.887550250+00:00",
+          "generation_ms": 22714.218,
+          "execution_ms": 319.318,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m273-a2",
+          "scenario": {
+            "id": "u-VSCR-m273-a2",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [],
+                  "day": [],
+                  "year": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "Leave month and day unset so the only output array is year; its value differs between tm_year and tm_gmtoff.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3424,
+            "output": 2019,
+            "total": 5443,
+            "cached": 0,
+            "reasoning": 1952,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000427925,
+            "output": 0.0010095,
+            "total": 0.001437425,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 23033.536
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9818.0,
+        "output": 8534.0,
+        "total": 18352.0,
+        "cached": 0.0,
+        "reasoning": 7968.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00121068,
+        "output": 0.0036772000000000003,
+        "total": 0.00488788,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3110,
+          "output": 617,
+          "total": 3727,
+          "cached": 0,
+          "reasoning": 460,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000388675,
+          "output": 0.0003085,
+          "total": 0.000697175,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 274,
-      "status": "KILLED",
-      "killed_by_mutant_target": 252,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T04:45:19.833112886+01:00",
-      "end_time": "2026-10-19T04:45:19.943637973+01:00",
-      "duration_ms": 110.52499999999999,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-VSCR-m274-a2",
+      "rationality_summary": "The mutation changes `getmmddyy`’s year output from `dateinfo->tm_year` to `dateinfo->tm_mday`, so callers receive the day of the month instead of the year. A direct call may still look equivalent because the function returns no value and prints nothing, while the scenario runner observes return value and output streams rather than the values written through pointers. The scenarios tried a direct call followed by `dispatch`, and a separate default `dispatch` call, observing stdout; neither killed the mutant. Since `dispatch` uses the returned year to choose the calendar heading and layout, the mutant should generally produce different stdout there, with no stderr difference expected. The survival may therefore reflect limits or quirks in how the runner supplies arguments or compares output, but without observing the written pointer value—or testing a controlled date and explicit year—the result leaves some doubt.",
+      "initial_time": "2026-11-15T18:29:45.375891953+00:00",
+      "end_time": "2026-11-15T18:31:54.165532151+00:00",
+      "generation_ms": 118915.231,
+      "execution_ms": 646.398,
+      "duration_ms": 119561.629,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-15T18:31:20.943890215+00:00",
+          "end_time": "2026-11-15T18:31:21.467702070+00:00",
+          "generation_ms": 95413.567,
+          "execution_ms": 324.149,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m274-a1",
+          "scenario": {
+            "id": "u-VSCR-m274-a1",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                }
+              },
+              {
+                "call": "dispatch",
+                "args": {
+                  "argc": 1,
+                  "argv": "pcal"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant replaces *year = dateinfo->tm_year with *year = dateinfo->tm_mday in getmmddyy. Step 1 calls getmmddyy with writable buffers for all three out-params: the year buffer receives tm_year (e.g. 125, years since 1900) in the original but tm_mday (1-31) in the mutant, a guaranteed difference on the return channel since out-arrays are reported there. Step 2 calls dispatch with argc=1 so the argument-parsing loop is skipped and byebye/exit never fires; dispatch internally calls getmmddyy(0, 0, &curyear), adds 1900, and prints twelve monthly calendars. The original prints the current year (>= 2024) in the headers, while the mutant prints 1900 + day-of-month (at most 1931), so the year headers and the resulting calendar layouts on stdout necessarily differ, killing the mutant even if the direct array reporting in step 1 is unavailable.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3282,
+            "output": 8383,
+            "total": 11665,
+            "cached": 0,
+            "reasoning": 8067,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00039384,
+            "output": 0.0025149,
+            "total": 0.00290874,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 95737.716
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:31:45.284022288+00:00",
+          "end_time": "2026-11-15T18:31:45.807273389+00:00",
+          "generation_ms": 23501.664,
+          "execution_ms": 322.249,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m274-a2",
+          "scenario": {
+            "id": "u-VSCR-m274-a2",
+            "steps": [
+              {
+                "call": "dispatch",
+                "args": {
+                  "argc": 1,
+                  "argv": "pcal"
+                }
+              }
+            ],
+            "observe": [
+              "stdout"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "dispatch calls getmmddyy to set the calendar year. The original uses tm_year, while the mutant uses tm_mday, so the printed year and calendar differ.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3420,
+            "output": 2138,
+            "total": 5558,
+            "cached": 0,
+            "reasoning": 2068,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000427425,
+            "output": 0.001069,
+            "total": 0.001496425,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 23823.913
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9803.0,
+        "output": 11220.0,
+        "total": 21023.0,
+        "cached": 0.0,
+        "reasoning": 10651.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.001208815,
+        "output": 0.0039334,
+        "total": 0.005142215,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3101,
+          "output": 699,
+          "total": 3800,
+          "cached": 0,
+          "reasoning": 516,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.00038755,
+          "output": 0.0003495,
+          "total": 0.00073705,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 275,
-      "status": "KILLED",
-      "killed_by_mutant_target": 252,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T04:45:20.044756749+01:00",
-      "end_time": "2026-10-19T04:45:20.146206928+01:00",
-      "duration_ms": 101.45,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-VSCR-m275-a2",
+      "rationality_summary": "The mutant changes `getmmddyy` so the year output receives `dateinfo->tm_isdst` (usually 0 or 1) instead of `dateinfo->tm_year`; `dispatch` then adds 1900, so it would normally print a different calendar year and calendar layout. The default `dispatch` scenario was tried while observing return value, stdout, and stderr, but the runner reported no kill. A direct `getmmddyy` call with writable month, day, and year arguments was also tried, observing the return value only, which would not reveal the changed year through that observation. Thus it may appear equivalent if the runner does not compare the modified output argument or if the relevant output is not captured as expected. There is residual doubt: under ordinary execution, the changed year should affect `dispatch`’s stdout, so this may reflect a limitation of the scenarios or runner rather than true equivalence.",
+      "initial_time": "2026-11-15T18:31:54.376474035+00:00",
+      "end_time": "2026-11-15T18:32:29.705311369+00:00",
+      "generation_ms": 23436.039,
+      "execution_ms": 663.057,
+      "duration_ms": 24099.096,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-15T18:32:09.462778080+00:00",
+          "end_time": "2026-11-15T18:32:09.997757563+00:00",
+          "generation_ms": 14936.124,
+          "execution_ms": 335.241,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m275-a1",
+          "scenario": {
+            "id": "u-VSCR-m275-a1",
+            "steps": [
+              {
+                "call": "dispatch",
+                "args": {
+                  "argc": 1,
+                  "argv": "pcal"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "dispatch with argc=1 skips argument parsing and calls getmmddyy(0, 0, &curyear), which executes the mutated year assignment with a non-NULL year pointer. In the original, *year = tm_year (years since 1900, e.g. 125), so after 'curyear += 1900' the calendars are generated for the current year (e.g. 2025). In the mutant, *year = tm_isdst, which is only -1, 0, or 1, so curyear becomes 1899-1901. The year printed in each month header and every calendar layout (jan1 and dayofweek both depend on the year) differ, so the stdout of the original and the mutant diverge.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3282,
+            "output": 3348,
+            "total": 6630,
+            "cached": 0,
+            "reasoning": 3125,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0004923,
+            "output": 0.001674,
+            "total": 0.0021663,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 15271.365
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:32:18.823470649+00:00",
+          "end_time": "2026-11-15T18:32:19.352075976+00:00",
+          "generation_ms": 8499.915,
+          "execution_ms": 327.816,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m275-a2",
+          "scenario": {
+            "id": "u-VSCR-m275-a2",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The original stores the current year’s tm_year value in year; the mutant stores tm_isdst instead. Observing the output arrays should expose the differing year value.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3392,
+            "output": 528,
+            "total": 3920,
+            "cached": 0,
+            "reasoning": 452,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000423925,
+            "output": 0.000264,
+            "total": 0.000687925,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 8827.731
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9756.0,
+        "output": 4572.0,
+        "total": 14328.0,
+        "cached": 0.0,
+        "reasoning": 4078.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0013014,
+        "output": 0.002286,
+        "total": 0.0035874,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3082,
+          "output": 696,
+          "total": 3778,
+          "cached": 0,
+          "reasoning": 501,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000385175,
+          "output": 0.000348,
+          "total": 0.000733175,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 276,
-      "status": "KILLED",
-      "killed_by_mutant_target": 252,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T04:45:20.240975505+01:00",
-      "end_time": "2026-10-19T04:45:20.334023488+01:00",
-      "duration_ms": 93.048,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-VSCR-m276-a2",
+      "rationality_summary": "The mutant changes `getmmddyy`’s year output assignment from `dateinfo->tm_year` to `dateinfo->tm_mon`, so a caller that inspects `*year` would generally see a different value. However, this function returns `void` and prints nothing, and the scenarios observe only return value, stdout, and stderr—not the values written through the pointer arguments. The attempts used non-null output pointers, including one call with all three pointers present, but neither could expose the changed year value under those observations. The residual doubt is that the mutant is not behaviorally equivalent when callers can inspect output parameters; it is only indistinguishable under this runner’s observation model.",
+      "initial_time": "2026-11-15T18:32:29.952395823+00:00",
+      "end_time": "2026-11-15T18:32:58.586658974+00:00",
+      "generation_ms": 22153.581,
+      "execution_ms": 618.708,
+      "duration_ms": 22772.289,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-15T18:32:37.826733436+00:00",
+          "end_time": "2026-11-15T18:32:38.319760786+00:00",
+          "generation_ms": 7715.277,
+          "execution_ms": 295.242,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m276-a1",
+          "scenario": {
+            "id": "u-VSCR-m276-a1",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                }
+              },
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant replaces *year = dateinfo->tm_year with *year = dateinfo->tm_mon. Calling getmmddyy with a non-NULL year pointer makes the original write tm_year (e.g., 125) while the mutant writes tm_mon (0-11), which always differ, so the returned year array differs on the return channel.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3297,
+            "output": 371,
+            "total": 3668,
+            "cached": 17,
+            "reasoning": 212,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00019731,
+            "output": 0.0001113,
+            "total": 0.00030861,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 8010.519
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:32:53.089978646+00:00",
+          "end_time": "2026-11-15T18:32:53.614173959+00:00",
+          "generation_ms": 14438.304,
+          "execution_ms": 323.466,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m276-a2",
+          "scenario": {
+            "id": "u-VSCR-m276-a2",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [],
+                  "day": [],
+                  "year": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "With only the year array provided, the return channel exposes the value written through it. The original writes tm_year, while the mutant writes tm_mon, so the values differ.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3430,
+            "output": 1005,
+            "total": 4435,
+            "cached": 0,
+            "reasoning": 929,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000428675,
+            "output": 0.0005025,
+            "total": 0.000931175,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 14761.77
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9843.0,
+        "output": 1722.0,
+        "total": 11565.0,
+        "cached": 17.0,
+        "reasoning": 1340.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00101541,
+        "output": 0.0007868,
+        "total": 0.00180221,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3116,
+          "output": 346,
+          "total": 3462,
+          "cached": 0,
+          "reasoning": 199,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000389425,
+          "output": 0.000173,
+          "total": 0.000562425,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 277,
-      "status": "KILLED",
-      "killed_by_mutant_target": 252,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T04:45:20.427781908+01:00",
-      "end_time": "2026-10-19T04:45:20.520648081+01:00",
-      "duration_ms": 92.867,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-VSCR-m277-a2",
+      "rationality_summary": "The mutant changes `getmmddyy` so that, when `year` is non-null, it stores `dateinfo->tm_wday` (day of the week) instead of `dateinfo->tm_year`. The direct `getmmddyy` attempt observed only the return value, but this function is `void`, so it did not observe the changed value written through the pointer. A second attempt called `dispatch` with default arguments and observed stdout; it did not distinguish the mutant in that scenario. That result may reflect limits of the runner’s setup or observation rather than equivalent calendar output: `dispatch` adds 1900 to the assigned value, so the mutant can print a different year and calendar. Thus, equivalence remains doubtful, especially for runs that exercise the default-year path and capture its output.",
+      "initial_time": "2026-11-15T18:32:58.812024881+00:00",
+      "end_time": "2026-11-15T18:33:22.755398846+00:00",
+      "generation_ms": 15174.236,
+      "execution_ms": 645.679,
+      "duration_ms": 15819.915,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-15T18:33:07.957938989+00:00",
+          "end_time": "2026-11-15T18:33:08.482115255+00:00",
+          "generation_ms": 8985.059,
+          "execution_ms": 324.826,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m277-a1",
+          "scenario": {
+            "id": "u-VSCR-m277-a1",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant replaces *year = dateinfo->tm_year with *year = dateinfo->tm_wday. Calling getmmddyy with a non-null year pointer makes the original write tm_year (years since 1900, roughly 125) while the mutant writes tm_wday (0-6). These values can never coincide, so the year array reported on the return channel will differ between original and mutant.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3299,
+            "output": 514,
+            "total": 3813,
+            "cached": 17,
+            "reasoning": 380,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00019743,
+            "output": 0.0001542,
+            "total": 0.00035163,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 9309.885
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:33:14.998586378+00:00",
+          "end_time": "2026-11-15T18:33:15.520787646+00:00",
+          "generation_ms": 6189.177,
+          "execution_ms": 320.853,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m277-a2",
+          "scenario": {
+            "id": "u-VSCR-m277-a2",
+            "steps": [
+              {
+                "call": "dispatch",
+                "args": {
+                  "argc": 1,
+                  "argv": ""
+                }
+              }
+            ],
+            "observe": [
+              "stdout"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "dispatch calls getmmddyy and prints calendars using the returned year. The mutant substitutes the current weekday for tm_year, so it prints a calendar for 1900–1906 instead of the current year.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3395,
+            "output": 510,
+            "total": 3905,
+            "cached": 0,
+            "reasoning": 433,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0004243,
+            "output": 0.000255,
+            "total": 0.0006793,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 6510.03
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9768.0,
+        "output": 1572.0,
+        "total": 11340.0,
+        "cached": 17.0,
+        "reasoning": 1189.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.001005905,
+        "output": 0.0006832,
+        "total": 0.001689105,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3074,
+          "output": 548,
+          "total": 3622,
+          "cached": 0,
+          "reasoning": 376,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000384175,
+          "output": 0.000274,
+          "total": 0.000658175,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 278,
-      "status": "KILLED",
-      "killed_by_mutant_target": 252,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
       "function_under_testing": "getmmddyy",
-      "test_case_number": 1,
-      "rationality_summary": null,
-      "initial_time": "2026-10-19T04:45:20.616548096+01:00",
-      "end_time": "2026-10-19T04:45:20.708338233+01:00",
-      "duration_ms": 91.78999999999999,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-VSCR-m278-a2",
+      "rationality_summary": "The mutant changes `getmmddyy` so that `*year` receives `dateinfo->tm_yday` (day of year) instead of `dateinfo->tm_year` (years since 1900). A direct call returns `void`, and the runner observed only the return value, not the modified pointer, so that call could not expose the difference. The combined scenario also ran `dispatch` and observed stdout; however, if the environment’s day-of-year happened to equal `tm_year`, the generated calendar could be unchanged. The attempts covered a call with month/day/year pointers followed by `dispatch`, and a year-only call. Residual doubt remains because the year assignment is generally wrong and different dates should cause `dispatch` to print a different calendar.",
+      "initial_time": "2026-11-15T18:33:22.978882148+00:00",
+      "end_time": "2026-11-15T18:34:20.817409107+00:00",
+      "generation_ms": 47635.108,
+      "execution_ms": 646.806,
+      "duration_ms": 48281.914,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-15T18:33:57.191032787+00:00",
+          "end_time": "2026-11-15T18:33:57.714246431+00:00",
+          "generation_ms": 34049.514,
+          "execution_ms": 321.549,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m278-a1",
+          "scenario": {
+            "id": "u-VSCR-m278-a1",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "month": [
+                    0
+                  ],
+                  "day": [
+                    0
+                  ],
+                  "year": [
+                    0
+                  ]
+                }
+              },
+              {
+                "call": "dispatch",
+                "args": {
+                  "argc": 1,
+                  "argv": "pcal"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "Mutant 278 replaces '*year = dateinfo->tm_year' with '*year = dateinfo->tm_yday' in getmmddyy, so any non-NULL year pointer receives the day-of-year (0..365) instead of years-since-1900. Step 1 calls getmmddyy directly with a non-NULL year array so the harness can expose the written year value on the return channel (original writes tm_year, e.g. 125; mutant writes tm_yday). Step 2 calls dispatch with argc=1 so no byebye path runs; dispatch internally executes getmmddyy(0,0,&curyear) and then does curyear += 1900 before printing twelve month calendars. The original prints headers and grids for the real current year (tm_year+1900), while the mutant prints calendars for tm_yday+1900 (a year in 1900..2265), changing both the '%-4d' year in each header and every jan1/dayofweek/isleapyear-dependent grid on stdout. The outputs differ on stdout (and possibly on the return channel from step 1) for every date except the rare day where tm_yday == tm_year.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3282,
+            "output": 5320,
+            "total": 8602,
+            "cached": 0,
+            "reasoning": 4959,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0004923,
+            "output": 0.00266,
+            "total": 0.0031523,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 34371.063
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-15T18:34:11.625398638+00:00",
+          "end_time": "2026-11-15T18:34:12.148064369+00:00",
+          "generation_ms": 13585.594,
+          "execution_ms": 325.257,
+          "function_under_testing": "getmmddyy",
+          "scenario_id": "u-VSCR-m278-a2",
+          "scenario": {
+            "id": "u-VSCR-m278-a2",
+            "steps": [
+              {
+                "call": "getmmddyy",
+                "args": {
+                  "year": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "With month and day left null, the sole output array exposes the year value: the original writes tm_year, while the mutant writes tm_yday.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 3420,
+            "output": 1230,
+            "total": 4650,
+            "cached": 0,
+            "reasoning": 1165,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000427425,
+            "output": 0.000615,
+            "total": 0.001042425,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 13910.851
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 9800.0,
+        "output": 7330.0,
+        "total": 17130.0,
+        "cached": 0.0,
+        "reasoning": 6742.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0013069,
+        "output": 0.003665,
+        "total": 0.0049719,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3098,
+          "output": 780,
+          "total": 3878,
+          "cached": 0,
+          "reasoning": 618,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000387175,
+          "output": 0.00039,
+          "total": 0.000777175,
+          "source": "provider"
+        }
       }
     }
   ]

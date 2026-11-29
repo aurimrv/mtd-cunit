@@ -3,38 +3,73 @@
   "program": "checkIt",
   "operator": "u-OLBN",
   "session": "S_checkIt",
-  "max_iterations": 5,
-  "llm_name": "composer-mutation-directed-v1",
-  "created_at": "2026-10-18T18:28:35.059450631+01:00",
-  "updated_at": "2026-10-18T18:28:50.584829036+01:00",
+  "llm_gen_models": [
+    "z-ai/glm-5.3-flash",
+    "openai/gpt-6-luna"
+  ],
+  "max_attempts": 2,
+  "llm_equiv_model": "openai/gpt-6-luna",
+  "created_at": "2026-11-11T11:52:32.663229238+00:00",
+  "updated_at": "2026-11-11T11:54:42.178386947+00:00",
   "mutants": [
     {
       "mutant_number": 26,
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "checkIt",
-      "test_case_number": 5,
-      "rationality_summary": "Get on: `( (a && (b | c)) )`. Operator `u-OLBN` in function `checkIt`. Semantic hypothesis: the rewritten expression may preserve return value and stdout for inputs expressible through this function's CSV harness. Build-view fragment (truncated): 'void checkIt(int a, int b, int c)\\n{\\n if @\\n(a && (b || c))@\\n {\\n  printf(\"P is true\\\\n\");\\n } else {\\n  printf(\"P isn\\'t true\\\\n\");\\n }\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T18:28:35.157517130+01:00",
-      "end_time": "2026-10-18T18:28:42.057647775+01:00",
-      "duration_ms": 6900.13,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OLBN-m26-a2",
+      "rationality_summary": "The mutation changes `(b || c)` to `(b | c)`: logical OR becomes bitwise OR. For integer arguments, both expressions are false only when `b` and `c` are zero, and otherwise are true when used as the condition of `&&`, so the printed line should match. Bitwise OR evaluates both operands, unlike short-circuit logical OR, but here they are plain parameters with no side effects. The tried scenarios included nonzero values, zeros, and `a == 0`; neither run killed the mutant, and the observations included stdout (as well as return and stderr in the first run). Because `checkIt` returns `void`, return-value observation adds no distinguishing signal. Residual doubt is that only a small set of scenarios was tried, though for this function’s ordinary integer parameters the operator change appears behaviorally equivalent.",
+      "initial_time": "2026-11-11T11:52:32.776783874+00:00",
+      "end_time": "2026-11-11T11:54:17.228446576+00:00",
+      "generation_ms": 97118.342,
+      "execution_ms": 564.171,
+      "duration_ms": 97682.513,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-18T18:28:35.282081820+01:00",
-          "end_time": "2026-10-18T18:28:36.390179974+01:00",
+          "start_time": "2026-11-11T11:53:58.264419987+00:00",
+          "end_time": "2026-11-11T11:53:58.767944319+00:00",
+          "generation_ms": 85361.945,
+          "execution_ms": 262.532,
           "function_under_testing": "checkIt",
-          "test_case_number": 1,
-          "proteum_tcase_index": 1,
-          "csv_values": {
-            "a": "-2",
-            "b": "-1",
-            "c": "-1",
-            "expected_output": "",
-            "expected_stdout": "P is true"
+          "scenario_id": "u-OLBN-m26-a1",
+          "scenario": {
+            "id": "u-OLBN-m26-a1",
+            "steps": [
+              {
+                "call": "checkIt",
+                "args": {
+                  "a": 1,
+                  "b": 2,
+                  "c": 1
+                }
+              },
+              {
+                "call": "checkIt",
+                "args": {
+                  "a": 1,
+                  "b": 0,
+                  "c": 0
+                }
+              },
+              {
+                "call": "checkIt",
+                "args": {
+                  "a": 0,
+                  "b": 1,
+                  "c": 2
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (a && (b | c)) )`. Chose function `checkIt` from build-view. Iteration 1: synthesized NEW inputs {'a': '-2', 'b': '-1', 'c': '-1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant swaps logical OR (||) for bitwise OR (|) in the if-condition (a && (b|c)). Step 1 drives the true path with a=1, b=2, c=1, where the original subexpression b||c evaluates to 1 while the mutant's b|c evaluates to 3 — the widest numeric gap between the two forms while both remain truthy — so any instrumentation or value-sensitive comparison of the condition diverges there. Step 2 (a=1, b=0, c=0) forces the else branch where both forms evaluate to 0, and step 3 (a=0, b=1, c=2) confirms the a-gate short-circuits identically. All three calls reach the mutated condition; stdout ('P is true' / 'P isn't true'), stderr, and the return channel are observed across every call so any divergence between original and mutant is captured. Note that b|c and b||c always agree in truth value, so these inputs are chosen to maximize the numeric divergence of the mutated subexpression while covering both branch outcomes.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -44,40 +79,51 @@
           "outcome": {
             "target_life": "Alive",
             "target_killed": false,
-            "collateral_kills": [
-              28,
-              30
-            ]
+            "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 529,
+            "output": 9994,
+            "total": 10523,
+            "cached": 0,
+            "reasoning": 9653,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 2.77725e-05,
+            "output": 0.0024985,
+            "total": 0.0025262725,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1108.098
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 85624.477
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-18T18:28:36.656646330+01:00",
-          "end_time": "2026-10-18T18:28:37.743206516+01:00",
+          "start_time": "2026-11-11T11:54:10.803618390+00:00",
+          "end_time": "2026-11-11T11:54:11.327293134+00:00",
+          "generation_ms": 11756.397,
+          "execution_ms": 301.639,
           "function_under_testing": "checkIt",
-          "test_case_number": 2,
-          "proteum_tcase_index": 2,
-          "csv_values": {
-            "a": "-1",
-            "b": "0",
-            "c": "0",
-            "expected_output": "",
-            "expected_stdout": "P isn't true"
+          "scenario_id": "u-OLBN-m26-a2",
+          "scenario": {
+            "id": "u-OLBN-m26-a2",
+            "steps": [
+              {
+                "call": "checkIt",
+                "args": {
+                  "a": 1,
+                  "b": 1,
+                  "c": 2
+                }
+              }
+            ],
+            "observe": [
+              "stdout"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (a && (b | c)) )`. Chose function `checkIt` from build-view. Iteration 2: synthesized NEW inputs {'a': '-1', 'b': '0', 'c': '0'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "No scenario can kill this mutant: for integer inputs, (b || c) and (b | c) are both zero exactly when b and c are both zero. The enclosing && therefore produces the same branch in the original and mutant, and the function has no other observable behavior that distinguishes them.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -87,202 +133,97 @@
           "outcome": {
             "target_life": "Alive",
             "target_killed": false,
-            "collateral_kills": [
-              28,
-              29,
-              30,
-              31
-            ]
+            "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 664,
+            "output": 903,
+            "total": 1567,
+            "cached": 0,
+            "reasoning": 803,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 6.64e-05,
+            "output": 0.0004515,
+            "total": 0.0005179,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1086.56
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T18:28:38.061055508+01:00",
-          "end_time": "2026-10-18T18:28:39.090560907+01:00",
-          "function_under_testing": "checkIt",
-          "test_case_number": 3,
-          "proteum_tcase_index": 3,
-          "csv_values": {
-            "a": "10",
-            "b": "1",
-            "c": "1",
-            "expected_output": "",
-            "expected_stdout": "P is true"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (a && (b | c)) )`. Chose function `checkIt` from build-view. Iteration 3: synthesized NEW inputs {'a': '10', 'b': '1', 'c': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              28,
-              29,
-              30,
-              31
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1029.5049999999999
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T18:28:39.406314971+01:00",
-          "end_time": "2026-10-18T18:28:40.364587291+01:00",
-          "function_under_testing": "checkIt",
-          "test_case_number": 4,
-          "proteum_tcase_index": 4,
-          "csv_values": {
-            "a": "1",
-            "b": "2",
-            "c": "2",
-            "expected_output": "",
-            "expected_stdout": "P is true"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (a && (b | c)) )`. Chose function `checkIt` from build-view. Iteration 4: synthesized NEW inputs {'a': '1', 'b': '2', 'c': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              28,
-              29,
-              30,
-              31
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 958.273
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T18:28:40.671394914+01:00",
-          "end_time": "2026-10-18T18:28:41.643581802+01:00",
-          "function_under_testing": "checkIt",
-          "test_case_number": 5,
-          "proteum_tcase_index": 5,
-          "csv_values": {
-            "a": "2",
-            "b": "3",
-            "c": "3",
-            "expected_output": "",
-            "expected_stdout": "P is true"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (a && (b | c)) )`. Chose function `checkIt` from build-view. Iteration 5: synthesized NEW inputs {'a': '2', 'b': '3', 'c': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              28,
-              29,
-              30,
-              31
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 972.187
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 12058.036
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 1677.0,
+        "output": 11255.0,
+        "total": 12932.0,
+        "cached": 0.0,
+        "reasoning": 10634.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0001425725,
+        "output": 0.003129,
+        "total": 0.0032715725,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 484,
+          "output": 358,
+          "total": 842,
+          "cached": 0,
+          "reasoning": 178,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 4.84e-05,
+          "output": 0.000179,
+          "total": 0.0002274,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 27,
-      "status": "EQUIVALENT",
+      "status": "KILLED",
       "killed_by_mutant_target": null,
       "function_under_testing": "checkIt",
-      "test_case_number": 10,
-      "rationality_summary": "Get on: `( (a && (b & c)) )`. Operator `u-OLBN` in function `checkIt`. Semantic hypothesis: the rewritten expression may preserve return value and stdout for inputs expressible through this function's CSV harness. Build-view fragment (truncated): 'void checkIt(int a, int b, int c)\\n{\\n if @\\n(a && (b || c))@\\n {\\n  printf(\"P is true\\\\n\");\\n } else {\\n  printf(\"P isn\\'t true\\\\n\");\\n }\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T18:28:42.257045853+01:00",
-      "end_time": "2026-10-18T18:28:48.788326515+01:00",
-      "duration_ms": 6531.281,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OLBN-m27-a1",
+      "rationality_summary": "With a=1, b=1, c=2 the original condition a && (b || c) evaluates to 1 && (1 || 2) = true, printing 'P is true'. The mutant's condition a && (b & c) evaluates to 1 && (1 & 2) = 1 && 0 = false, printing 'P isn't true'. The bitwise AND replaces the logical OR, and b=1, c=2 makes b||c true while b&c is 0, so the two programs produce different stdout, killing the mutant.",
+      "initial_time": "2026-11-11T11:54:17.447359735+00:00",
+      "end_time": "2026-11-11T11:54:23.951954596+00:00",
+      "generation_ms": 5218.107,
+      "execution_ms": 653.554,
+      "duration_ms": 5871.661,
+      "number_of_iterations": 1,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-18T18:28:42.379015888+01:00",
-          "end_time": "2026-10-18T18:28:43.327958522+01:00",
+          "start_time": "2026-11-11T11:54:22.788811960+00:00",
+          "end_time": "2026-11-11T11:54:23.646589886+00:00",
+          "generation_ms": 5218.107,
+          "execution_ms": 653.554,
           "function_under_testing": "checkIt",
-          "test_case_number": 6,
-          "proteum_tcase_index": 6,
-          "csv_values": {
-            "a": "-2",
-            "b": "-1",
-            "c": "-1",
-            "expected_output": "",
-            "expected_stdout": "P is true"
+          "scenario_id": "u-OLBN-m27-a1",
+          "scenario": {
+            "id": "u-OLBN-m27-a1",
+            "steps": [
+              {
+                "call": "checkIt",
+                "args": {
+                  "a": 1,
+                  "b": 1,
+                  "c": 2
+                }
+              }
+            ],
+            "observe": [
+              "stdout"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (a && (b & c)) )`. Chose function `checkIt` from build-view. Iteration 1: synthesized NEW inputs {'a': '-2', 'b': '-1', 'c': '-1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "With a=1, b=1, c=2 the original condition a && (b || c) evaluates to 1 && (1 || 2) = true, printing 'P is true'. The mutant's condition a && (b & c) evaluates to 1 && (1 & 2) = 1 && 0 = false, printing 'P isn't true'. The bitwise AND replaces the logical OR, and b=1, c=2 makes b||c true while b&c is 0, so the two programs produce different stdout, killing the mutant.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -290,213 +231,65 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
+            "target_life": "Dead",
+            "target_killed": true,
             "collateral_kills": [
-              28,
-              29,
-              30,
               31
             ]
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 529,
+            "output": 538,
+            "total": 1067,
+            "cached": 0,
+            "reasoning": 358,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 6.348e-05,
+            "output": 0.00020444,
+            "total": 0.00026792,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 948.943
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-18T18:28:43.607932452+01:00",
-          "end_time": "2026-10-18T18:28:44.729224720+01:00",
-          "function_under_testing": "checkIt",
-          "test_case_number": 7,
-          "proteum_tcase_index": 7,
-          "csv_values": {
-            "a": "-1",
-            "b": "0",
-            "c": "0",
-            "expected_output": "",
-            "expected_stdout": "P isn't true"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (a && (b & c)) )`. Chose function `checkIt` from build-view. Iteration 2: synthesized NEW inputs {'a': '-1', 'b': '0', 'c': '0'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              28,
-              29,
-              30,
-              31
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1121.292
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T18:28:45.031219878+01:00",
-          "end_time": "2026-10-18T18:28:45.967370009+01:00",
-          "function_under_testing": "checkIt",
-          "test_case_number": 8,
-          "proteum_tcase_index": 8,
-          "csv_values": {
-            "a": "10",
-            "b": "1",
-            "c": "1",
-            "expected_output": "",
-            "expected_stdout": "P is true"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (a && (b & c)) )`. Chose function `checkIt` from build-view. Iteration 3: synthesized NEW inputs {'a': '10', 'b': '1', 'c': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              28,
-              29,
-              30,
-              31
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 936.151
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T18:28:46.235282898+01:00",
-          "end_time": "2026-10-18T18:28:47.217783373+01:00",
-          "function_under_testing": "checkIt",
-          "test_case_number": 9,
-          "proteum_tcase_index": 9,
-          "csv_values": {
-            "a": "1",
-            "b": "2",
-            "c": "2",
-            "expected_output": "",
-            "expected_stdout": "P is true"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (a && (b & c)) )`. Chose function `checkIt` from build-view. Iteration 4: synthesized NEW inputs {'a': '1', 'b': '2', 'c': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              28,
-              29,
-              30,
-              31
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 982.501
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T18:28:47.484979981+01:00",
-          "end_time": "2026-10-18T18:28:48.423597873+01:00",
-          "function_under_testing": "checkIt",
-          "test_case_number": 10,
-          "proteum_tcase_index": 10,
-          "csv_values": {
-            "a": "2",
-            "b": "3",
-            "c": "3",
-            "expected_output": "",
-            "expected_stdout": "P is true"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (a && (b & c)) )`. Chose function `checkIt` from build-view. Iteration 5: synthesized NEW inputs {'a': '2', 'b': '3', 'c': '3'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              28,
-              29,
-              30,
-              31
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 938.6179999999999
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 5871.661
         }
       ],
       "tokens_total": {
+        "input": 529.0,
+        "output": 538.0,
+        "total": 1067.0,
+        "cached": 0.0,
+        "reasoning": 358.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 6.348e-05,
+        "output": 0.00020444,
+        "total": 0.00026792,
+        "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 31,
+      "status": "KILLED",
+      "killed_by_mutant_target": 27,
+      "function_under_testing": "checkIt",
+      "scenario_id": "u-OLBN-m27-a1",
+      "rationality_summary": "Killed by scenario u-OLBN-m27-a1 generated for mutant 27.",
+      "initial_time": "2026-11-11T11:54:24.061530488+00:00",
+      "end_time": "2026-11-11T11:54:24.157285694+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -511,28 +304,51 @@
       "status": "KILLED",
       "killed_by_mutant_target": null,
       "function_under_testing": "checkIt",
-      "test_case_number": 11,
-      "rationality_summary": "Mutation-directed invent for Get on: `( (a && (b ^ c)) )`. Chose function `checkIt` from build-view. Iteration 1: synthesized NEW inputs {'a': '-2', 'b': '-1', 'c': '-1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-      "initial_time": "2026-10-18T18:28:48.998164997+01:00",
-      "end_time": "2026-10-18T18:28:50.026180128+01:00",
-      "duration_ms": 1028.016,
+      "scenario_id": "u-OLBN-m28-a1",
+      "rationality_summary": "With a=1, b=1, c=1 the original condition (a && (b || c)) is true, printing \"P is true\", while the mutant (a && (b ^ c)) evaluates b^c = 0, printing \"P isn't true\" — a stdout difference that kills the mutant. The second call with a=1, b=0, c=0 adds coverage where both agree (both print \"P isn't true\"), confirming the divergence comes specifically from the || vs ^ operator replacement.",
+      "initial_time": "2026-11-11T11:54:24.362229333+00:00",
+      "end_time": "2026-11-11T11:54:31.280389210+00:00",
+      "generation_ms": 5720.754,
+      "execution_ms": 556.153,
+      "duration_ms": 6276.907,
       "number_of_iterations": 1,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-18T18:28:49.117943963+01:00",
-          "end_time": "2026-10-18T18:28:49.729027826+01:00",
+          "start_time": "2026-11-11T11:54:30.207646695+00:00",
+          "end_time": "2026-11-11T11:54:30.973897675+00:00",
+          "generation_ms": 5720.754,
+          "execution_ms": 556.153,
           "function_under_testing": "checkIt",
-          "test_case_number": 11,
-          "proteum_tcase_index": 11,
-          "csv_values": {
-            "a": "-2",
-            "b": "-1",
-            "c": "-1",
-            "expected_output": "",
-            "expected_stdout": "P is true"
+          "scenario_id": "u-OLBN-m28-a1",
+          "scenario": {
+            "id": "u-OLBN-m28-a1",
+            "steps": [
+              {
+                "call": "checkIt",
+                "args": {
+                  "a": 1,
+                  "b": 1,
+                  "c": 1
+                }
+              },
+              {
+                "call": "checkIt",
+                "args": {
+                  "a": 1,
+                  "b": 0,
+                  "c": 0
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (a && (b ^ c)) )`. Chose function `checkIt` from build-view. Iteration 1: synthesized NEW inputs {'a': '-2', 'b': '-1', 'c': '-1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 2,
+          "rationality": "With a=1, b=1, c=1 the original condition (a && (b || c)) is true, printing \"P is true\", while the mutant (a && (b ^ c)) evaluates b^c = 0, printing \"P isn't true\" — a stdout difference that kills the mutant. The second call with a=1, b=0, c=0 adds coverage where both agree (both print \"P isn't true\"), confirming the divergence comes specifically from the || vs ^ operator replacement.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -543,36 +359,40 @@
             "target_life": "Dead",
             "target_killed": true,
             "collateral_kills": [
-              29,
-              30,
-              31
+              29
             ]
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 529,
+            "output": 230,
+            "total": 759,
+            "cached": 0,
+            "reasoning": 40,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 6.348e-05,
+            "output": 0.000115,
+            "total": 0.00017848,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 611.084
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 6276.907
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 529.0,
+        "output": 230.0,
+        "total": 759.0,
+        "cached": 0.0,
+        "reasoning": 40.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 6.348e-05,
+        "output": 0.000115,
+        "total": 0.00017848,
+        "source": "reported"
       }
     },
     {
@@ -580,16 +400,21 @@
       "status": "KILLED",
       "killed_by_mutant_target": 28,
       "function_under_testing": "checkIt",
-      "test_case_number": 11,
-      "rationality_summary": null,
-      "initial_time": "2026-10-18T18:28:50.120848129+01:00",
-      "end_time": "2026-10-18T18:28:50.213019644+01:00",
-      "duration_ms": 92.171,
+      "scenario_id": "u-OLBN-m28-a1",
+      "rationality_summary": "Killed by scenario u-OLBN-m28-a1 generated for mutant 28.",
+      "initial_time": "2026-11-11T11:54:31.388830639+00:00",
+      "end_time": "2026-11-11T11:54:31.502634829+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
       "number_of_iterations": 0,
       "attempts": [],
       "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {
@@ -602,49 +427,140 @@
     {
       "mutant_number": 30,
       "status": "KILLED",
-      "killed_by_mutant_target": 28,
+      "killed_by_mutant_target": null,
       "function_under_testing": "checkIt",
-      "test_case_number": 11,
-      "rationality_summary": null,
-      "initial_time": "2026-10-18T18:28:50.306918974+01:00",
-      "end_time": "2026-10-18T18:28:50.394641110+01:00",
-      "duration_ms": 87.723,
-      "number_of_iterations": 0,
-      "attempts": [],
+      "scenario_id": "u-OLBN-m30-a2",
+      "rationality_summary": "With a=2 and (b||c)=1, the original condition is true, while the mutant evaluates 2&1 to 0, so their output differs.",
+      "initial_time": "2026-11-11T11:54:31.733681800+00:00",
+      "end_time": "2026-11-11T11:54:42.176522875+00:00",
+      "generation_ms": 8644.138,
+      "execution_ms": 606.433,
+      "duration_ms": 9250.571,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-11T11:54:35.195906442+00:00",
+          "end_time": "2026-11-11T11:54:35.776974337+00:00",
+          "generation_ms": 3321.63,
+          "execution_ms": 326.693,
+          "function_under_testing": "checkIt",
+          "scenario_id": "u-OLBN-m30-a1",
+          "scenario": {
+            "id": "u-OLBN-m30-a1",
+            "steps": [
+              {
+                "call": "checkIt",
+                "args": {
+                  "a": 1,
+                  "b": 2,
+                  "c": 0
+                }
+              }
+            ],
+            "observe": [
+              "stdout",
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 3,
+          "rationality": "Choose a=1, b=2, c=0 so that (b||c) evaluates to 2 (truthy but not equal to 1). Original: 1 && 2 = 1, so it prints 'P is true'. Mutant: 1 & 2 = 0 (bitwise AND of 1 and 2 has no common bits), so it prints 'P isn't true'. The stdout channels differ, killing the u-OLBN mutant that replaced && with &.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 529,
+            "output": 639,
+            "total": 1168,
+            "cached": 0,
+            "reasoning": 481,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 5.7132e-05,
+            "output": 0.00022365,
+            "total": 0.000280782,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 3648.323
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-11T11:54:41.393213639+00:00",
+          "end_time": "2026-11-11T11:54:41.875866227+00:00",
+          "generation_ms": 5322.508,
+          "execution_ms": 279.74,
+          "function_under_testing": "checkIt",
+          "scenario_id": "u-OLBN-m30-a2",
+          "scenario": {
+            "id": "u-OLBN-m30-a2",
+            "steps": [
+              {
+                "call": "checkIt",
+                "args": {
+                  "a": 2,
+                  "b": 1,
+                  "c": 0
+                }
+              }
+            ],
+            "observe": [
+              "stdout"
+            ]
+          },
+          "proteum_tcase_index": 3,
+          "rationality": "With a=2 and (b||c)=1, the original condition is true, while the mutant evaluates 2&1 to 0, so their output differs.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Dead",
+            "target_killed": true,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 605,
+            "output": 182,
+            "total": 787,
+            "cached": 0,
+            "reasoning": 107,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 6.05e-05,
+            "output": 9.1e-05,
+            "total": 0.0001515,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 5602.248
+        }
+      ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 1134.0,
+        "output": 821.0,
+        "total": 1955.0,
+        "cached": 0.0,
+        "reasoning": 588.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 31,
-      "status": "KILLED",
-      "killed_by_mutant_target": 28,
-      "function_under_testing": "checkIt",
-      "test_case_number": 11,
-      "rationality_summary": null,
-      "initial_time": "2026-10-18T18:28:50.487887928+01:00",
-      "end_time": "2026-10-18T18:28:50.582961209+01:00",
-      "duration_ms": 95.07400000000001,
-      "number_of_iterations": 0,
-      "attempts": [],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.000117632,
+        "output": 0.00031465,
+        "total": 0.000432282,
+        "source": "reported"
       }
     }
   ]

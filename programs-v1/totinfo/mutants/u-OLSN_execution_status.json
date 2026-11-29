@@ -3,37 +3,57 @@
   "program": "totinfo",
   "operator": "u-OLSN",
   "session": "S_totinfo",
-  "max_iterations": 5,
-  "llm_name": "composer-mutation-directed-v1",
-  "created_at": "2026-10-20T01:27:37.196444759+01:00",
-  "updated_at": "2026-10-20T01:27:53.902782168+01:00",
+  "llm_gen_models": [
+    "z-ai/glm-5.3-flash",
+    "openai/gpt-6-luna"
+  ],
+  "max_attempts": 2,
+  "llm_equiv_model": "openai/gpt-6-luna",
+  "created_at": "2026-11-27T05:57:56.062783954+00:00",
+  "updated_at": "2026-11-27T06:07:58.274911334+00:00",
   "mutants": [
     {
       "mutant_number": 699,
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "dispatch",
-      "test_case_number": 5,
-      "rationality_summary": "Get on: `(((* p) != '\\0') << ((* __ctype_b_loc())[((int) ((int) (* p)) ) ] & ((unsigned short int) _ISspace) )) ;`. Operator `u-OLSN` in function `dispatch`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): \"int dispatch(void)\\n{\\n char *p;\\n int i;\\n int j;\\n double info;\\n int infodf;\\n double totinfo = 0.0;\\n int totdf;\\n totdf = 0;\\n while (fgets(line, 256, mystdin) != ((void *)0)) {\\n  for (p = line; @\\n*p != '\\\\0' && ((*__ctype_b_loc ())[(int) (((int)*p))] & (unsigned short int) _ISspace);@\\n ++p) ;\\n  if (*p == '\\\\0')\\n   continue;\\n  if (*p == '#') {\\n   (void)fputs(line, stdout);\\n   continue;\\n  }\\n  if (sscanf(p\". After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-20T01:27:37.368571538+01:00",
-      "end_time": "2026-10-20T01:27:39.050928338+01:00",
-      "duration_ms": 1682.3570000000002,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OLSN-m699-a2",
+      "rationality_summary": "The `Get on` replaces the leading-whitespace check with a left shift of the non-NUL test by the character’s `_ISspace` flag, rather than checking whether the character is whitespace. On typical systems, that expression may remain true for every non-NUL character, causing the loop to advance to the line terminator and skip otherwise valid input; that could change the return value and stdout. The two attempted scenarios—a valid-looking table and a comment-only line—did not run successfully against the original, so they provide no usable comparison of return, stdout, or stderr. Thus there is no evidence here that the mutant is equivalent; the main residual doubt is whether the scenario runner was given input in the format it expects.",
+      "initial_time": "2026-11-27T05:57:56.213831310+00:00",
+      "end_time": "2026-11-27T05:59:55.192258211+00:00",
+      "generation_ms": 110549.813,
+      "execution_ms": 0.0,
+      "duration_ms": 110549.813,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-20T01:27:37.500208957+01:00",
-          "end_time": "2026-10-20T01:27:37.504257488+01:00",
+          "start_time": "2026-11-27T05:59:40.020643729+00:00",
+          "end_time": "2026-11-27T05:59:40.739158094+00:00",
+          "generation_ms": 103665.16,
+          "execution_ms": 0.0,
           "function_under_testing": "dispatch",
-          "test_case_number": 1,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "expected_output": "1",
-            "expected_stdout": "\n*** no information accumulated ***"
+          "scenario_id": "u-OLSN-m699-a1",
+          "scenario": {
+            "id": "u-OLSN-m699-a1",
+            "steps": [
+              {
+                "call": "dispatch",
+                "args": {
+                  "file": "2 2\n10 20\n30 40\n"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(((* p) != '\\0') << ((* __ctype_b_loc())[((int) ((int) (* p)) ) ] & ((unsigned short int) _ISspace) )) ;`. Chose function `dispatch` from build-view. Iteration 1: synthesized NEW inputs {} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "dispatch skips leading whitespace with a for loop whose condition the mutant changed from && to <<. The right operand is the glibc isspace bit, which is 0 or 8192; integer shift counts are taken modulo 32, so 1<<8192 equals 1<<0 equals 1. The mutant loop condition is therefore true for every non-NUL character, so p always walks to the terminating NUL of the line and the following if (*p == '\\0') continue; discards every input line. The scenario feeds one valid 2x2 table: line '2 2' followed by frequencies 10 20 30 40. The original stops the skip loop at the first character, parses r=2 c=2, reads the four frequencies, calls InfoTbl, prints the '2info = ... df = 1 q = ...' line and the 'total 2info' line, and returns 0. The mutant skips the line entirely, accumulates nothing, prints '*** no information accumulated ***', and returns 1. Both versions evaluate the mutated loop condition on the first fgets line, so the get-on point is reached, and stdout and the return value differ.",
           "validation": {
-            "original_runner_exit_code": 1,
+            "original_runner_exit_code": -11,
             "original_runner_ok": false,
             "tcase_add_ok": false,
             "exemuta_exec_ok": false
@@ -44,33 +64,50 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2102,
+            "output": 19772,
+            "total": 21874,
+            "cached": 0,
+            "reasoning": 19457,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0003153,
+            "output": 0.009886,
+            "total": 0.0102013,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.0489999999999995
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 103665.16
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-20T01:27:37.789436415+01:00",
-          "end_time": "2026-10-20T01:27:37.793776892+01:00",
+          "start_time": "2026-11-27T05:59:47.899918213+00:00",
+          "end_time": "2026-11-27T05:59:48.634390992+00:00",
+          "generation_ms": 6884.653,
+          "execution_ms": 0.0,
           "function_under_testing": "dispatch",
-          "test_case_number": 2,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "expected_output": "1",
-            "expected_stdout": "\n*** no information accumulated ***"
+          "scenario_id": "u-OLSN-m699-a2",
+          "scenario": {
+            "id": "u-OLSN-m699-a2",
+            "steps": [
+              {
+                "call": "dispatch",
+                "args": {
+                  "file": "  # comment\n"
+                }
+              }
+            ],
+            "observe": [
+              "stdout",
+              "return",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(((* p) != '\\0') << ((* __ctype_b_loc())[((int) ((int) (* p)) ) ] & ((unsigned short int) _ISspace) )) ;`. Chose function `dispatch` from build-view. Iteration 2: synthesized NEW inputs {} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "The original skips leading whitespace, recognizes the comment, and echoes it. The mutant’s altered loop condition advances past the line, so the comment is not echoed.",
           "validation": {
-            "original_runner_exit_code": 1,
+            "original_runner_exit_code": -11,
             "original_runner_ok": false,
             "tcase_add_ok": false,
             "exemuta_exec_ok": false
@@ -81,141 +118,52 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2179,
+            "output": 814,
+            "total": 2993,
+            "cached": 0,
+            "reasoning": 744,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0002723,
+            "output": 0.000407,
+            "total": 0.0006793,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.34
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-20T01:27:38.107192870+01:00",
-          "end_time": "2026-10-20T01:27:38.111553354+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 3,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "expected_output": "1",
-            "expected_stdout": "\n*** no information accumulated ***"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(((* p) != '\\0') << ((* __ctype_b_loc())[((int) ((int) (* p)) ) ] & ((unsigned short int) _ISspace) )) ;`. Chose function `dispatch` from build-view. Iteration 3: synthesized NEW inputs {} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.361000000000001
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-20T01:27:38.396722502+01:00",
-          "end_time": "2026-10-20T01:27:38.401584378+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 4,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "expected_output": "1",
-            "expected_stdout": "\n*** no information accumulated ***"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(((* p) != '\\0') << ((* __ctype_b_loc())[((int) ((int) (* p)) ) ] & ((unsigned short int) _ISspace) )) ;`. Chose function `dispatch` from build-view. Iteration 4: synthesized NEW inputs {} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.862
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-20T01:27:38.691102241+01:00",
-          "end_time": "2026-10-20T01:27:38.695881509+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 5,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "expected_output": "1",
-            "expected_stdout": "\n*** no information accumulated ***"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(((* p) != '\\0') << ((* __ctype_b_loc())[((int) ((int) (* p)) ) ] & ((unsigned short int) _ISspace) )) ;`. Chose function `dispatch` from build-view. Iteration 5: synthesized NEW inputs {} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.779
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 6884.653
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 6182.0,
+        "output": 21346.0,
+        "total": 27528.0,
+        "cached": 0.0,
+        "reasoning": 20808.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00082515,
+        "output": 0.010673,
+        "total": 0.01149815,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 1901,
+          "output": 760,
+          "total": 2661,
+          "cached": 0,
+          "reasoning": 607,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.00023755,
+          "output": 0.00038,
+          "total": 0.00061755,
+          "source": "provider"
+        }
       }
     },
     {
@@ -223,27 +171,45 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "dispatch",
-      "test_case_number": 10,
-      "rationality_summary": "Get on: `(((* p) != '\\0') >> ((* __ctype_b_loc())[((int) ((int) (* p)) ) ] & ((unsigned short int) _ISspace) )) ;`. Operator `u-OLSN` in function `dispatch`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): \"int dispatch(void)\\n{\\n char *p;\\n int i;\\n int j;\\n double info;\\n int infodf;\\n double totinfo = 0.0;\\n int totdf;\\n totdf = 0;\\n while (fgets(line, 256, mystdin) != ((void *)0)) {\\n  for (p = line; @\\n*p != '\\\\0' && ((*__ctype_b_loc ())[(int) (((int)*p))] & (unsigned short int) _ISspace);@\\n ++p) ;\\n  if (*p == '\\\\0')\\n   continue;\\n  if (*p == '#') {\\n   (void)fputs(line, stdout);\\n   continue;\\n  }\\n  if (sscanf(p\". After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-20T01:27:39.257770026+01:00",
-      "end_time": "2026-10-20T01:27:40.956810728+01:00",
-      "duration_ms": 1699.0400000000002,
-      "number_of_iterations": 5,
+      "scenario_id": "u-OLSN-m700-a2",
+      "rationality_summary": "`Get on` replaces the whitespace-test conjunction with a right shift: the loop now tends to stop at whitespace instead of skipping it, and can scan through non-whitespace text. For ordinary table-header lines, `sscanf` accepts leading whitespace, so the changed pointer position may still produce the same return value and output. I tried a 2×2 table and a comment with leading spaces, observing return/stdout/stderr in the first scenario and return/stdout in the second. Neither attempt ran successfully on the original, so they provide no valid comparison or evidence that the mutant is equivalent. In particular, comment handling may differ, so equivalence remains doubtful.",
+      "initial_time": "2026-11-27T05:59:55.393790024+00:00",
+      "end_time": "2026-11-27T06:07:15.518582587+00:00",
+      "generation_ms": 430799.429,
+      "execution_ms": 0.0,
+      "duration_ms": 430799.429,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-20T01:27:39.381654560+01:00",
-          "end_time": "2026-10-20T01:27:39.385996274+01:00",
+          "start_time": "2026-11-27T06:06:56.347252161+00:00",
+          "end_time": "2026-11-27T06:06:57.089728561+00:00",
+          "generation_ms": 420817.744,
+          "execution_ms": 0.0,
           "function_under_testing": "dispatch",
-          "test_case_number": 6,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "expected_output": "1",
-            "expected_stdout": "\n*** no information accumulated ***"
+          "scenario_id": "u-OLSN-m700-a1",
+          "scenario": {
+            "id": "u-OLSN-m700-a1",
+            "steps": [
+              {
+                "call": "dispatch",
+                "args": {
+                  "stdin": "2 2\n10 20 30 40\n",
+                  "input": "2 2\n10 20 30 40\n",
+                  "file": "2 2\n10 20 30 40\n"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(((* p) != '\\0') >> ((* __ctype_b_loc())[((int) ((int) (* p)) ) ] & ((unsigned short int) _ISspace) )) ;`. Chose function `dispatch` from build-view. Iteration 1: synthesized NEW inputs {} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "Mutant 700 changes the leading-whitespace skip loop in dispatch from ((*p)!='\\0') && isspace(*p) to ((*p)!='\\0') >> (ctype[*p]&_ISspace). The left operand is 0/1 and the space flag is 0x2000=8192, which is 0 mod 32, so the shift degenerates and the condition becomes effectively just (*p)!='\\0': the mutant advances p over the entire line instead of only over leading whitespace (even if the compiler exploits the out-of-range shift as UB and folds it the other way, the loop then stops at the first non-space character, which also diverges from the original). The scenario runs dispatch once with the stdin text '2 2\\n10 20 30 40\\n' (attached to the dispatch step under stdin/input/file so whichever stdin-delivery channel the harness supports picks it up), so the first input line executes the mutated condition and Get is reached. Original: p stops on '2', sscanf('%d %d') reads r=2 c=2, fscanf reads the four frequencies, InfoTbl returns a positive information value, and the program prints the '2info = ... df = 1 q = ...' line plus the 'total 2info' line and returns 0. Mutant: either every line is skipped, so it prints '*** no information accumulated ***' and returns 1, or p stops at the space after '2' and sscanf finds only one integer, printing '* invalid row/column line *' and returning 1. Either way stdout and the return value differ between original and mutant, killing mutant 700.",
           "validation": {
-            "original_runner_exit_code": 1,
+            "original_runner_exit_code": -11,
             "original_runner_ok": false,
             "tcase_add_ok": false,
             "exemuta_exec_ok": false
@@ -254,33 +220,49 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2102,
+            "output": 46788,
+            "total": 48890,
+            "cached": 0,
+            "reasoning": 46284,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.0003153,
+            "output": 0.023394,
+            "total": 0.0237093,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.3420000000000005
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 420817.744
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-20T01:27:39.681429308+01:00",
-          "end_time": "2026-10-20T01:27:39.686152308+01:00",
+          "start_time": "2026-11-27T06:07:07.349758377+00:00",
+          "end_time": "2026-11-27T06:07:08.061050563+00:00",
+          "generation_ms": 9981.685,
+          "execution_ms": 0.0,
           "function_under_testing": "dispatch",
-          "test_case_number": 7,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "expected_output": "1",
-            "expected_stdout": "\n*** no information accumulated ***"
+          "scenario_id": "u-OLSN-m700-a2",
+          "scenario": {
+            "id": "u-OLSN-m700-a2",
+            "steps": [
+              {
+                "call": "dispatch",
+                "args": {
+                  "stdin": "  # comment\n2 2\n10 20 30 40\n"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `(((* p) != '\\0') >> ((* __ctype_b_loc())[((int) ((int) (* p)) ) ] & ((unsigned short int) _ISspace) )) ;`. Chose function `dispatch` from build-view. Iteration 2: synthesized NEW inputs {} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": null,
+          "rationality": "The original loop skips the leading spaces and recognizes the line as a comment, then processes the valid table. The mutant stops at the first space, so sscanf sees the comment text and emits the invalid row/column error.",
           "validation": {
-            "original_runner_exit_code": 1,
+            "original_runner_exit_code": -11,
             "original_runner_ok": false,
             "tcase_add_ok": false,
             "exemuta_exec_ok": false
@@ -291,405 +273,114 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2213,
+            "output": 1091,
+            "total": 3304,
+            "cached": 0,
+            "reasoning": 999,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 0.00027655,
+            "output": 0.0005455,
+            "total": 0.00082205,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.723
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-20T01:27:39.977905922+01:00",
-          "end_time": "2026-10-20T01:27:39.982795185+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 8,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "expected_output": "1",
-            "expected_stdout": "\n*** no information accumulated ***"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(((* p) != '\\0') >> ((* __ctype_b_loc())[((int) ((int) (* p)) ) ] & ((unsigned short int) _ISspace) )) ;`. Chose function `dispatch` from build-view. Iteration 3: synthesized NEW inputs {} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.890000000000001
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-20T01:27:40.309342309+01:00",
-          "end_time": "2026-10-20T01:27:40.313685866+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 9,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "expected_output": "1",
-            "expected_stdout": "\n*** no information accumulated ***"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(((* p) != '\\0') >> ((* __ctype_b_loc())[((int) ((int) (* p)) ) ] & ((unsigned short int) _ISspace) )) ;`. Chose function `dispatch` from build-view. Iteration 4: synthesized NEW inputs {} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.343
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-20T01:27:40.592185481+01:00",
-          "end_time": "2026-10-20T01:27:40.596501042+01:00",
-          "function_under_testing": "dispatch",
-          "test_case_number": 10,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "expected_output": "1",
-            "expected_stdout": "\n*** no information accumulated ***"
-          },
-          "rationality": "Mutation-directed invent for Get on: `(((* p) != '\\0') >> ((* __ctype_b_loc())[((int) ((int) (* p)) ) ] & ((unsigned short int) _ISspace) )) ;`. Chose function `dispatch` from build-view. Iteration 5: synthesized NEW inputs {} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.316000000000001
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 9981.685
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 6259.0,
+        "output": 48661.0,
+        "total": 54920.0,
+        "cached": 0.0,
+        "reasoning": 47925.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0008347750000000001,
+        "output": 0.0243305,
+        "total": 0.025165275,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 1944,
+          "output": 782,
+          "total": 2726,
+          "cached": 0,
+          "reasoning": 642,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000242925,
+          "output": 0.000391,
+          "total": 0.000633925,
+          "source": "provider"
+        }
       }
     },
     {
       "mutant_number": 5808,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "InfoTbl",
-      "test_case_number": 5,
-      "rationality_summary": "Get on: `( ((rdf <= 0) << (cdf <= 0)) )`. Operator `u-OLSN` in function `InfoTbl`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'double InfoTbl(int r, int c, const long *f, int *pdf)\\n{\\n int i;\\n int j;\\n double N;\\n double info = 0;\\n double *xi;\\n double *xj;\\n int rdf = r - 1;\\n int cdf = c - 1;\\n if @\\n(rdf <= 0 || cdf <= 0)@\\n {\\n  info = -3.0;\\n  goto ret3;\\n }\\n *pdf = rdf * cdf;\\n if ((xi = (double *)malloc(r * sizeof(double))) == ((void *)0)) {\\n  info = -4.0;\\n  goto ret3;\\n }\\n if ((xj = (double *)malloc(c * sizeof(double))) == ((vo'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-20T01:27:41.182480948+01:00",
-      "end_time": "2026-10-20T01:27:52.550802917+01:00",
-      "duration_ms": 11368.321999999998,
-      "number_of_iterations": 5,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-10-20T01:27:41.324286255+01:00",
-          "end_time": "2026-10-20T01:27:43.308601966+01:00",
-          "function_under_testing": "InfoTbl",
-          "test_case_number": 1,
-          "proteum_tcase_index": 1,
-          "csv_values": {
-            "r": "-1",
-            "c": "0",
-            "f": "0,-2",
-            "pdf": "",
-            "expected_output": "-3"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((rdf <= 0) << (cdf <= 0)) )`. Chose function `InfoTbl` from build-view. Iteration 1: synthesized NEW inputs {'r': '-1', 'c': '0', 'f': '0,-2', 'pdf': ''} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              5809
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1984.315
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-10-20T01:27:43.637943837+01:00",
-          "end_time": "2026-10-20T01:27:45.543872232+01:00",
-          "function_under_testing": "InfoTbl",
-          "test_case_number": 2,
-          "proteum_tcase_index": 2,
-          "csv_values": {
-            "r": "0",
-            "c": "1",
-            "f": "0,-1",
-            "pdf": "",
-            "expected_output": "-3"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((rdf <= 0) << (cdf <= 0)) )`. Chose function `InfoTbl` from build-view. Iteration 2: synthesized NEW inputs {'r': '0', 'c': '1', 'f': '0,-1', 'pdf': ''} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              5809
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1905.929
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-20T01:27:45.818913080+01:00",
-          "end_time": "2026-10-20T01:27:47.717495400+01:00",
-          "function_under_testing": "InfoTbl",
-          "test_case_number": 3,
-          "proteum_tcase_index": 3,
-          "csv_values": {
-            "r": "10",
-            "c": "2",
-            "f": "0,0",
-            "pdf": "",
-            "expected_output": "-1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((rdf <= 0) << (cdf <= 0)) )`. Chose function `InfoTbl` from build-view. Iteration 3: synthesized NEW inputs {'r': '10', 'c': '2', 'f': '0,0', 'pdf': ''} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              5809
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1898.5819999999999
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-20T01:27:48.002099350+01:00",
-          "end_time": "2026-10-20T01:27:49.997537933+01:00",
-          "function_under_testing": "InfoTbl",
-          "test_case_number": 4,
-          "proteum_tcase_index": 4,
-          "csv_values": {
-            "r": "2",
-            "c": "3",
-            "f": "0,1",
-            "pdf": "",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((rdf <= 0) << (cdf <= 0)) )`. Chose function `InfoTbl` from build-view. Iteration 4: synthesized NEW inputs {'r': '2', 'c': '3', 'f': '0,1', 'pdf': ''} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              5809
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1995.438
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-20T01:27:50.268602865+01:00",
-          "end_time": "2026-10-20T01:27:52.180676571+01:00",
-          "function_under_testing": "InfoTbl",
-          "test_case_number": 5,
-          "proteum_tcase_index": 5,
-          "csv_values": {
-            "r": "3",
-            "c": "4",
-            "f": "0,2",
-            "pdf": "",
-            "expected_output": "0"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( ((rdf <= 0) << (cdf <= 0)) )`. Chose function `InfoTbl` from build-view. Iteration 5: synthesized NEW inputs {'r': '3', 'c': '4', 'f': '0,2', 'pdf': ''} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 0,
-            "original_runner_ok": true,
-            "tcase_add_ok": true,
-            "exemuta_exec_ok": true
-          },
-          "outcome": {
-            "target_life": "Alive",
-            "target_killed": false,
-            "collateral_kills": [
-              5809
-            ]
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 1912.074
-        }
-      ],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 5809,
       "status": "KILLED",
       "killed_by_mutant_target": null,
       "function_under_testing": "InfoTbl",
-      "test_case_number": 6,
-      "rationality_summary": "Mutation-directed invent for Get on: `( ((rdf <= 0) >> (cdf <= 0)) )`. Chose function `InfoTbl` from build-view. Iteration 1: synthesized NEW inputs {'r': '-1', 'c': '0', 'f': '0,-2', 'pdf': ''} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-      "initial_time": "2026-10-20T01:27:52.769733616+01:00",
-      "end_time": "2026-10-20T01:27:53.900977389+01:00",
-      "duration_ms": 1131.244,
+      "scenario_id": "u-OLSN-m5808-a1",
+      "rationality_summary": "The mutant replaces the || in 'if ((rdf <= 0) || (cdf <= 0))' with a left shift, so the guard only fails (falls through to the computation) when the left operand is 0 and the shifted result is 0. Step 1 uses r=2, c=1: rdf=1, cdf=0, so the original evaluates (0)||(1)=true and returns -3.0, while the mutant computes (0)<<1=0, treats the guard as false, and proceeds through the full computation. A 2x1 table has zero mutual information, so the mutant returns ~0.0 (2*(N log N - ... ) cancels) instead of -3.0, a clear difference on the return channel; *pdf also becomes 0 instead of the error path. Step 2 (r=1, c=2, giving rdf=0, cdf=1) covers the mirrored operand case as insurance: original (||) returns -3.0 and mutant (1<<0=1) also returns -3.0 there, so it cannot mask the kill achieved in step 1.",
+      "initial_time": "2026-11-27T06:07:15.722150091+00:00",
+      "end_time": "2026-11-27T06:07:58.076266531+00:00",
+      "generation_ms": 41067.59,
+      "execution_ms": 664.795,
+      "duration_ms": 41732.385,
       "number_of_iterations": 1,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-20T01:27:52.898046701+01:00",
-          "end_time": "2026-10-20T01:27:53.641981026+01:00",
+          "start_time": "2026-11-27T06:07:56.925347562+00:00",
+          "end_time": "2026-11-27T06:07:57.793305469+00:00",
+          "generation_ms": 41067.59,
+          "execution_ms": 664.795,
           "function_under_testing": "InfoTbl",
-          "test_case_number": 6,
-          "proteum_tcase_index": 6,
-          "csv_values": {
-            "r": "-1",
-            "c": "0",
-            "f": "0,-2",
-            "pdf": "",
-            "expected_output": "-3"
+          "scenario_id": "u-OLSN-m5808-a1",
+          "scenario": {
+            "id": "u-OLSN-m5808-a1",
+            "steps": [
+              {
+                "call": "InfoTbl",
+                "args": {
+                  "r": 2,
+                  "c": 1,
+                  "f": [
+                    3,
+                    5
+                  ],
+                  "pdf": [
+                    0
+                  ]
+                }
+              },
+              {
+                "call": "InfoTbl",
+                "args": {
+                  "r": 1,
+                  "c": 2,
+                  "f": [
+                    2,
+                    9
+                  ],
+                  "pdf": [
+                    0
+                  ]
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( ((rdf <= 0) >> (cdf <= 0)) )`. Chose function `InfoTbl` from build-view. Iteration 1: synthesized NEW inputs {'r': '-1', 'c': '0', 'f': '0,-2', 'pdf': ''} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant replaces the || in 'if ((rdf <= 0) || (cdf <= 0))' with a left shift, so the guard only fails (falls through to the computation) when the left operand is 0 and the shifted result is 0. Step 1 uses r=2, c=1: rdf=1, cdf=0, so the original evaluates (0)||(1)=true and returns -3.0, while the mutant computes (0)<<1=0, treats the guard as false, and proceeds through the full computation. A 2x1 table has zero mutual information, so the mutant returns ~0.0 (2*(N log N - ... ) cancels) instead of -3.0, a clear difference on the return channel; *pdf also becomes 0 instead of the error path. Step 2 (r=1, c=2, giving rdf=0, cdf=1) covers the mirrored operand case as insurance: original (||) returns -3.0 and mutant (1<<0=1) also returns -3.0 there, so it cannot mask the kill achieved in step 1.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -699,26 +390,63 @@
           "outcome": {
             "target_life": "Dead",
             "target_killed": true,
-            "collateral_kills": []
+            "collateral_kills": [
+              5809
+            ]
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 2067,
+            "output": 6127,
+            "total": 8194,
+            "cached": 0,
+            "reasoning": 4472,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 7.35852e-05,
+            "output": 0.0004993505,
+            "total": 0.0005729357,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 743.9350000000001
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 41732.385
         }
       ],
       "tokens_total": {
+        "input": 2067.0,
+        "output": 6127.0,
+        "total": 8194.0,
+        "cached": 0.0,
+        "reasoning": 4472.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 7.35852e-05,
+        "output": 0.0004993505,
+        "total": 0.0005729357,
+        "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 5809,
+      "status": "KILLED",
+      "killed_by_mutant_target": 5808,
+      "function_under_testing": "InfoTbl",
+      "scenario_id": "u-OLSN-m5808-a1",
+      "rationality_summary": "Killed by scenario u-OLSN-m5808-a1 generated for mutant 5808.",
+      "initial_time": "2026-11-27T06:07:58.181070205+00:00",
+      "end_time": "2026-11-27T06:07:58.273218966+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
         "input": null,
         "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
         "source": "unavailable"
       },
       "cost_usd_total": {

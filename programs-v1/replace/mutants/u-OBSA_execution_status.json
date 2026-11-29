@@ -1,0 +1,702 @@
+{
+  "schema_version": 1,
+  "program": "replace",
+  "operator": "u-OBSA",
+  "session": "S_replace",
+  "llm_gen_models": [
+    "z-ai/glm-5.3-flash",
+    "openai/gpt-6-luna"
+  ],
+  "max_attempts": 2,
+  "llm_equiv_model": "openai/gpt-6-luna",
+  "created_at": "2026-11-18T20:40:54.891394576+00:00",
+  "updated_at": "2026-11-18T20:59:01.346788093+00:00",
+  "mutants": [
+    {
+      "mutant_number": 1474,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "dodash",
+      "scenario_id": "u-OBSA-m1474-a2",
+      "rationality_summary": "`Get on` changes the preceding-character check from an `isalnum` bit test to a left-shift assignment (`<<=`) on the ctype table entry; the following-character check and character-order comparison remain. That assignment can mutate ctype state, and its truth value can differ from the original check, but the tested cases may still take the same branch: the pattern case tests a dash after a space, while the direct `a-z` case uses alphanumeric endpoints. The runner tried `getpat(\"[abcdefghij -z]\")`, observing return/stdout/stderr, and `dodash` on `\"a-z]\"`, observing only return. Since neither scenario observes the generated pattern or destination/index updates, a changed expansion could go unnoticed. There is residual doubt about behavior for other endpoint characters and about effects of the ctype-table mutation on later calls.",
+      "initial_time": "2026-11-18T20:40:55.073271708+00:00",
+      "end_time": "2026-11-18T20:45:02.168558543+00:00",
+      "generation_ms": 233180.168,
+      "execution_ms": 609.063,
+      "duration_ms": 233789.231,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-18T20:44:34.887936371+00:00",
+          "end_time": "2026-11-18T20:44:35.666392070+00:00",
+          "generation_ms": 219660.217,
+          "execution_ms": 577.386,
+          "function_under_testing": "dodash",
+          "scenario_id": "u-OBSA-m1474-a1",
+          "scenario": {
+            "id": "u-OBSA-m1474-a1",
+            "steps": [
+              {
+                "call": "getpat",
+                "args": {
+                  "arg": "[abcdefghij -z]",
+                  "pat": "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant replaces isalnum(src[*i-1]) with (ctype_table[src[*i-1]] <<= _ISalnum), which is truthy for ANY character with a nonzero ctype entry (not just alphanumerics) and also corrupts that table word. Calling getpat(\"[abcdefghij -z]\") drives makepat -> getccl -> dodash, reaching the mutated condition exactly once: at the '-' (src[i-1]=' ', src[i+1]='z', *j=13>1, next char not ENDSTR). Original: isalnum(' ') is false, so '-' is added literally; the class holds 13 chars (a..j,' ','-','z'), j ends at 15, the final addstr(ENDSTR) succeeds, makepat returns 15, getpat returns 1. Mutant: the shifted ctype word for ' ' (0x3000<<2=0xC000) is nonzero and 'z' is alnum with ' '<='z', so the range branch fires and addstr's chars 33..122; j reaches maxset=MAXPAT=100, so the final addstr(ENDSTR) in makepat fails (junk=false), makepat returns 0, and getpat returns 0. The 120-char pat buffer safely absorbs the mutant's writes (max index 99). Original and mutant therefore differ on the return channel: 1 vs 0.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Anomalous",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 4934,
+            "output": 36489,
+            "total": 41423,
+            "cached": 0,
+            "reasoning": 29718,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0001968666,
+            "output": 0.0028607376,
+            "total": 0.0030576042,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 220237.603
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-18T20:44:49.509493394+00:00",
+          "end_time": "2026-11-18T20:44:49.742969803+00:00",
+          "generation_ms": 13519.951,
+          "execution_ms": 31.677,
+          "function_under_testing": "dodash",
+          "scenario_id": "u-OBSA-m1474-a2",
+          "scenario": {
+            "id": "u-OBSA-m1474-a2",
+            "steps": [
+              {
+                "call": "dodash",
+                "args": {
+                  "delim": "]",
+                  "src": "a-z]",
+                  "i": [
+                    1
+                  ],
+                  "dest": "XY",
+                  "j": [
+                    2
+                  ],
+                  "maxset": 100
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The range branch sees alphanumeric endpoints a and z. The original expands the range into b through z, while the mutant shifts the ctype mask instead of testing it, so it fails the range check and appends a literal dash.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Anomalous",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 5059,
+            "output": 1001,
+            "total": 6060,
+            "cached": 0,
+            "reasoning": 898,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0006323,
+            "output": 0.0005005,
+            "total": 0.0011328,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 13551.628
+        }
+      ],
+      "tokens_total": {
+        "input": 13439.0,
+        "output": 38569.0,
+        "total": 52008.0,
+        "cached": 0.0,
+        "reasoning": 31514.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.0012598416,
+        "output": 0.0039007376000000002,
+        "total": 0.005160579199999999,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3446,
+          "output": 1079,
+          "total": 4525,
+          "cached": 0,
+          "reasoning": 898,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000430675,
+          "output": 0.0005395,
+          "total": 0.000970175,
+          "source": "provider"
+        }
+      }
+    },
+    {
+      "mutant_number": 1475,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "dodash",
+      "scenario_id": "u-OBSA-m1475-a2",
+      "rationality_summary": "The mutant changes the left-hand `isalnum` test in `dodash` to a right-shift assignment (`>>=`) on the ctype table entry, rather than testing its alphanumeric bit; this can make valid ranges fall through and be copied as a literal dash. The resulting pattern or destination contents may therefore differ even when the scenario’s observable behaviour matches: `dodash` is void, and the runner does not observe those buffers. The attempted cases included `[--9]` and `a-c]`, plus a `getpat` range pattern; they did not expose a difference in the configured return, stdout, or stderr observations. There is still doubt because the assignment modifies shared ctype state, which could affect later calls or other inputs even if the observed results in these scenarios match.",
+      "initial_time": "2026-11-18T20:45:02.381355702+00:00",
+      "end_time": "2026-11-18T20:50:57.811376494+00:00",
+      "generation_ms": 342517.979,
+      "execution_ms": 535.158,
+      "duration_ms": 343053.137,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-18T20:50:12.697558009+00:00",
+          "end_time": "2026-11-18T20:50:13.411007982+00:00",
+          "generation_ms": 310177.847,
+          "execution_ms": 503.112,
+          "function_under_testing": "dodash",
+          "scenario_id": "u-OBSA-m1475-a1",
+          "scenario": {
+            "id": "u-OBSA-m1475-a1",
+            "steps": [
+              {
+                "call": "getpat",
+                "args": {
+                  "arg": "[.-z][/-z]",
+                  "pat": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }
+              },
+              {
+                "call": "dodash",
+                "args": {
+                  "delim": "]",
+                  "src": "[--9]",
+                  "i": [
+                    1
+                  ],
+                  "dest": "00000000000000000000000000000000000000000000000000",
+                  "j": [
+                    2
+                  ],
+                  "maxset": 100
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant replaces the first isalnum(src[i-1]) with an in-place shift of the ctype table entry (table[c] >>= _ISalnum). That shifted value is nonzero for every printable non-alnum character (nonzero high byte), so the mutant expands ranges that the original treats as literal dashes. Step 1 calls getpat with '[.-z][/-z]': the original does not expand ('.' and '/' are not alnum), the pattern stays tiny, makepat returns 10 and getpat returns 1. The mutant expands '.-z' (76 chars) and '/-z' (75 chars) inside the classes, driving the pattern index j up to MAXPAT=100, so the final addstr(ENDSTR) in makepat fails (junk=false), makepat returns 0 and getpat returns 0. The mutated condition is reached in both runs. Step 2 calls dodash directly on '[--9]': the original adds a literal '-' (dest '00--9', j=5), while the mutant's condition is true for '-'<='9' and expands k=0x2E..0x39 giving dest '00./0123456789' (j=14), so the reported arrays/return channels differ between original and mutant.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Anomalous",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 4934,
+            "output": 42193,
+            "total": 47127,
+            "cached": 0,
+            "reasoning": 41760,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00069076,
+            "output": 0.01012632,
+            "total": 0.01081708,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 310680.959
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-18T20:50:46.050497483+00:00",
+          "end_time": "2026-11-18T20:50:46.287496240+00:00",
+          "generation_ms": 32340.132,
+          "execution_ms": 32.046,
+          "function_under_testing": "dodash",
+          "scenario_id": "u-OBSA-m1475-a2",
+          "scenario": {
+            "id": "u-OBSA-m1475-a2",
+            "steps": [
+              {
+                "call": "dodash",
+                "args": {
+                  "delim": "]",
+                  "src": "a-c]",
+                  "i": [
+                    1
+                  ],
+                  "dest": "xx",
+                  "j": [
+                    2
+                  ],
+                  "maxset": 100
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The dash is between ascending alphanumeric characters, so the original expands the range to bc. The mutant's shifted ctype test fails the alphanumeric check and leaves the dash literal.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Anomalous",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 5087,
+            "output": 2895,
+            "total": 7982,
+            "cached": 0,
+            "reasoning": 2803,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0006358,
+            "output": 0.0014475,
+            "total": 0.0020833,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 32372.178
+        }
+      ],
+      "tokens_total": {
+        "input": 13495.0,
+        "output": 45984.0,
+        "total": 59479.0,
+        "cached": 0.0,
+        "reasoning": 45291.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.001760735,
+        "output": 0.012021819999999999,
+        "total": 0.013782555,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3474,
+          "output": 896,
+          "total": 4370,
+          "cached": 0,
+          "reasoning": 728,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000434175,
+          "output": 0.000448,
+          "total": 0.000882175,
+          "source": "provider"
+        }
+      }
+    },
+    {
+      "mutant_number": 1476,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "dodash",
+      "scenario_id": "u-OBSA-m1476-a2",
+      "rationality_summary": "The mutation replaces the read-only `isalnum` check on the range’s right endpoint with a left-shift assignment to that endpoint’s ctype-table entry. For ordinary alphanumeric ranges such as `a-b`, that assignment can still evaluate as nonzero, so the range condition and generated characters may match the original. The scenarios tried `a-b` and the edge case `9-@`, followed in the latter case by pattern and substitution calls; they observed only return values, stdout, and stderr. Since `dodash` returns no value and its destination and index changes are not directly observed, a different expanded character set can go undetected unless a later call exposes it. There is residual doubt because the assignment also modifies shared ctype data, potentially changing behavior in subsequent operations or on other endpoints.",
+      "initial_time": "2026-11-18T20:50:58.017102825+00:00",
+      "end_time": "2026-11-18T20:56:37.677680942+00:00",
+      "generation_ms": 326725.262,
+      "execution_ms": 515.48,
+      "duration_ms": 327240.742,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-18T20:56:08.442407328+00:00",
+          "end_time": "2026-11-18T20:56:09.172905412+00:00",
+          "generation_ms": 310284.942,
+          "execution_ms": 483.446,
+          "function_under_testing": "dodash",
+          "scenario_id": "u-OBSA-m1476-a1",
+          "scenario": {
+            "id": "u-OBSA-m1476-a1",
+            "steps": [
+              {
+                "call": "dodash",
+                "args": {
+                  "delim": "]",
+                  "src": "9-@",
+                  "i": [
+                    1
+                  ],
+                  "dest": "abCCCCCCCCCCCCCCCCCCCC",
+                  "j": [
+                    2
+                  ],
+                  "maxset": 100
+                }
+              },
+              {
+                "call": "getpat",
+                "args": {
+                  "arg": "[9-@]",
+                  "pat": "[\u0000CCCCCCCCCCCCCCCCCCCC"
+                }
+              },
+              {
+                "call": "subline",
+                "args": {
+                  "lin": "9;\n",
+                  "pat": "[\u0000CCCCCCCCCCCCCCCCCCCC",
+                  "sub": "X"
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The mutant replaces isalnum(src[i+1]) with (ctype_table[src[i+1]] <<= _ISalnum). For '@' the C-locale table entry is punct|graph|print = 0xC004, which has no alnum bit (original conjunct false) but shifted left by _ISalnum(=2) truncates to 0x0010, nonzero (mutant conjunct true). Step 1 calls dodash directly on src=\"9-@\" with i=1, j=2 (so the *j<=1 and ENDSTR guards pass and src[i-1]='9' is alnum with '9'<='@'): the original falls to the else and appends '-' (dest \"ab-C...\", j=3), while the mutant takes the range branch and appends ':;<=>?@' (dest \"ab:;<=>?@C...\", j=9), so the reported dest/j arrays on the return channel differ. Steps 2-3 give a second, stdout-based kill: getpat(\"[9-@]\") builds pat [CCL,2,'9','-'] in the original versus [CCL,8,'9',':',';','<','=','>','?','@'] in the mutant (the placeholder content is an inert CCL of count 0 in case buffers are not shared); subline on \"9;\\n\" with sub \"X\" then emits \"X;\\n\" from the original but \"XX\\n\" from the mutant, since ';' is outside the original class but inside the mutant's expanded class.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Anomalous",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 4934,
+            "output": 24202,
+            "total": 29136,
+            "cached": 0,
+            "reasoning": 23720,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000207228,
+            "output": 0.004453168,
+            "total": 0.004660396,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 310768.388
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-18T20:56:25.930602106+00:00",
+          "end_time": "2026-11-18T20:56:26.163481070+00:00",
+          "generation_ms": 16440.32,
+          "execution_ms": 32.034,
+          "function_under_testing": "dodash",
+          "scenario_id": "u-OBSA-m1476-a2",
+          "scenario": {
+            "id": "u-OBSA-m1476-a2",
+            "steps": [
+              {
+                "call": "dodash",
+                "args": {
+                  "delim": "]",
+                  "src": "a-b]",
+                  "i": [
+                    1
+                  ],
+                  "dest": "abcdefghijklmnop",
+                  "j": [
+                    2
+                  ],
+                  "maxset": 100
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "The dash has alphanumeric endpoints, so the original expands the range. The mutant evaluates its compound assignment to the ctype table while checking the right endpoint; this can fault where the original does not.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Anomalous",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 5100,
+            "output": 1395,
+            "total": 6495,
+            "cached": 0,
+            "reasoning": 1294,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000637425,
+            "output": 0.0006975,
+            "total": 0.001334925,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 16472.354
+        }
+      ],
+      "tokens_total": {
+        "input": 13528.0,
+        "output": 26580.0,
+        "total": 40108.0,
+        "cached": 0.0,
+        "reasoning": 25829.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.001281328,
+        "output": 0.005642168,
+        "total": 0.0069234959999999995,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3494,
+          "output": 983,
+          "total": 4477,
+          "cached": 0,
+          "reasoning": 815,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000436675,
+          "output": 0.0004915,
+          "total": 0.000928175,
+          "source": "provider"
+        }
+      }
+    },
+    {
+      "mutant_number": 1477,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "dodash",
+      "scenario_id": "u-OBSA-m1477-a2",
+      "rationality_summary": "The mutant replaces the right endpoint’s `isalnum` bit-test with a right-shift assignment to the ctype flag value, rather than simply checking whether that endpoint is alphanumeric. The attempted `[9-]` case treats the dash as terminal, and the direct `zz-{]` case has a non-alphanumeric endpoint, so neither exercises a valid range where the changed predicate could affect expansion. Both scenarios observed only the return value; `dodash` is `void`, and no stdout or stderr difference was reported. Thus the mutant may appear equivalent under those observations even if it changes the destination set. Residual doubt remains: the shifted assignment is a side effect, and its large shift count may be undefined, so a valid range could produce different state or even a failure.",
+      "initial_time": "2026-11-18T20:56:37.897843193+00:00",
+      "end_time": "2026-11-18T20:59:01.344853457+00:00",
+      "generation_ms": 130130.232,
+      "execution_ms": 600.673,
+      "duration_ms": 130730.905,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-11-18T20:58:07.437229206+00:00",
+          "end_time": "2026-11-18T20:58:08.205483534+00:00",
+          "generation_ms": 89395.599,
+          "execution_ms": 568.734,
+          "function_under_testing": "dodash",
+          "scenario_id": "u-OBSA-m1477-a1",
+          "scenario": {
+            "id": "u-OBSA-m1477-a1",
+            "steps": [
+              {
+                "call": "getpat",
+                "args": {
+                  "arg": "[9-]",
+                  "pat": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "One call to getpat with arg [9-] reaches the mutated dodash predicate via makepat then getccl. In dodash at the dash (i=2, j=3>1, next char ] is not ENDSTR, prev char 9 is not @) the predicate is evaluated. Original: isalnum(]) is false, so the dash is stored literally, dodash stops on the ] delimiter, getccl returns 1, makepat returns 4, getpat returns 1. Mutant: ctype[9]&8 is true, then ctype[]] >>= 8 yields 0xC004>>8 = 0xC0, nonzero because ] is punctuation carrying high-byte ctype flags, and 9 <= ], so the range branch fires: addstr runs for k = 58..93, appending 36 chars including the delimiter ] itself, then i steps past ], the loop exits at the terminating NUL, getccl returns (arg[4]==]) = 0, makepat sees done and returns 0, getpat returns 0. The return channel differs (1 vs 0), killing the mutant; the 64-char pat buffer leaves room for the mutant 40-byte compiled class.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Anomalous",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 4934,
+            "output": 22260,
+            "total": 27194,
+            "cached": 192,
+            "reasoning": 21940,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00057288,
+            "output": 0.0084588,
+            "total": 0.00903168,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 89964.333
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-11-18T20:58:49.264484791+00:00",
+          "end_time": "2026-11-18T20:58:49.507524953+00:00",
+          "generation_ms": 40734.633,
+          "execution_ms": 31.939,
+          "function_under_testing": "dodash",
+          "scenario_id": "u-OBSA-m1477-a2",
+          "scenario": {
+            "id": "u-OBSA-m1477-a2",
+            "steps": [
+              {
+                "call": "dodash",
+                "args": {
+                  "delim": "]",
+                  "src": "zz-{]",
+                  "i": [
+                    2
+                  ],
+                  "dest": "zz",
+                  "j": [
+                    2
+                  ],
+                  "maxset": 100
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "At the dash, the preceding character is 'z' and the endpoint '{'. The original rejects the range because '{' is not alphanumeric and appends '-', while the mutant's shifted ctype value is nonzero and expands the range to '{', producing a different destination.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Anomalous",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 5000,
+            "output": 3493,
+            "total": 8493,
+            "cached": 0,
+            "reasoning": 3382,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000624925,
+            "output": 0.0017465,
+            "total": 0.002371425,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 40766.572
+        }
+      ],
+      "tokens_total": {
+        "input": 13321.0,
+        "output": 26740.0,
+        "total": 40061.0,
+        "cached": 192.0,
+        "reasoning": 26145.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.001621105,
+        "output": 0.010698800000000001,
+        "total": 0.012319905,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 3387,
+          "output": 987,
+          "total": 4374,
+          "cached": 0,
+          "reasoning": 823,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.0004233,
+          "output": 0.0004935,
+          "total": 0.0009168,
+          "source": "provider"
+        }
+      }
+    }
+  ]
+}

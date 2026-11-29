@@ -3,224 +3,178 @@
   "program": "DigitReverser",
   "operator": "u-ORSN",
   "session": "S_DigitReverser",
-  "max_iterations": 5,
-  "llm_name": "composer-mutation-directed-v1",
-  "created_at": "2026-10-18T19:32:13.802976059+01:00",
-  "updated_at": "2026-10-18T19:32:21.016504654+01:00",
+  "llm_gen_models": [
+    "z-ai/glm-5.3-flash",
+    "openai/gpt-6-luna"
+  ],
+  "max_attempts": 2,
+  "llm_equiv_model": "openai/gpt-6-luna",
+  "created_at": "2026-11-11T16:14:38.453899703+00:00",
+  "updated_at": "2026-11-11T16:30:53.734654110+00:00",
   "mutants": [
     {
       "mutant_number": 352,
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "digit_reverser",
-      "test_case_number": 5,
-      "rationality_summary": "Get on: `( (N << 0) )`. Operator `u-ORSN` in function `digit_reverser`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'void digit_reverser(int N)\\n{\\n char v[20], *s;\\n int M = 0, digit;\\n while @\\n(N != 0)@\\n {\\n  M = (10 * M) + (N % 10);\\n  N = N / 10;\\n }\\n printf(\"%d\\\\n\", M);\\n s = v;\\n while (M != 0) {\\n  digit = M % 10;\\n  s[0] = \\'0\\' + digit;\\n  s++;\\n  M = M / 10;\\n }\\n s[0] = \\'\\\\0\\';\\n printf(\"%s\\\\n\", v);\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T19:32:13.901444981+01:00",
-      "end_time": "2026-10-18T19:32:15.547755878+01:00",
-      "duration_ms": 1646.3110000000001,
-      "number_of_iterations": 5,
+      "scenario_id": "u-ORSN-m352-a2",
+      "rationality_summary": "The mutation changes the loop condition from `N != 0` to `(N << 0)`, which ordinarily evaluates to the same value as `N`. For nonnegative inputs, the loop therefore runs the same number of times, so the function’s printed output, implicit return, and stderr behavior should match. The runner tried calls with `5`, `0`, and `-5`, and a separate call with `-123456789`; neither scenario distinguished the mutant. The remaining doubt is that left-shifting a negative signed integer is undefined in C, so the negative-input cases are not guaranteed to behave like the original on every compiler or build.",
+      "initial_time": "2026-11-11T16:14:38.577790148+00:00",
+      "end_time": "2026-11-11T16:18:58.578672967+00:00",
+      "generation_ms": 250547.384,
+      "execution_ms": 665.068,
+      "duration_ms": 251212.452,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-18T19:32:14.015867338+01:00",
-          "end_time": "2026-10-18T19:32:14.019616140+01:00",
+          "start_time": "2026-11-11T16:18:27.775551635+00:00",
+          "end_time": "2026-11-11T16:18:28.313238095+00:00",
+          "generation_ms": 229051.445,
+          "execution_ms": 302.081,
           "function_under_testing": "digit_reverser",
-          "test_case_number": 1,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "N": "-2",
-            "expected_output": "",
-            "expected_stdout": "-2\n."
+          "scenario_id": "u-ORSN-m352-a1",
+          "scenario": {
+            "id": "u-ORSN-m352-a1",
+            "steps": [
+              {
+                "call": "digit_reverser",
+                "args": {
+                  "N": 5
+                }
+              },
+              {
+                "call": "digit_reverser",
+                "args": {
+                  "N": 0
+                }
+              },
+              {
+                "call": "digit_reverser",
+                "args": {
+                  "N": -5
+                }
+              }
+            ],
+            "observe": [
+              "stdout",
+              "return",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (N << 0) )`. Chose function `digit_reverser` from build-view. Iteration 1: synthesized NEW inputs {'N': '-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "The mutated condition (N << 0) sits in the first while and is evaluated at least once on every call, so the get point is always reached. The scenario probes both outcomes of that condition plus its value boundary: N=5 makes the original condition yield 1 while the mutant expression yields 5, executing the reversal loop and printing 5 followed by the digit string 5; N=0 drives the condition to the false branch in both versions, skipping both loops and printing 0 with an empty digit string (this would expose a mutant that enters the loop unconditionally); N=-5 drives the mutated condition to a negative value (-5) versus the original's 1, distinguishing the mutant if the condition's computed value is observed or if the shift is not treated as an identity. Since x << 0 equals x, the mutant condition is truth-equivalent to N != 0 under strict C semantics, so positive, zero, and negative boundary inputs are the strongest available probes for any divergence on stdout, return, or stderr.",
           "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": null,
+            "target_life": "Alive",
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 727,
+            "output": 21468,
+            "total": 22195,
+            "cached": 0,
+            "reasoning": 21198,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 7.8516e-05,
+            "output": 0.0075138,
+            "total": 0.007592316,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3.749
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 229353.526
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-18T19:32:14.308958762+01:00",
-          "end_time": "2026-10-18T19:32:14.313211676+01:00",
+          "start_time": "2026-11-11T16:18:50.116833200+00:00",
+          "end_time": "2026-11-11T16:18:50.710372164+00:00",
+          "generation_ms": 21495.939,
+          "execution_ms": 362.987,
           "function_under_testing": "digit_reverser",
-          "test_case_number": 2,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "N": "-1",
-            "expected_output": "",
-            "expected_stdout": "-1\n/"
+          "scenario_id": "u-ORSN-m352-a2",
+          "scenario": {
+            "id": "u-ORSN-m352-a2",
+            "steps": [
+              {
+                "call": "digit_reverser",
+                "args": {
+                  "N": -123456789
+                }
+              }
+            ],
+            "observe": [
+              "stdout",
+              "stderr"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (N << 0) )`. Chose function `digit_reverser` from build-view. Iteration 2: synthesized NEW inputs {'N': '-1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "A negative N makes the mutant evaluate a left shift of a negative signed integer, which is undefined in C; the original condition N != 0 is defined for this input. The digit-reversal arithmetic remains within int range.",
           "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": null,
+            "target_life": "Alive",
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 833,
+            "output": 1838,
+            "total": 2671,
+            "cached": 0,
+            "reasoning": 1754,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 8.33e-05,
+            "output": 0.000919,
+            "total": 0.0010023,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.253
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T19:32:14.576409832+01:00",
-          "end_time": "2026-10-18T19:32:14.580773714+01:00",
-          "function_under_testing": "digit_reverser",
-          "test_case_number": 3,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "N": "10",
-            "expected_output": "",
-            "expected_stdout": "1\n1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (N << 0) )`. Chose function `digit_reverser` from build-view. Iteration 3: synthesized NEW inputs {'N': '10'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.364
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T19:32:14.841864737+01:00",
-          "end_time": "2026-10-18T19:32:14.846074824+01:00",
-          "function_under_testing": "digit_reverser",
-          "test_case_number": 4,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "N": "1",
-            "expected_output": "",
-            "expected_stdout": "1\n1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (N << 0) )`. Chose function `digit_reverser` from build-view. Iteration 4: synthesized NEW inputs {'N': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.21
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T19:32:15.128204960+01:00",
-          "end_time": "2026-10-18T19:32:15.132250730+01:00",
-          "function_under_testing": "digit_reverser",
-          "test_case_number": 5,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "N": "2",
-            "expected_output": "",
-            "expected_stdout": "2\n2"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (N << 0) )`. Chose function `digit_reverser` from build-view. Iteration 5: synthesized NEW inputs {'N': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.046
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 21858.926
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 2210.0,
+        "output": 23666.0,
+        "total": 25876.0,
+        "cached": 0.0,
+        "reasoning": 23174.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00022681600000000002,
+        "output": 0.0086128,
+        "total": 0.008839616,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 650,
+          "output": 360,
+          "total": 1010,
+          "cached": 0,
+          "reasoning": 222,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 6.5e-05,
+          "output": 0.00018,
+          "total": 0.000245,
+          "source": "provider"
+        }
       }
     },
     {
@@ -228,214 +182,98 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "digit_reverser",
-      "test_case_number": 10,
-      "rationality_summary": "Get on: `( (N >> 0) )`. Operator `u-ORSN` in function `digit_reverser`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'void digit_reverser(int N)\\n{\\n char v[20], *s;\\n int M = 0, digit;\\n while @\\n(N != 0)@\\n {\\n  M = (10 * M) + (N % 10);\\n  N = N / 10;\\n }\\n printf(\"%d\\\\n\", M);\\n s = v;\\n while (M != 0) {\\n  digit = M % 10;\\n  s[0] = \\'0\\' + digit;\\n  s++;\\n  M = M / 10;\\n }\\n s[0] = \\'\\\\0\\';\\n printf(\"%s\\\\n\", v);\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T19:32:15.775009094+01:00",
-      "end_time": "2026-10-18T19:32:17.352559848+01:00",
-      "duration_ms": 1577.55,
-      "number_of_iterations": 5,
+      "scenario_id": "u-ORSN-m353-a2",
+      "rationality_summary": "The mutant changes the loop condition from `N != 0` to `N >> 0`; shifting an integer right by zero leaves its value unchanged, and the `while` condition treats either expression as true exactly when `N` is nonzero. Thus the loop should process the same digits and produce the same stdout, with no return value or expected stderr difference. A scenario using `N = 123` was tried: the original ran successfully, but the mutant was not killed. An earlier attempt ended with an incomplete read, so it provides no behavioral evidence. The test coverage is limited, but the condition change appears equivalent for defined executions.",
+      "initial_time": "2026-11-11T16:18:58.822001747+00:00",
+      "end_time": "2026-11-11T16:19:48.702618444+00:00",
+      "generation_ms": 6836.201,
+      "execution_ms": 369.14,
+      "duration_ms": 7205.341,
+      "number_of_iterations": 1,
       "attempts": [
         {
-          "iteration": 1,
-          "start_time": "2026-10-18T19:32:15.899497659+01:00",
-          "end_time": "2026-10-18T19:32:15.903742035+01:00",
-          "function_under_testing": "digit_reverser",
-          "test_case_number": 6,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "N": "-2",
-            "expected_output": "",
-            "expected_stdout": "-2\n."
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (N >> 0) )`. Chose function `digit_reverser` from build-view. Iteration 1: synthesized NEW inputs {'N': '-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.244999999999999
-        },
-        {
           "iteration": 2,
-          "start_time": "2026-10-18T19:32:16.177146238+01:00",
-          "end_time": "2026-10-18T19:32:16.181408324+01:00",
+          "start_time": "2026-11-11T16:19:42.389892832+00:00",
+          "end_time": "2026-11-11T16:19:43.007355600+00:00",
+          "generation_ms": 6836.201,
+          "execution_ms": 369.14,
           "function_under_testing": "digit_reverser",
-          "test_case_number": 7,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "N": "-1",
-            "expected_output": "",
-            "expected_stdout": "-1\n/"
+          "scenario_id": "u-ORSN-m353-a2",
+          "scenario": {
+            "id": "u-ORSN-m353-a2",
+            "steps": [
+              {
+                "call": "digit_reverser",
+                "args": {
+                  "N": 123
+                },
+                "bind": "result"
+              }
+            ],
+            "observe": [
+              "stdout"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (N >> 0) )`. Chose function `digit_reverser` from build-view. Iteration 2: synthesized NEW inputs {'N': '-1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "No input can kill this mutant: shifting an int right by zero produces the same value, so `(N >> 0)` has the same truth value as `N != 0` for every N. The mutant is equivalent to the original.",
           "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": null,
+            "target_life": "Alive",
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 757,
+            "output": 422,
+            "total": 1179,
+            "cached": 0,
+            "reasoning": 335,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 7.57e-05,
+            "output": 0.000211,
+            "total": 0.0002867,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.2620000000000005
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T19:32:16.450385235+01:00",
-          "end_time": "2026-10-18T19:32:16.454523830+01:00",
-          "function_under_testing": "digit_reverser",
-          "test_case_number": 8,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "N": "10",
-            "expected_output": "",
-            "expected_stdout": "1\n1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (N >> 0) )`. Chose function `digit_reverser` from build-view. Iteration 3: synthesized NEW inputs {'N': '10'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.138
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T19:32:16.724686663+01:00",
-          "end_time": "2026-10-18T19:32:16.728637384+01:00",
-          "function_under_testing": "digit_reverser",
-          "test_case_number": 9,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "N": "1",
-            "expected_output": "",
-            "expected_stdout": "1\n1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (N >> 0) )`. Chose function `digit_reverser` from build-view. Iteration 4: synthesized NEW inputs {'N': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3.9509999999999996
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T19:32:17.012819505+01:00",
-          "end_time": "2026-10-18T19:32:17.016623676+01:00",
-          "function_under_testing": "digit_reverser",
-          "test_case_number": 10,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "N": "2",
-            "expected_output": "",
-            "expected_stdout": "2\n2"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (N >> 0) )`. Chose function `digit_reverser` from build-view. Iteration 5: synthesized NEW inputs {'N': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3.8040000000000003
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 7205.341
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 1331.0,
+        "output": 700.0,
+        "total": 2031.0,
+        "cached": 0.0,
+        "reasoning": 477.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.00013309999999999998,
+        "output": 0.00035,
+        "total": 0.0004831,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 574,
+          "output": 278,
+          "total": 852,
+          "cached": 0,
+          "reasoning": 142,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 5.74e-05,
+          "output": 0.000139,
+          "total": 0.0001964,
+          "source": "provider"
+        }
       }
     },
     {
@@ -443,214 +281,151 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "digit_reverser",
-      "test_case_number": 15,
-      "rationality_summary": "Get on: `( (M << 0) )`. Operator `u-ORSN` in function `digit_reverser`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'void digit_reverser(int N)\\n{\\n char v[20], *s;\\n int M = 0, digit;\\n while (N != 0) {\\n  M = (10 * M) + (N % 10);\\n  N = N / 10;\\n }\\n printf(\"%d\\\\n\", M);\\n s = v;\\n while @\\n(M != 0)@\\n {\\n  digit = M % 10;\\n  s[0] = \\'0\\' + digit;\\n  s++;\\n  M = M / 10;\\n }\\n s[0] = \\'\\\\0\\';\\n printf(\"%s\\\\n\", v);\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T19:32:17.580970921+01:00",
-      "end_time": "2026-10-18T19:32:19.199493600+01:00",
-      "duration_ms": 1618.523,
-      "number_of_iterations": 5,
+      "scenario_id": "u-ORSN-m354-a2",
+      "rationality_summary": "The mutant changes the second loop’s guard from `M != 0` to `(M << 0)`. Shifting by zero preserves `M`, so on ordinary inputs the guard tests the same condition and the printed output and return behaviour should match. The scenario runner tried `N = -12`, observing stdout, stderr, and return, and `N = -123456789`, observing stdout; neither distinguished the mutant. There is still some doubt because left-shifting a negative signed value is undefined in C, so the apparent equivalence for negative inputs depends on how the compiler and runner handle it.",
+      "initial_time": "2026-11-11T16:19:48.949100931+00:00",
+      "end_time": "2026-11-11T16:21:41.495499065+00:00",
+      "generation_ms": 102498.145,
+      "execution_ms": 622.302,
+      "duration_ms": 103120.447,
+      "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-10-18T19:32:17.700312268+01:00",
-          "end_time": "2026-10-18T19:32:17.704226180+01:00",
+          "start_time": "2026-11-11T16:21:10.849375785+00:00",
+          "end_time": "2026-11-11T16:21:11.397993078+00:00",
+          "generation_ms": 81771.468,
+          "execution_ms": 313.633,
           "function_under_testing": "digit_reverser",
-          "test_case_number": 11,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "N": "-2",
-            "expected_output": "",
-            "expected_stdout": "-2\n."
+          "scenario_id": "u-ORSN-m354-a1",
+          "scenario": {
+            "id": "u-ORSN-m354-a1",
+            "steps": [
+              {
+                "call": "digit_reverser",
+                "args": {
+                  "N": -12
+                }
+              }
+            ],
+            "observe": [
+              "stdout",
+              "stderr",
+              "return"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (M << 0) )`. Chose function `digit_reverser` from build-view. Iteration 1: synthesized NEW inputs {'N': '-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "With N = -12 the first loop computes M = 10*0 + (-12%10) = -2, then M = 10*(-2) + (-1%10) = -21 (C truncation keeps it well-defined), prints '-21', and control reaches the mutated loop condition with M negative. The original evaluates 'M != 0' (well-defined, true) and prints the digit buffer; the mutant instead evaluates '(M << 0)' with M = -21, which is a left shift of a negative signed value — undefined behavior (C11 6.5.7p4). Under UBSan/strict codegen the mutant emits a 'left shift of negative value' runtime error on stderr and/or aborts before the second printf, so stdout/stderr diverge from the original (which would also print '/.').",
           "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": null,
+            "target_life": "Alive",
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 727,
+            "output": 8937,
+            "total": 9664,
+            "cached": 0,
+            "reasoning": 8701,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 7.8516e-05,
+            "output": 0.00312795,
+            "total": 0.003206466,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3.914
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 82085.101
         },
         {
           "iteration": 2,
-          "start_time": "2026-10-18T19:32:17.973666429+01:00",
-          "end_time": "2026-10-18T19:32:17.977544630+01:00",
+          "start_time": "2026-11-11T16:21:32.461228137+00:00",
+          "end_time": "2026-11-11T16:21:32.992997865+00:00",
+          "generation_ms": 20726.677,
+          "execution_ms": 308.669,
           "function_under_testing": "digit_reverser",
-          "test_case_number": 12,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "N": "-1",
-            "expected_output": "",
-            "expected_stdout": "-1\n/"
+          "scenario_id": "u-ORSN-m354-a2",
+          "scenario": {
+            "id": "u-ORSN-m354-a2",
+            "steps": [
+              {
+                "call": "digit_reverser",
+                "args": {
+                  "N": -123456789
+                }
+              }
+            ],
+            "observe": [
+              "stdout"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (M << 0) )`. Chose function `digit_reverser` from build-view. Iteration 2: synthesized NEW inputs {'N': '-1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "This produces a negative M, so the mutant evaluates a left shift of a negative signed integer, which is undefined behavior in C; the original only tests whether M is nonzero.",
           "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": null,
+            "target_life": "Alive",
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 797,
+            "output": 1770,
+            "total": 2567,
+            "cached": 0,
+            "reasoning": 1697,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 7.97e-05,
+            "output": 0.000885,
+            "total": 0.0009647,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 3.878
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T19:32:18.260479897+01:00",
-          "end_time": "2026-10-18T19:32:18.264723017+01:00",
-          "function_under_testing": "digit_reverser",
-          "test_case_number": 13,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "N": "10",
-            "expected_output": "",
-            "expected_stdout": "1\n1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (M << 0) )`. Chose function `digit_reverser` from build-view. Iteration 3: synthesized NEW inputs {'N': '10'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.244000000000001
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T19:32:18.531358981+01:00",
-          "end_time": "2026-10-18T19:32:18.535658983+01:00",
-          "function_under_testing": "digit_reverser",
-          "test_case_number": 14,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "N": "1",
-            "expected_output": "",
-            "expected_stdout": "1\n1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (M << 0) )`. Chose function `digit_reverser` from build-view. Iteration 4: synthesized NEW inputs {'N': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.3
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T19:32:18.848333019+01:00",
-          "end_time": "2026-10-18T19:32:18.852392442+01:00",
-          "function_under_testing": "digit_reverser",
-          "test_case_number": 15,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "N": "2",
-            "expected_output": "",
-            "expected_stdout": "2\n2"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (M << 0) )`. Chose function `digit_reverser` from build-view. Iteration 5: synthesized NEW inputs {'N': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.059
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 21035.346
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 2135.0,
+        "output": 11067.0,
+        "total": 13202.0,
+        "cached": 0.0,
+        "reasoning": 10630.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.000219316,
+        "output": 0.00419295,
+        "total": 0.004412266,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 611,
+          "output": 360,
+          "total": 971,
+          "cached": 0,
+          "reasoning": 232,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 6.11e-05,
+          "output": 0.00018,
+          "total": 0.0002411,
+          "source": "provider"
+        }
       }
     },
     {
@@ -658,214 +433,97 @@
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "digit_reverser",
-      "test_case_number": 20,
-      "rationality_summary": "Get on: `( (M >> 0) )`. Operator `u-ORSN` in function `digit_reverser`. Semantic hypothesis: a relational/logical operator change may be observationally identical on the subset of inputs this CSV interface can build (boundaries not fully covered, or dead branch for reachable states). Build-view fragment (truncated): 'void digit_reverser(int N)\\n{\\n char v[20], *s;\\n int M = 0, digit;\\n while (N != 0) {\\n  M = (10 * M) + (N % 10);\\n  N = N / 10;\\n }\\n printf(\"%d\\\\n\", M);\\n s = v;\\n while @\\n(M != 0)@\\n {\\n  digit = M % 10;\\n  s[0] = \\'0\\' + digit;\\n  s++;\\n  M = M / 10;\\n }\\n s[0] = \\'\\\\0\\';\\n printf(\"%s\\\\n\", v);\\n}'. After 5 mutation-directed probes that varied inputs around literals/boundaries from Get on: while keeping oracle = original runner (CUNIT_CAPTURE), the mutant remained Alive. Residual doubt: multi-function scenarios or encodings outside this CSV schema might still distinguish the mutant; treating as possible equivalent for this operator-adequate suite under the current interface.",
-      "initial_time": "2026-10-18T19:32:19.388850838+01:00",
-      "end_time": "2026-10-18T19:32:21.014893346+01:00",
-      "duration_ms": 1626.043,
-      "number_of_iterations": 5,
+      "scenario_id": "u-ORSN-m355-a2",
+      "rationality_summary": "The mutation changes the loop condition from `M != 0` to `(M >> 0)`, effectively shifting `M` right by zero before testing it. On ordinary C implementations, shifting by zero leaves `M` unchanged, and both conditions are true exactly when `M` is nonzero, so the loop and its printed output should match. The runner tried `N = -12` and observed stdout; the original ran successfully, and the mutant was not killed. Since the function returns `void` and this path writes no stderr, those observations offer no other distinguishing output. The evidence is limited to that scenario, and signed right-shift behavior is implementation-defined for negative values, leaving a small platform-dependent doubt.",
+      "initial_time": "2026-11-11T16:21:41.734362494+00:00",
+      "end_time": "2026-11-11T16:30:53.732598610+00:00",
+      "generation_ms": 541559.203,
+      "execution_ms": 248.23,
+      "duration_ms": 541807.433,
+      "number_of_iterations": 1,
       "attempts": [
         {
-          "iteration": 1,
-          "start_time": "2026-10-18T19:32:19.505120311+01:00",
-          "end_time": "2026-10-18T19:32:19.509480473+01:00",
-          "function_under_testing": "digit_reverser",
-          "test_case_number": 16,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "N": "-2",
-            "expected_output": "",
-            "expected_stdout": "-2\n."
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (M >> 0) )`. Chose function `digit_reverser` from build-view. Iteration 1: synthesized NEW inputs {'N': '-2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.36
-        },
-        {
           "iteration": 2,
-          "start_time": "2026-10-18T19:32:19.785746959+01:00",
-          "end_time": "2026-10-18T19:32:19.789962286+01:00",
+          "start_time": "2026-11-11T16:30:43.425918796+00:00",
+          "end_time": "2026-11-11T16:30:43.872157092+00:00",
+          "generation_ms": 8128.404,
+          "execution_ms": 248.23,
           "function_under_testing": "digit_reverser",
-          "test_case_number": 17,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "N": "-1",
-            "expected_output": "",
-            "expected_stdout": "-1\n/"
+          "scenario_id": "u-ORSN-m355-a2",
+          "scenario": {
+            "id": "u-ORSN-m355-a2",
+            "steps": [
+              {
+                "call": "digit_reverser",
+                "args": {
+                  "N": -12
+                }
+              }
+            ],
+            "observe": [
+              "stdout"
+            ]
           },
-          "rationality": "Mutation-directed invent for Get on: `( (M >> 0) )`. Chose function `digit_reverser` from build-view. Iteration 2: synthesized NEW inputs {'N': '-1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
+          "proteum_tcase_index": 1,
+          "rationality": "No input can kill this mutant: shifting an int right by zero leaves it unchanged, so `M >> 0` and `M != 0` have the same truth value for every M. This call exercises a negative M, but both versions still print the same output.",
           "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": null,
+            "target_life": "Alive",
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
+            "input": 757,
+            "output": 630,
+            "total": 1387,
+            "cached": 0,
+            "reasoning": 539,
+            "source": "provider"
           },
           "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
+            "input": 7.57e-05,
+            "output": 0.000315,
+            "total": 0.0003907,
+            "source": "provider"
           },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.216
-        },
-        {
-          "iteration": 3,
-          "start_time": "2026-10-18T19:32:20.069209875+01:00",
-          "end_time": "2026-10-18T19:32:20.073212424+01:00",
-          "function_under_testing": "digit_reverser",
-          "test_case_number": 18,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "N": "10",
-            "expected_output": "",
-            "expected_stdout": "1\n1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (M >> 0) )`. Chose function `digit_reverser` from build-view. Iteration 3: synthesized NEW inputs {'N': '10'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.002999999999999
-        },
-        {
-          "iteration": 4,
-          "start_time": "2026-10-18T19:32:20.354498624+01:00",
-          "end_time": "2026-10-18T19:32:20.358831032+01:00",
-          "function_under_testing": "digit_reverser",
-          "test_case_number": 19,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "N": "1",
-            "expected_output": "",
-            "expected_stdout": "1\n1"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (M >> 0) )`. Chose function `digit_reverser` from build-view. Iteration 4: synthesized NEW inputs {'N': '1'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.333
-        },
-        {
-          "iteration": 5,
-          "start_time": "2026-10-18T19:32:20.636072570+01:00",
-          "end_time": "2026-10-18T19:32:20.640841901+01:00",
-          "function_under_testing": "digit_reverser",
-          "test_case_number": 20,
-          "proteum_tcase_index": null,
-          "csv_values": {
-            "N": "2",
-            "expected_output": "",
-            "expected_stdout": "2\n2"
-          },
-          "rationality": "Mutation-directed invent for Get on: `( (M >> 0) )`. Chose function `digit_reverser` from build-view. Iteration 5: synthesized NEW inputs {'N': '2'} (not a ts_data row); oracles filled from original via CUNIT_CAPTURE (capture_ok=True). Targets the mutated expression by varying nearby literals/boundaries drawn from Get on:.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": null,
-            "output": null,
-            "source": "unavailable"
-          },
-          "cost_usd": {
-            "input": null,
-            "output": null,
-            "total": null,
-            "source": "unavailable"
-          },
-          "llm_name": "composer-mutation-directed-v1",
-          "duration_ms": 4.769
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 8376.634
         }
       ],
       "tokens_total": {
-        "input": null,
-        "output": null,
-        "source": "unavailable"
+        "input": 1325.0,
+        "output": 1117.0,
+        "total": 2442.0,
+        "cached": 0.0,
+        "reasoning": 874.0,
+        "source": "reported"
       },
       "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
+        "input": 0.0001325,
+        "output": 0.0005585,
+        "total": 0.000691,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 568,
+          "output": 487,
+          "total": 1055,
+          "cached": 0,
+          "reasoning": 335,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 5.68e-05,
+          "output": 0.0002435,
+          "total": 0.0003003,
+          "source": "provider"
+        }
       }
     }
   ]
