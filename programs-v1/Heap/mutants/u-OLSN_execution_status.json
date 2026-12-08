@@ -1,0 +1,372 @@
+{
+  "schema_version": 1,
+  "program": "Heap",
+  "operator": "u-OLSN",
+  "session": "S_Heap",
+  "llm_gen_models": [
+    "z-ai/glm-5.3-flash",
+    "openai/gpt-6-luna"
+  ],
+  "max_attempts": 2,
+  "llm_equiv_model": "openai/gpt-6-luna",
+  "created_at": "2026-12-07T13:00:06.431014120+00:00",
+  "updated_at": "2026-12-07T13:04:51.934968961+00:00",
+  "mutants": [
+    {
+      "mutant_number": 483,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "sink",
+      "scenario_id": "u-OLSN-m483-a2",
+      "rationality_summary": "The mutant replaces the short-circuit `&&` with a left shift: `((j < N) << less01(...))`. For valid boolean results, this is nonzero exactly when both conditions are true, so the branch choice can match the original. However, unlike `&&`, the shift always evaluates `less01`, even when `j >= N`; that may read beyond the heap array and change the return, stdout, or stderr through undefined behavior. I tried a `sink` call with `[\"b\",\"c\",\"a\"]` and a scenario also invoking `sort`, `isSorted`, and `show`, plus a second `sink` call with `\"bca\"`; the original runner rejected both scenarios, so neither provides a valid comparison. The mutant may be equivalent on inputs where the extra comparison is safe, but the out-of-bounds risk leaves substantial doubt.",
+      "initial_time": "2026-12-07T13:00:06.553470646+00:00",
+      "end_time": "2026-12-07T13:02:24.984919121+00:00",
+      "generation_ms": 130218.833,
+      "execution_ms": 0.0,
+      "duration_ms": 130218.833,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-12-07T13:02:00.955383515+00:00",
+          "end_time": "2026-12-07T13:02:01.660259320+00:00",
+          "generation_ms": 114276.489,
+          "execution_ms": 0.0,
+          "function_under_testing": "sink",
+          "scenario_id": "u-OLSN-m483-a1",
+          "scenario": {
+            "id": "u-OLSN-m483-a1",
+            "steps": [
+              {
+                "call": "sink",
+                "args": {
+                  "pq": [
+                    "b",
+                    "c",
+                    "a"
+                  ],
+                  "k": 1,
+                  "N": 3
+                }
+              },
+              {
+                "call": "sort",
+                "args": {
+                  "pq": [
+                    "b",
+                    "c",
+                    "a"
+                  ],
+                  "length": 3
+                }
+              },
+              {
+                "call": "isSorted",
+                "args": {
+                  "a": [
+                    "b",
+                    "c",
+                    "a"
+                  ],
+                  "length": 3
+                }
+              },
+              {
+                "call": "show",
+                "args": {
+                  "a": [
+                    "b",
+                    "c",
+                    "a"
+                  ],
+                  "length": 3
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The mutant rewrites the child-selection test (j < N && less01(pq,j,j+1)) as (j < N) << less01(pq,j,j+1). Whenever j < N is true but less01 is false, the original yields 0 (no increment) while the mutant yields 1<<0 = 1 (truthy), so it increments j and targets the right child instead of the left. Take pq = [\"b\",\"c\",\"a\"] (pq[0]=\"b\", pq[1]=\"c\", pq[2]=\"a\") and call sink(pq,1,3): j=2 and 2<3, and less01(pq,2,3) compares \"c\" vs \"a\" returning 0. Original keeps j=2; then !less01(pq,1,2) is false because \"b\"<\"c\", so it exchs pq[0] and pq[1], leaving [\"c\",\"b\",\"a\"] (k=2, loop exits). Mutant computes 1<<0=1, increments j to 3; then !less01(pq,1,3) is true because \"b\">=\"a\", so it breaks immediately, leaving [\"b\",\"c\",\"a\"]. The void call reports the array on the return channel, so original [\"c\",\"b\",\"a\"] vs mutant [\"b\",\"c\",\"a\"] differ. As an independent second kill, sort([\"b\",\"c\",\"a\"],3) ends with [\"a\",\"b\",\"c\"] in the original but [\"a\",\"c\",\"b\"] in the mutant (its first internal sink breaks early), again differing on the return-channel array report, and show would print \"a\\nb\\nc\\n\" vs \"a\\nc\\nb\\n\" on stdout (isSorted would give 1 vs 0 on the resulting array). All diverging paths keep j < N, so no out-of-bounds less01(pq,N,N+1) call occurs and behavior is deterministic.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 1122,
+            "output": 13245,
+            "total": 14367,
+            "cached": 0,
+            "reasoning": 12671,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000126225,
+            "output": 0.004966875,
+            "total": 0.0050931,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 114276.489
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-12-07T13:02:17.864591947+00:00",
+          "end_time": "2026-12-07T13:02:18.477000335+00:00",
+          "generation_ms": 15942.344,
+          "execution_ms": 0.0,
+          "function_under_testing": "sink",
+          "scenario_id": "u-OLSN-m483-a2",
+          "scenario": {
+            "id": "u-OLSN-m483-a2",
+            "steps": [
+              {
+                "call": "sink",
+                "args": {
+                  "pq": "bca",
+                  "k": 1,
+                  "N": 3
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "With the left child greater than the right, the original keeps the left child; the mutant’s shifted condition selects the right child. The root compares less than the left child but not the right, so sink produces different arrays.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 1285,
+            "output": 1855,
+            "total": 3140,
+            "cached": 0,
+            "reasoning": 1770,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00016055,
+            "output": 0.0009275,
+            "total": 0.00108805,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 15942.344
+        }
+      ],
+      "tokens_total": {
+        "input": 3416.0,
+        "output": 15735.0,
+        "total": 19151.0,
+        "cached": 0.0,
+        "reasoning": 14892.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.000387675,
+        "output": 0.006211875,
+        "total": 0.006599549999999999,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 1009,
+          "output": 635,
+          "total": 1644,
+          "cached": 0,
+          "reasoning": 451,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.0001009,
+          "output": 0.0003175,
+          "total": 0.0004184,
+          "source": "provider"
+        }
+      }
+    },
+    {
+      "mutant_number": 484,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "sink",
+      "scenario_id": "u-OLSN-m484-a2",
+      "rationality_summary": "The `Get on` change replaces `j < N && less01(pq, j, j + 1)` with `((j < N) >> less01(pq, j, j + 1))`; for Boolean operands, this can select the right child in different cases from the original condition. The observable behavior could nevertheless match on inputs where this branch is not reached or where the changed child choice does not alter the heap’s eventual output. Attempts used `sink` and `sort` on `\"b a c\"` with `k=1, N=3`, then `sink` on `\"m z a\"` with `k=1, N=3`. In both cases the original runner failed, so there is no valid return, stdout, or stderr comparison to support equivalence. Residual doubt is high: the mutation can change heap ordering, and the attempted scenarios provided no usable behavioral evidence.",
+      "initial_time": "2026-12-07T13:02:25.187002496+00:00",
+      "end_time": "2026-12-07T13:04:51.933127096+00:00",
+      "generation_ms": 139253.204,
+      "execution_ms": 0.0,
+      "duration_ms": 139253.204,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-12-07T13:04:26.116831963+00:00",
+          "end_time": "2026-12-07T13:04:26.733044933+00:00",
+          "generation_ms": 120808.406,
+          "execution_ms": 0.0,
+          "function_under_testing": "sink",
+          "scenario_id": "u-OLSN-m484-a1",
+          "scenario": {
+            "id": "u-OLSN-m484-a1",
+            "steps": [
+              {
+                "call": "sink",
+                "args": {
+                  "pq": "b a c",
+                  "k": 1,
+                  "N": 3
+                }
+              },
+              {
+                "call": "sort",
+                "args": {
+                  "pq": "b a c",
+                  "length": 3
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "sink('b a c', 1, 3) reaches the mutated expression on the first loop iteration with j=2 < N=3. Original: j<N && less01(pq,2,3) is true ('a'<'c'), so j becomes 3; then less01(pq,1,3) is true ('b'<'c'), so no break and exch(1,3) runs, leaving c a b. Mutant: (j<N)>>less01(pq,2,3) evaluates 1>>1 = 0, so j stays 2; then !less01(pq,1,2) is true ('b'>='a') so it breaks immediately, leaving b a c. Since sink is a void function taking one array, it reports the array on the return channel: original 'c a b' vs mutant 'b a c'. The sort step reaches the same mutated line via its internal sink calls and confirms the divergence end-to-end: original finishes sorted 'a b c' while the mutant, always taking the opposite branch when j<N, finishes 'a c b'. The channels differ, killing the mutant.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 1122,
+            "output": 18940,
+            "total": 20062,
+            "cached": 0,
+            "reasoning": 18594,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00015708,
+            "output": 0.0054926,
+            "total": 0.00564968,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 120808.406
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-12-07T13:04:45.451385979+00:00",
+          "end_time": "2026-12-07T13:04:46.088307518+00:00",
+          "generation_ms": 18444.798,
+          "execution_ms": 0.0,
+          "function_under_testing": "sink",
+          "scenario_id": "u-OLSN-m484-a2",
+          "scenario": {
+            "id": "u-OLSN-m484-a2",
+            "steps": [
+              {
+                "call": "sink",
+                "args": {
+                  "pq": "m z a",
+                  "k": 1,
+                  "N": 3
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "With the left child lexicographically greater than the right, the original keeps the left child while the mutant selects the right; the parent then swaps only in the original.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 1222,
+            "output": 2210,
+            "total": 3432,
+            "cached": 0,
+            "reasoning": 2135,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000152675,
+            "output": 0.001105,
+            "total": 0.001257675,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 18444.798
+        }
+      ],
+      "tokens_total": {
+        "input": 3291.0,
+        "output": 21690.0,
+        "total": 24981.0,
+        "cached": 0.0,
+        "reasoning": 21078.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.000404455,
+        "output": 0.006867600000000001,
+        "total": 0.0072720549999999995,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 947,
+          "output": 540,
+          "total": 1487,
+          "cached": 0,
+          "reasoning": 349,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 9.47e-05,
+          "output": 0.00027,
+          "total": 0.0003647,
+          "source": "provider"
+        }
+      }
+    }
+  ]
+}

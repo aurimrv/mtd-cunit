@@ -9,99 +9,53 @@
   ],
   "max_attempts": 2,
   "llm_equiv_model": "openai/gpt-6-luna",
-  "created_at": "2026-11-17T19:17:34.143912824+00:00",
-  "updated_at": "2026-11-17T19:17:58.324179401+00:00",
+  "created_at": "2026-12-06T10:27:45.576464997+00:00",
+  "updated_at": "2026-12-06T10:28:29.235852783+00:00",
   "mutants": [
     {
-      "mutant_number": 63,
+      "mutant_number": 65,
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "push",
-      "scenario_id": "u-OEAA-m63-a2",
-      "rationality_summary": "The mutation changes `new_node = malloc(...)` into `new_node += malloc(...)`, adding the allocation address to an uninitialized pointer instead of assigning it. That is undefined behavior and would usually make later dereferencing unreliable, though a particular runtime execution could still produce the same return value and stdout/stderr as the original. The attempted `push(5)` followed by `pop()` was inconclusive because the original runner itself failed; a standalone `push(5)` scenario passed on the original, but did not distinguish the mutant by the observed outputs. There is residual doubt: the push-only scenario does not verify the stored stack state, and behavior involving the uninitialized pointer may vary across runs or environments.",
-      "initial_time": "2026-11-17T19:17:34.262119961+00:00",
-      "end_time": "2026-11-17T19:17:58.322258492+00:00",
-      "generation_ms": 15710.003,
-      "execution_ms": 490.374,
-      "duration_ms": 16200.377,
+      "scenario_id": "u-OEAA-m65-a2",
+      "rationality_summary": "`Get on` changes `new_node = malloc(...)` to `new_node += malloc(...)`, so the allocation result is added to the uninitialized local pointer instead of assigned. If that local happens to contain zero, the resulting pointer may match the allocation result, making the stack operations and their return values/output appear unchanged. The runner tried pushing 5 and 9, printing, then popping; it also tried pushing 5, 9, and 13, removing the bottom, popping, and printing. In both scenarios the original ran successfully and the mutant was not killed under return, stdout, and stderr observations. This is only a possible equivalence for those runs: reading the uninitialized pointer is undefined behavior, so other stack contents or environments could produce different behavior or a crash.",
+      "initial_time": "2026-12-06T10:27:45.681060429+00:00",
+      "end_time": "2026-12-06T10:28:29.234125504+00:00",
+      "generation_ms": 38129.476,
+      "execution_ms": 427.752,
+      "duration_ms": 38557.228,
       "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-11-17T19:17:37.980493079+00:00",
-          "end_time": "2026-11-17T19:17:37.982498896+00:00",
-          "generation_ms": 3589.314,
-          "execution_ms": 0.0,
+          "start_time": "2026-12-06T10:28:13.542957960+00:00",
+          "end_time": "2026-12-06T10:28:14.151241940+00:00",
+          "generation_ms": 27739.908,
+          "execution_ms": 405.418,
           "function_under_testing": "push",
-          "scenario_id": "u-OEAA-m63-a1",
+          "scenario_id": "u-OEAA-m65-a1",
           "scenario": {
-            "id": "u-OEAA-m63-a1",
-            "steps": [
-              {
-                "call": "push",
-                "args": {
-                  "value": 5
-                },
-                "bind": null
-              },
-              {
-                "call": "pop",
-                "args": {},
-                "bind": null
-              }
-            ],
-            "observe": [
-              "return",
-              "stdout",
-              "stderr"
-            ]
-          },
-          "proteum_tcase_index": null,
-          "rationality": "Pushing 5 makes the mutant execute `new_node += malloc(sizeof(stack_list))`, where new_node is an uninitialized stack_link. The result is a garbage pointer that becomes both `bottom` and `top`. In the original, push stores 5 and a subsequent pop returns 5 (with size back to 0 and correct bottom/top handling). In the mutant, `top` points to garbage, so pop dereferences an invalid pointer when reading `top->data` and `top->below`, yielding a different return value, a crash (visible on stderr), or corrupted traversal — any of which differs from the original on the return/stderr channels. The malloc-triggering statement 'Get on:' is reached in both versions, but only the original produces the value 5.",
-          "validation": {
-            "original_runner_exit_code": null,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": 1061,
-            "output": 461,
-            "total": 1522,
-            "cached": 0,
-            "reasoning": 244,
-            "source": "provider"
-          },
-          "cost_usd": {
-            "input": 6.8965e-05,
-            "output": 0.00011064,
-            "total": 0.000179605,
-            "source": "provider"
-          },
-          "llm_name": "z-ai/glm-5.3-flash",
-          "duration_ms": 3589.314
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-11-17T19:17:50.357420535+00:00",
-          "end_time": "2026-11-17T19:17:51.049358117+00:00",
-          "generation_ms": 12120.689,
-          "execution_ms": 490.374,
-          "function_under_testing": "push",
-          "scenario_id": "u-OEAA-m63-a2",
-          "scenario": {
-            "id": "u-OEAA-m63-a2",
+            "id": "u-OEAA-m65-a1",
             "steps": [
               {
                 "call": "push",
                 "args": {
                   "value": 5
                 }
+              },
+              {
+                "call": "push",
+                "args": {
+                  "value": 9
+                }
+              },
+              {
+                "call": "print_stack",
+                "args": {}
+              },
+              {
+                "call": "pop",
+                "args": {}
               }
             ],
             "observe": [
@@ -111,7 +65,7 @@
             ]
           },
           "proteum_tcase_index": 1,
-          "rationality": "A single push reaches the mutated allocation. The original stores the allocated node and returns 1; the mutant adds the allocation address to an uninitialized pointer, so it can fail or return differently.",
+          "rationality": "Every push call reaches the mutated statement, which replaces 'new_node = malloc(...)' with 'new_node += malloc(...)', reading the uninitialized local new_node. Calling push twice is the key: when the second push runs at the same stack depth, the stack slot for new_node still holds the heap pointer stored there by the first push (nonzero). The mutant then computes new_node = stale_ptr + fresh_malloc_ptr, a wild address, so the writes new_node->above/below/data and join(new_node, top) either segfault (crash surfaces on stderr and truncates later stdout/return) or corrupt the list so print_stack outputs different contents and pop returns a different value. The original overwrites the slot with the malloc result each time, so it cleanly returns 1 for both pushes, prints 'Bottom - up: 5 9 ' on stdout, and pop returns 9. The divergence appears on stdout, stderr, and/or the return channel.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -124,50 +78,128 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": 1158,
-            "output": 629,
-            "total": 1787,
+            "input": 1101,
+            "output": 6831,
+            "total": 7932,
             "cached": 0,
-            "reasoning": 555,
+            "reasoning": 6575,
             "source": "provider"
           },
           "cost_usd": {
-            "input": 0.000144675,
-            "output": 0.0003145,
-            "total": 0.000459175,
+            "input": 4.6242e-05,
+            "output": 0.001256904,
+            "total": 0.001303146,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 28145.326
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-12-06T10:28:24.823004267+00:00",
+          "end_time": "2026-12-06T10:28:25.091161048+00:00",
+          "generation_ms": 10389.568,
+          "execution_ms": 22.334,
+          "function_under_testing": "push",
+          "scenario_id": "u-OEAA-m65-a2",
+          "scenario": {
+            "id": "u-OEAA-m65-a2",
+            "steps": [
+              {
+                "call": "push",
+                "args": {
+                  "value": 5
+                }
+              },
+              {
+                "call": "push",
+                "args": {
+                  "value": 9
+                }
+              },
+              {
+                "call": "push",
+                "args": {
+                  "value": 13
+                }
+              },
+              {
+                "call": "removeBottom",
+                "args": {}
+              },
+              {
+                "call": "pop",
+                "args": {}
+              },
+              {
+                "call": "print_stack",
+                "args": {}
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 1,
+          "rationality": "Three pushes exercise the mutated allocation expression repeatedly; removing the bottom and popping then expose any corrupted node links or data.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Anomalous",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 1217,
+            "output": 1549,
+            "total": 2766,
+            "cached": 0,
+            "reasoning": 1442,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00015205,
+            "output": 0.0007745,
+            "total": 0.00092655,
             "source": "provider"
           },
           "llm_name": "openai/gpt-6-luna",
-          "duration_ms": 12611.063
+          "duration_ms": 10411.902
         }
       ],
       "tokens_total": {
-        "input": 3136.0,
-        "output": 1520.0,
-        "total": 4656.0,
+        "input": 3359.0,
+        "output": 8730.0,
+        "total": 12089.0,
         "cached": 0.0,
-        "reasoning": 1081.0,
+        "reasoning": 8202.0,
         "source": "reported"
       },
       "cost_usd_total": {
-        "input": 0.00030534000000000003,
-        "output": 0.00064014,
-        "total": 0.00094548,
+        "input": 0.000328342,
+        "output": 0.002206404,
+        "total": 0.002534746,
         "source": "reported"
       },
       "equivalence_usage": {
         "tokens": {
-          "input": 917,
-          "output": 430,
-          "total": 1347,
+          "input": 1041,
+          "output": 350,
+          "total": 1391,
           "cached": 0,
-          "reasoning": 282,
+          "reasoning": 185,
           "source": "provider"
         },
         "cost_usd": {
-          "input": 9.17e-05,
-          "output": 0.000215,
-          "total": 0.0003067,
+          "input": 0.00013005,
+          "output": 0.000175,
+          "total": 0.00030505,
           "source": "provider"
         }
       }

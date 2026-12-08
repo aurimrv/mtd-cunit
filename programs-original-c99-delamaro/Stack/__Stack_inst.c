@@ -799,6 +799,8 @@ stack_link new_node; ponta_de_prova (22665, 1);
         ponta_de_prova (22665, 5);
         bottom = new_node; }
     ponta_de_prova (22665, 6);
+    new_node->above = ((void *)0); 
+    new_node->below = ((void *)0); 
     new_node->data = value; 
     join(new_node, top); 
     top = new_node; 
@@ -806,66 +808,66 @@ stack_link new_node; ponta_de_prova (22665, 1);
 } 
 int pop(void) 
 { 
-int k; ponta_de_prova (22939, 1);
+int k; ponta_de_prova (23003, 1);
     if (!isEmpty()) 
         { 
-            ponta_de_prova (22939, 2);
+            ponta_de_prova (23003, 2);
             k = top->data; 
             top = top->below; 
             if (top != ((void *)0)) 
                 { 
-                    ponta_de_prova (22939, 3);
+                    ponta_de_prova (23003, 3);
                     free(top->above); 
                     top->above = ((void *)0); 
                 } 
             else {
-                ponta_de_prova (22939, 4);
+                ponta_de_prova (23003, 4);
                 bottom = top; }
-            ponta_de_prova (22939, 5);
+            ponta_de_prova (23003, 5);
             size--; 
-            return k; ponta_de_prova (22939, 6);
+            return k; ponta_de_prova (23003, 6);
         } 
-    ponta_de_prova (22939, 7);
+    ponta_de_prova (23003, 7);
     printf("Stack is empty\n"); 
-    return 0; ponta_de_prova (22939, 8);
+    return 0; ponta_de_prova (23003, 8);
 } 
 int isEmpty(void) 
-{ ponta_de_prova (23190, 1);
+{ ponta_de_prova (23254, 1);
     if (size == 0) {
-        ponta_de_prova (23190, 2);
+        ponta_de_prova (23254, 2);
         return 1; }
     else {
-        ponta_de_prova (23190, 3);
-        return 0; }ponta_de_prova (23190, 4);
+        ponta_de_prova (23254, 3);
+        return 0; }ponta_de_prova (23254, 4);
 } 
 int removeBottom(void) 
 { 
-stack_link b = bottom; ponta_de_prova (23258, 1);
+stack_link b = bottom; ponta_de_prova (23322, 1);
     bottom = bottom->above; 
     if (bottom != ((void *)0)) {
-        ponta_de_prova (23258, 2);
+        ponta_de_prova (23322, 2);
         bottom->below = ((void *)0); }
-    ponta_de_prova (23258, 3);
+    ponta_de_prova (23322, 3);
     size--; 
-    return b->data; ponta_de_prova (23258, 4);
+    return b->data; ponta_de_prova (23322, 4);
 } 
 void print_stack(void) 
 { 
-stack_link b = bottom; ponta_de_prova (23420, 1);
+stack_link b = bottom; ponta_de_prova (23484, 1);
     printf("Bottom - up: "); 
     
-    while  ( ponta_de_prova (23420, 2), (b != ((void *)0)) )
+    while  ( ponta_de_prova (23484, 2), (b != ((void *)0)) )
         { 
-            ponta_de_prova (23420, 3);
+            ponta_de_prova (23484, 3);
             printf("%d ", b->data); 
             b = b->above; 
         } 
-    ponta_de_prova (23420, 4);
+    ponta_de_prova (23484, 4);
     printf("\n"); 
 } 
 void driver(int tc_number, int argc, char *argv[]); 
 int main(int argc, char *argv[]) 
-{ ponta_de_prova (23636, 1);
+{ ponta_de_prova (23700, 1);
     driver(atoi(argv[1]), argc, argv); 
 } 
 

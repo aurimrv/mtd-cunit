@@ -1,0 +1,202 @@
+{
+  "schema_version": 1,
+  "program": "Heap",
+  "operator": "u-OLLN",
+  "session": "S_Heap",
+  "llm_gen_models": [
+    "z-ai/glm-5.3-flash",
+    "openai/gpt-6-luna"
+  ],
+  "max_attempts": 2,
+  "llm_equiv_model": "openai/gpt-6-luna",
+  "created_at": "2026-12-07T12:45:13.614468996+00:00",
+  "updated_at": "2026-12-07T12:46:50.582011029+00:00",
+  "mutants": [
+    {
+      "mutant_number": 473,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "sink",
+      "scenario_id": "u-OLLN-m473-a2",
+      "rationality_summary": "The mutant changes the child-selection condition in `sink` from `j < N && less01(pq, j, j + 1)` to `j < N || less01(pq, j, j + 1)`. When `j < N`, it now always selects the right child, even when the left child is larger; that can still produce the same heap and output when the right child is already the larger one. I tried a direct `sink` call followed by `show`, plus `sort`, `show`, and `isSorted`, and also a separate direct `sink` call. However, the original runner failed on both scenarios, so neither attempt provides a valid comparison of return values, stdout, or stderr. There is also residual doubt because when `j == N`, the mutated condition evaluates `less01` with `j + 1`, which may access beyond the heap.",
+      "initial_time": "2026-12-07T12:45:13.731146186+00:00",
+      "end_time": "2026-12-07T12:46:50.580339070+00:00",
+      "generation_ms": 92165.464,
+      "execution_ms": 0.0,
+      "duration_ms": 92165.464,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-12-07T12:46:38.024186590+00:00",
+          "end_time": "2026-12-07T12:46:38.617354521+00:00",
+          "generation_ms": 84135.713,
+          "execution_ms": 0.0,
+          "function_under_testing": "sink",
+          "scenario_id": "u-OLLN-m473-a1",
+          "scenario": {
+            "id": "u-OLLN-m473-a1",
+            "steps": [
+              {
+                "call": "sink",
+                "args": {
+                  "pq": "ant mug bat",
+                  "k": 1,
+                  "N": 3
+                },
+                "bind": "h1"
+              },
+              {
+                "call": "show",
+                "args": {
+                  "a": "@h1",
+                  "length": 3
+                }
+              },
+              {
+                "call": "sort",
+                "args": {
+                  "pq": "ant mug bat",
+                  "length": 3
+                },
+                "bind": "h2"
+              },
+              {
+                "call": "show",
+                "args": {
+                  "a": "@h2",
+                  "length": 3
+                }
+              },
+              {
+                "call": "isSorted",
+                "args": {
+                  "a": "@h2",
+                  "length": 3
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The mutant changes 'j < N && less01(pq,j,j+1)' to '(j < N) || less01(pq,j,j+1)', so whenever the right child exists (j < N) the mutant always increments j to the right child, even when the left child is the larger one. Call sink with pq = [ant, mug, bat], k=1, N=3: the loop is entered (Get reached with j=2 < N=3) and less01(pq,2,3) is false because 'mug' >= 'bat'. The original keeps j=2 and exchanges k=1 with the left child, giving [mug, ant, bat]; the mutant's || short-circuits true, sets j=3, and exchanges with the right child, giving [bat, mug, ant]. sink is a void function taking an array, so the divergent arrays are reported on the return channel, and show prints them differently on stdout. Calling sort on the same input amplifies the divergence: the original heap-sorts to [ant, bat, mug] (isSorted returns 1) while the mutant's broken sink always descends into the right child and leaves [ant, mug, bat] (isSorted returns 0), differing on stdout, return, and the isSorted return value.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 1122,
+            "output": 14150,
+            "total": 15272,
+            "cached": 0,
+            "reasoning": 13676,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00013464,
+            "output": 0.00566,
+            "total": 0.00579464,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 84135.713
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-12-07T12:46:46.906724527+00:00",
+          "end_time": "2026-12-07T12:46:47.500450816+00:00",
+          "generation_ms": 8029.751,
+          "execution_ms": 0.0,
+          "function_under_testing": "sink",
+          "scenario_id": "u-OLLN-m473-a2",
+          "scenario": {
+            "id": "u-OLLN-m473-a2",
+            "steps": [
+              {
+                "call": "sink",
+                "args": {
+                  "pq": "a z b",
+                  "k": 1,
+                  "N": 3
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "With the left child \"z\" not less than the right child \"b\", the original keeps the left child and swaps it with the root \"a\". The mutant advances to the right child and swaps with \"b\", so the resulting array differs.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 1303,
+            "output": 1036,
+            "total": 2339,
+            "cached": 0,
+            "reasoning": 944,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0001628,
+            "output": 0.000518,
+            "total": 0.0006808,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 8029.751
+        }
+      ],
+      "tokens_total": {
+        "input": 3453.0,
+        "output": 15515.0,
+        "total": 18968.0,
+        "cached": 0.0,
+        "reasoning": 14759.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.000425865,
+        "output": 0.0063425,
+        "total": 0.006768365,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 1028,
+          "output": 329,
+          "total": 1357,
+          "cached": 0,
+          "reasoning": 139,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000128425,
+          "output": 0.0001645,
+          "total": 0.000292925,
+          "source": "provider"
+        }
+      }
+    }
+  ]
+}

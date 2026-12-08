@@ -1,0 +1,518 @@
+{
+  "schema_version": 1,
+  "program": "Heap",
+  "operator": "u-OLBN",
+  "session": "S_Heap",
+  "llm_gen_models": [
+    "z-ai/glm-5.3-flash",
+    "openai/gpt-6-luna"
+  ],
+  "max_attempts": 2,
+  "llm_equiv_model": "openai/gpt-6-luna",
+  "created_at": "2026-12-07T12:41:01.493933946+00:00",
+  "updated_at": "2026-12-07T12:45:12.938973615+00:00",
+  "mutants": [
+    {
+      "mutant_number": 470,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "sink",
+      "scenario_id": "u-OLBN-m470-a2",
+      "rationality_summary": "The mutant replaces the short-circuit `&&` with bitwise `|` in the child-selection condition, so `less01(pq, j, j + 1)` is evaluated even when `j < N` is false. When `j < N` is true, the condition’s result is unchanged, so the heap operation may behave identically on ordinary in-range comparisons; `sink` also produces no stdout or stderr. Two scenarios were tried: one called `sink` and then `sort` while observing return and streams, and one called `sink` while observing return, but the runner rejected both before they could establish equivalence or kill the mutant. There is still meaningful doubt: when `j == N`, the extra comparison can read beyond the active heap and potentially change behavior or invoke undefined behavior.",
+      "initial_time": "2026-12-07T12:41:01.610914569+00:00",
+      "end_time": "2026-12-07T12:42:12.924449304+00:00",
+      "generation_ms": 64301.699,
+      "execution_ms": 0.0,
+      "duration_ms": 64301.699,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-12-07T12:41:58.496251053+00:00",
+          "end_time": "2026-12-07T12:41:59.062564589+00:00",
+          "generation_ms": 56739.934,
+          "execution_ms": 0.0,
+          "function_under_testing": "sink",
+          "scenario_id": "u-OLBN-m470-a1",
+          "scenario": {
+            "id": "u-OLBN-m470-a1",
+            "steps": [
+              {
+                "call": "sink",
+                "args": {
+                  "pq": "b c a",
+                  "k": 1,
+                  "N": 3
+                }
+              },
+              {
+                "call": "sort",
+                "args": {
+                  "pq": "b c a",
+                  "length": 3
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The u-OLBN mutant replaces the && in sink's child-selection test with bitwise |, destroying the short-circuit: whenever j < N, (j<N)|less01(pq,j,j+1) evaluates to 1 regardless of the children comparison, so the mutant always advances j to the right child even when the left child is the larger one. Step 1 calls sink(pq,1,3) on pq=[b,c,a] (1-based: pq[1]=b, pq[2]=c, pq[3]=a). Original: j=2, j<N is true but less01(pq,2,3) (c<a?) is 0, so j stays 2; then less01(pq,1,2) (b<c?) is 1, so it exchanges pq[1] and pq[2] and ends with c,b,a. Mutant: 1|0=1 forces j=3; then less01(pq,1,3) (b<a?) is 0, so it breaks immediately and leaves b,c,a. Since sink is void with one array parameter, the resulting array is reported on the return channel: original 'c b a' vs mutant 'b c a' differ, with every access in bounds (no reliance on out-of-bounds behavior). Step 2 runs sort(pq,3) on the same input as independent confirmation: the original finishes sorted a,b,c, while the mutant's forced right-child descent leaves a,c,b, again differing on the return channel.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 1122,
+            "output": 17720,
+            "total": 18842,
+            "cached": 0,
+            "reasoning": 17313,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000210375,
+            "output": 0.011075,
+            "total": 0.011285375,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 56739.934
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-12-07T12:42:06.883113662+00:00",
+          "end_time": "2026-12-07T12:42:07.457806310+00:00",
+          "generation_ms": 7561.765,
+          "execution_ms": 0.0,
+          "function_under_testing": "sink",
+          "scenario_id": "u-OLBN-m470-a2",
+          "scenario": {
+            "id": "u-OLBN-m470-a2",
+            "steps": [
+              {
+                "call": "sink",
+                "args": {
+                  "pq": "b a c",
+                  "k": 1,
+                  "N": 2
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "With N=2, j equals N, so the original skips the child comparison and leaves the heap unchanged because b is not less than a. The mutant evaluates the comparison with the extra in-bounds element c, advances j, and swaps b with c; the returned array differs.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 1222,
+            "output": 1023,
+            "total": 2245,
+            "cached": 0,
+            "reasoning": 925,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000152675,
+            "output": 0.0005115,
+            "total": 0.000664175,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 7561.765
+        }
+      ],
+      "tokens_total": {
+        "input": 3291.0,
+        "output": 19280.0,
+        "total": 22571.0,
+        "cached": 0.0,
+        "reasoning": 18604.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.00045775000000000004,
+        "output": 0.011855,
+        "total": 0.01231275,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 947,
+          "output": 537,
+          "total": 1484,
+          "cached": 0,
+          "reasoning": 366,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 9.47e-05,
+          "output": 0.0002685,
+          "total": 0.0003632,
+          "source": "provider"
+        }
+      }
+    },
+    {
+      "mutant_number": 471,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "sink",
+      "scenario_id": "u-OLBN-m471-a2",
+      "rationality_summary": "The mutant replaces the short-circuit `&&` in `if (j < N && less01(pq, j, j + 1))` with bitwise `&` (`Get on:`). When both operands are valid, each produces a Boolean value, so `&` gives the same condition result as `&&`. But unlike `&&`, it always calls `less01`; when `j == N`, that call can read past the end of `pq`, so the mutant may have undefined behaviour. The attempted scenarios called `sink` with `N == 2` and `N == 4`, and also tried `sort` and `show`; the observations included return, stdout, and stderr in one attempt and return in another. Both attempts reported that the original runner was not OK, so they do not provide a valid behavioural comparison. The mutant is therefore only a possible equivalent on executions that avoid the boundary case; the out-of-bounds risk remains unresolved.",
+      "initial_time": "2026-12-07T12:42:13.130282874+00:00",
+      "end_time": "2026-12-07T12:44:13.577383675+00:00",
+      "generation_ms": 114814.907,
+      "execution_ms": 0.0,
+      "duration_ms": 114814.907,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-12-07T12:43:45.826696266+00:00",
+          "end_time": "2026-12-07T12:43:46.415021615+00:00",
+          "generation_ms": 92574.391,
+          "execution_ms": 0.0,
+          "function_under_testing": "sink",
+          "scenario_id": "u-OLBN-m471-a1",
+          "scenario": {
+            "id": "u-OLBN-m471-a1",
+            "steps": [
+              {
+                "call": "sink",
+                "args": {
+                  "pq": "ab",
+                  "k": 1,
+                  "N": 2
+                }
+              },
+              {
+                "call": "sink",
+                "args": {
+                  "pq": "abcd",
+                  "k": 2,
+                  "N": 4
+                }
+              },
+              {
+                "call": "sort",
+                "args": {
+                  "pq": "abcd",
+                  "length": 4
+                }
+              },
+              {
+                "call": "show",
+                "args": {
+                  "a": "abcd",
+                  "length": 4
+                }
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The mutant swaps && for & in sink's condition, so less01(pq, j, j+1) is evaluated even when j < N is false. j = 2*k can only equal N (never exceed it), so calling sink with an even N and k = N/2 makes j = 2*k = N on the first loop iteration. The original short-circuits and never touches pq[N]; the mutant calls less01(pq, N, N+1), which reads pq[N-1] and pq[N] - one element past the N-element array - causing an out-of-bounds read (ASan abort/crash reported on stderr, with the return/stdout channels never produced), while the original completes normally and reports the sinked array (e.g. 'ba') on the return channel. Several even-N invocations are used: direct sink calls with N=2 and N=4, plus sort, whose heapify loop invokes sink(pq, 2, 4) and reaches the same j == N state; show finishes the normal run with stdout in the original. All indices touched by the original stay within bounds (max index N-1), so only the mutant's extra less01 evaluation goes out of bounds.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 1122,
+            "output": 17832,
+            "total": 18954,
+            "cached": 0,
+            "reasoning": 17443,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0001683,
+            "output": 0.008916,
+            "total": 0.0090843,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 92574.391
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-12-07T12:44:08.925165395+00:00",
+          "end_time": "2026-12-07T12:44:09.524323860+00:00",
+          "generation_ms": 22240.516,
+          "execution_ms": 0.0,
+          "function_under_testing": "sink",
+          "scenario_id": "u-OLBN-m471-a2",
+          "scenario": {
+            "id": "u-OLBN-m471-a2",
+            "steps": [
+              {
+                "call": "sink",
+                "args": {
+                  "pq": "b a c",
+                  "k": 1,
+                  "N": 2
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "With three valid entries and N=2, the original skips the child-selection condition because j==N. The values make the right-hand comparison true; a mutant that allows that comparison to affect the condition selects the third entry and changes the array.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 1266,
+            "output": 2742,
+            "total": 4008,
+            "cached": 0,
+            "reasoning": 2652,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000158175,
+            "output": 0.001371,
+            "total": 0.001529175,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 22240.516
+        }
+      ],
+      "tokens_total": {
+        "input": 3379.0,
+        "output": 21035.0,
+        "total": 24414.0,
+        "cached": 0.0,
+        "reasoning": 20352.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.000425575,
+        "output": 0.0105175,
+        "total": 0.010943075,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 991,
+          "output": 461,
+          "total": 1452,
+          "cached": 0,
+          "reasoning": 257,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 9.91e-05,
+          "output": 0.0002305,
+          "total": 0.0003296,
+          "source": "provider"
+        }
+      }
+    },
+    {
+      "mutant_number": 472,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "sink",
+      "scenario_id": "u-OLBN-m472-a2",
+      "rationality_summary": "The mutant replaces `j < N && less01(pq, j, j + 1)` with XOR, so it chooses the right child under the opposite comparison when both children exist—and may evaluate `less01` even when `j == N`. Its effect may remain unobservable on inputs where the loop does not run or the child choice does not change the final heap; `sink` itself has no meaningful return value, though a later `show` could expose a changed array. The attempted `sink`/`show` scenario on `bac` and return-observation scenario on `abc` both failed to run the original successfully, so neither provides a valid comparison. Residual doubt is therefore substantial: the mutation appears capable of changing output and may also trigger out-of-bounds access, but the supplied attempts do not establish either behavior under the runner.",
+      "initial_time": "2026-12-07T12:44:13.788979891+00:00",
+      "end_time": "2026-12-07T12:45:12.937023498+00:00",
+      "generation_ms": 52651.461,
+      "execution_ms": 0.0,
+      "duration_ms": 52651.461,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-12-07T12:44:45.818002983+00:00",
+          "end_time": "2026-12-07T12:44:46.395138001+00:00",
+          "generation_ms": 31900.586,
+          "execution_ms": 0.0,
+          "function_under_testing": "sink",
+          "scenario_id": "u-OLBN-m472-a1",
+          "scenario": {
+            "id": "u-OLBN-m472-a1",
+            "steps": [
+              {
+                "call": "sink",
+                "args": {
+                  "pq": "bac",
+                  "k": 1,
+                  "N": 3
+                }
+              },
+              {
+                "call": "show",
+                "args": {
+                  "a": "bac",
+                  "length": 3
+                }
+              }
+            ],
+            "observe": [
+              "stdout"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "Call sink(pq,1,3) on ['b','a','c']. First loop iteration: j=2, so (j<N) is true (2<3) and less01(pq,2,3) is true ('a'<'c'), reaching the mutated condition with both operands true. Original: true&&true -> j=3, then less01(pq,1,3) is true ('b'<'c'), so no break and exch(1,3) swaps pq[0] and pq[2], giving ['c','a','b']. Mutant: (j<N)^less01 = 1^1 = 0, so j stays 2; then less01(pq,1,2) is false ('b'>'a'), so it breaks immediately, leaving ['b','a','c']. The follow-up show(pq,3) prints 'c','a','b' for the original but 'b','a','c' for the mutant, a clear stdout difference. All less01 accesses touch pq[0..2] only, and the mutant never evaluates less01 with j==N, so no out-of-bounds read is involved.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 1122,
+            "output": 8174,
+            "total": 9296,
+            "cached": 0,
+            "reasoning": 7860,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00013464,
+            "output": 0.00310612,
+            "total": 0.00324076,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 31900.586
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-12-07T12:45:07.409606951+00:00",
+          "end_time": "2026-12-07T12:45:07.995570074+00:00",
+          "generation_ms": 20750.875,
+          "execution_ms": 0.0,
+          "function_under_testing": "sink",
+          "scenario_id": "u-OLBN-m472-a2",
+          "scenario": {
+            "id": "u-OLBN-m472-a2",
+            "steps": [
+              {
+                "call": "sink",
+                "args": {
+                  "pq": "abc",
+                  "k": 1,
+                  "N": 3
+                }
+              }
+            ],
+            "observe": [
+              "return"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "At k=1, j=2 and j<N is true. The left child compares less than the right, so the original increments j and swaps with the right child; the XOR mutant does not increment j and swaps with the left child.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 1212,
+            "output": 2805,
+            "total": 4017,
+            "cached": 0,
+            "reasoning": 2717,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000151425,
+            "output": 0.0014025,
+            "total": 0.001553925,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 20750.875
+        }
+      ],
+      "tokens_total": {
+        "input": 3269.0,
+        "output": 11527.0,
+        "total": 14796.0,
+        "cached": 0.0,
+        "reasoning": 10946.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.000379565,
+        "output": 0.0047826200000000004,
+        "total": 0.005162185,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 935,
+          "output": 548,
+          "total": 1483,
+          "cached": 0,
+          "reasoning": 369,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 9.35e-05,
+          "output": 0.000274,
+          "total": 0.0003675,
+          "source": "provider"
+        }
+      }
+    }
+  ]
+}

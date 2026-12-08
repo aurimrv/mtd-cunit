@@ -6,7 +6,7 @@ __uint32_identity	4799	17	183
 __uint64_identity	4870	17	188
 join	22489	4	790
 push	22640	4	797
-pop	22914	3	813
-isEmpty	23165	7	830
-removeBottom	23233	12	837
-print_stack	23395	11	846
+pop	22978	3	815
+isEmpty	23229	7	832
+removeBottom	23297	12	839
+print_stack	23459	11	848

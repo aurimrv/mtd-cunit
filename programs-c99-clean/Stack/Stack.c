@@ -30,6 +30,8 @@ int push(int value)
 
 	if (size == 1)
 		bottom = new_node;
+	new_node->above = NULL;
+	new_node->below = NULL;
 	new_node->data = value;
 	join(new_node, top);
 	top = new_node;

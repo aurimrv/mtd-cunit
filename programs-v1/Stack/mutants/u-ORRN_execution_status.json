@@ -9,28 +9,28 @@
   ],
   "max_attempts": 2,
   "llm_equiv_model": "openai/gpt-6-luna",
-  "created_at": "2026-11-17T20:10:48.354773897+00:00",
-  "updated_at": "2026-11-17T20:56:34.416237479+00:00",
+  "created_at": "2026-12-06T11:10:32.568816208+00:00",
+  "updated_at": "2026-12-06T11:38:41.281910184+00:00",
   "mutants": [
     {
       "mutant_number": 10,
-      "status": "EQUIVALENT",
+      "status": "KILLED",
       "killed_by_mutant_target": null,
       "function_under_testing": "join",
       "scenario_id": "u-ORRN-m10-a2",
-      "rationality_summary": "The mutation changes `join`’s guard from `below != NULL` to the relational comparison `below < ((void (*)) 0)`. If that comparison is false for a non-null node, the link from `below` to `above` is skipped, though the other link is still updated; a single push or a scenario that never exercises a non-null `below` may therefore produce the same return value and output. The attempted scenarios used two pushes followed by printing, and one also removed the bottom and pushed again, but the original runner failed for both, so they provide no valid behavioural comparison. In particular, a successfully run multi-node scenario could expose a different stack printout. Equivalence remains doubtful because the changed pointer comparison may behave differently from a null check, and stderr was not observed in these attempts.",
-      "initial_time": "2026-11-17T20:10:48.463721467+00:00",
-      "end_time": "2026-11-17T20:11:42.914172363+00:00",
-      "generation_ms": 42864.783,
-      "execution_ms": 0.0,
-      "duration_ms": 42864.783,
+      "rationality_summary": "The second push calls join with a non-null below node. The mutant skips linking that node's above pointer, so removeBottom leaves bottom null; the original retains the second node. print_stack therefore produces different stdout.",
+      "initial_time": "2026-12-06T11:10:32.700716133+00:00",
+      "end_time": "2026-12-06T11:10:53.161324652+00:00",
+      "generation_ms": 15477.372,
+      "execution_ms": 4092.753,
+      "duration_ms": 19570.125,
       "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-11-17T20:11:15.505467480+00:00",
-          "end_time": "2026-11-17T20:11:16.307203943+00:00",
-          "generation_ms": 26925.731,
+          "start_time": "2026-12-06T11:10:38.984162171+00:00",
+          "end_time": "2026-12-06T11:10:38.986170150+00:00",
+          "generation_ms": 6156.534,
           "execution_ms": 0.0,
           "function_under_testing": "join",
           "scenario_id": "u-ORRN-m10-a1",
@@ -40,18 +40,21 @@
               {
                 "call": "push",
                 "args": {
-                  "value": 1
-                }
+                  "value": 5
+                },
+                "bind": null
               },
               {
                 "call": "push",
                 "args": {
-                  "value": 2
-                }
+                  "value": 7
+                },
+                "bind": null
               },
               {
                 "call": "print_stack",
-                "args": {}
+                "args": {},
+                "bind": null
               }
             ],
             "observe": [
@@ -60,9 +63,9 @@
             ]
           },
           "proteum_tcase_index": null,
-          "rationality": "push(1) creates the bottom node with top == NULL, so its internal join(new_node, NULL) takes no branch in either version. push(2) then executes join(new_node, top) with below set to a valid non-NULL heap pointer, reaching the mutated guard. The original condition (below != NULL) is true and executes below->above = above, linking bottom to the new node; the mutant condition (below < (void*)0) is false for any valid heap address, so the assignment is skipped and bottom->above stays NULL (the fresh malloc'd node memory is zeroed and never written). print_stack traverses bottom-up via above pointers, so the original prints 'Bottom - up: 1 2 ' while the mutant prints only 'Bottom - up: 1 ', a stdout difference that kills the mutant.",
+          "rationality": "The mutant replaces `if (below != NULL)` in join with `if (below < NULL)`. Any valid non-NULL heap pointer is greater than NULL (0), so in the mutant the assignment `below->above = above` never runs for real nodes, while the original always runs it when below is non-NULL. Reaching the mutated condition just requires join to be invoked, which push does via join(new_node, top). The first push (top == NULL) behaves identically. The second push calls join(node2, node1): the original sets node1->above = node2, but the mutant skips this, leaving node1->above == NULL (as push initialized it). print_stack walks bottom-up via ->above: the original prints 'Bottom - up: 5 7 ' while the mutant stops after the bottom node and prints 'Bottom - up: 5 '. The two programs thus differ on the stdout channel (and print_stack's traversal/return behavior confirms the corrupted above-links).",
           "validation": {
-            "original_runner_exit_code": -11,
+            "original_runner_exit_code": null,
             "original_runner_ok": false,
             "tcase_add_ok": false,
             "exemuta_exec_ok": false
@@ -73,28 +76,28 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": 1012,
-            "output": 4426,
-            "total": 5438,
+            "input": 1030,
+            "output": 1777,
+            "total": 2807,
             "cached": 0,
-            "reasoning": 4181,
+            "reasoning": 1494,
             "source": "provider"
           },
           "cost_usd": {
-            "input": 0.00012144,
-            "output": 0.0013278,
-            "total": 0.00144924,
+            "input": 4.326e-05,
+            "output": 0.000326968,
+            "total": 0.000370228,
             "source": "provider"
           },
           "llm_name": "z-ai/glm-5.3-flash",
-          "duration_ms": 26925.731
+          "duration_ms": 6156.534
         },
         {
           "iteration": 2,
-          "start_time": "2026-11-17T20:11:32.501115642+00:00",
-          "end_time": "2026-11-17T20:11:33.270803404+00:00",
-          "generation_ms": 15939.052,
-          "execution_ms": 0.0,
+          "start_time": "2026-12-06T11:10:48.548377843+00:00",
+          "end_time": "2026-12-06T11:10:52.875952096+00:00",
+          "generation_ms": 9320.838,
+          "execution_ms": 4092.753,
           "function_under_testing": "join",
           "scenario_id": "u-ORRN-m10-a2",
           "scenario": {
@@ -117,12 +120,6 @@
                 "args": {}
               },
               {
-                "call": "push",
-                "args": {
-                  "value": 33
-                }
-              },
-              {
                 "call": "print_stack",
                 "args": {}
               }
@@ -132,275 +129,8 @@
               "stdout"
             ]
           },
-          "proteum_tcase_index": null,
-          "rationality": "With two nodes, the mutant skips linking the original bottom node upward. After removing the bottom and pushing another value, the original stack prints the remaining nodes bottom-up; the mutant's bottom pointer remains NULL, so its output differs.",
-          "validation": {
-            "original_runner_exit_code": -11,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": 1114,
-            "output": 1305,
-            "total": 2419,
-            "cached": 0,
-            "reasoning": 1185,
-            "source": "provider"
-          },
-          "cost_usd": {
-            "input": 0.000139175,
-            "output": 0.0006525,
-            "total": 0.000791675,
-            "source": "provider"
-          },
-          "llm_name": "openai/gpt-6-luna",
-          "duration_ms": 15939.052
-        }
-      ],
-      "tokens_total": {
-        "input": 3050.0,
-        "output": 6369.0,
-        "total": 9419.0,
-        "cached": 0.0,
-        "reasoning": 5832.0,
-        "source": "reported"
-      },
-      "cost_usd_total": {
-        "input": 0.00035301500000000003,
-        "output": 0.0022993,
-        "total": 0.002652315,
-        "source": "reported"
-      },
-      "equivalence_usage": {
-        "tokens": {
-          "input": 924,
-          "output": 638,
-          "total": 1562,
-          "cached": 0,
-          "reasoning": 466,
-          "source": "provider"
-        },
-        "cost_usd": {
-          "input": 9.24e-05,
-          "output": 0.000319,
-          "total": 0.0004114,
-          "source": "provider"
-        }
-      }
-    },
-    {
-      "mutant_number": 11,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "join",
-      "scenario_id": "u-ORRN-m11-a2",
-      "rationality_summary": "The mutant changes `below != NULL` to the relational test `below > ((void (*)) 0)`, while leaving the `above` check unchanged. For a non-null `below`, the test might happen to pass on some platforms, causing the same link assignment and no direct return or output difference; later stack operations could still expose a different link. The attempted scenarios used `below = -1` and a node created by `push`, but the original runner failed in both cases, so neither provides a valid comparison. There is substantial residual doubt: the new test compares incompatible pointer types, and its behavior is not reliably equivalent to a null check.",
-      "initial_time": "2026-11-17T20:11:43.105907490+00:00",
-      "end_time": "2026-11-17T20:14:10.744100114+00:00",
-      "generation_ms": 140386.053,
-      "execution_ms": 0.0,
-      "duration_ms": 140386.053,
-      "number_of_iterations": 2,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-11-17T20:13:33.558164875+00:00",
-          "end_time": "2026-11-17T20:13:33.683948665+00:00",
-          "generation_ms": 110329.034,
-          "execution_ms": 0.0,
-          "function_under_testing": "join",
-          "scenario_id": "u-ORRN-m11-a1",
-          "scenario": {
-            "id": "u-ORRN-m11-a1",
-            "steps": [
-              {
-                "call": "join",
-                "args": {
-                  "above": 0,
-                  "below": -1
-                }
-              },
-              {
-                "call": "print_stack",
-                "args": {}
-              }
-            ],
-            "observe": [
-              "return",
-              "stdout",
-              "stderr"
-            ]
-          },
-          "proteum_tcase_index": null,
-          "rationality": "The mutant replaces `below != NULL` with `below > (void*)0` in join. Calling join directly with below = -1 gives a pointer value that is non-null but not greater than 0. In the original, `below != NULL` is true, so it executes `below->above = above`, dereferencing the invalid address -1, which faults and is reported on stderr/abnormal return. In the mutant, `below > 0` is false, so the dereference is skipped; with above = 0 the second guard also skips, so join returns cleanly and the subsequent print_stack emits 'Bottom - up:' on stdout. The original therefore crashes while the mutant completes normally, producing differing return, stdout, and stderr channels.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": 1012,
-            "output": 15615,
-            "total": 16627,
-            "cached": 0,
-            "reasoning": 15378,
-            "source": "provider"
-          },
-          "cost_usd": {
-            "input": 0.00012144,
-            "output": 0.0046845,
-            "total": 0.00480594,
-            "source": "provider"
-          },
-          "llm_name": "z-ai/glm-5.3-flash",
-          "duration_ms": 110329.034
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-11-17T20:14:03.993105795+00:00",
-          "end_time": "2026-11-17T20:14:04.122361021+00:00",
-          "generation_ms": 30057.019,
-          "execution_ms": 0.0,
-          "function_under_testing": "join",
-          "scenario_id": "u-ORRN-m11-a2",
-          "scenario": {
-            "id": "u-ORRN-m11-a2",
-            "steps": [
-              {
-                "call": "push",
-                "args": {
-                  "value": 17
-                }
-              },
-              {
-                "call": "join",
-                "args": {
-                  "above": 0,
-                  "below": "@node"
-                },
-                "bind": "node"
-              }
-            ],
-            "observe": [
-              "return",
-              "stdout",
-              "stderr"
-            ]
-          },
-          "proteum_tcase_index": null,
-          "rationality": "Create a stack node, then use its pointer as the non-null below argument so the original and mutated pointer conditions are exercised safely.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": 1108,
-            "output": 2152,
-            "total": 3260,
-            "cached": 0,
-            "reasoning": 2070,
-            "source": "provider"
-          },
-          "cost_usd": {
-            "input": 0.000138425,
-            "output": 0.001076,
-            "total": 0.001214425,
-            "source": "provider"
-          },
-          "llm_name": "openai/gpt-6-luna",
-          "duration_ms": 30057.019
-        }
-      ],
-      "tokens_total": {
-        "input": 3014.0,
-        "output": 18253.0,
-        "total": 21267.0,
-        "cached": 0.0,
-        "reasoning": 17796.0,
-        "source": "reported"
-      },
-      "cost_usd_total": {
-        "input": 0.00034926499999999997,
-        "output": 0.0060035,
-        "total": 0.006352765,
-        "source": "reported"
-      },
-      "equivalence_usage": {
-        "tokens": {
-          "input": 894,
-          "output": 486,
-          "total": 1380,
-          "cached": 0,
-          "reasoning": 348,
-          "source": "provider"
-        },
-        "cost_usd": {
-          "input": 8.94e-05,
-          "output": 0.000243,
-          "total": 0.0003324,
-          "source": "provider"
-        }
-      }
-    },
-    {
-      "mutant_number": 12,
-      "status": "KILLED",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "join",
-      "scenario_id": "u-ORRN-m12-a1",
-      "rationality_summary": "The mutant changes join's guard from 'if (below != NULL)' to 'if (below <= (void*)0)', so it dereferences below exactly when below is NULL. The very first push calls join(new_node, top) with top == NULL. In the original this call safely does nothing to below; in the mutant it executes below->above = above on a NULL pointer, crashing with a segfault. Thus the original returns 1 (and later print_stack would print), while the mutant dies with a crash reported on the stderr/return channel, killing the mutant.",
-      "initial_time": "2026-11-17T20:14:10.948706243+00:00",
-      "end_time": "2026-11-17T20:14:19.172260990+00:00",
-      "generation_ms": 4816.054,
-      "execution_ms": 2795.439,
-      "duration_ms": 7611.493,
-      "number_of_iterations": 1,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-11-17T20:14:15.879246969+00:00",
-          "end_time": "2026-11-17T20:14:18.897525706+00:00",
-          "generation_ms": 4816.054,
-          "execution_ms": 2795.439,
-          "function_under_testing": "join",
-          "scenario_id": "u-ORRN-m12-a1",
-          "scenario": {
-            "id": "u-ORRN-m12-a1",
-            "steps": [
-              {
-                "call": "push",
-                "args": {
-                  "value": 1
-                }
-              }
-            ],
-            "observe": [
-              "return",
-              "stdout",
-              "stderr"
-            ]
-          },
           "proteum_tcase_index": 1,
-          "rationality": "The mutant changes join's guard from 'if (below != NULL)' to 'if (below <= (void*)0)', so it dereferences below exactly when below is NULL. The very first push calls join(new_node, top) with top == NULL. In the original this call safely does nothing to below; in the mutant it executes below->above = above on a NULL pointer, crashing with a segfault. Thus the original returns 1 (and later print_stack would print), while the mutant dies with a crash reported on the stderr/return channel, killing the mutant.",
+          "rationality": "The second push calls join with a non-null below node. The mutant skips linking that node's above pointer, so removeBottom leaves bottom null; the original retains the second node. print_stack therefore produces different stdout.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -411,52 +141,90 @@
             "target_life": "Dead",
             "target_killed": true,
             "collateral_kills": [
+              12,
               13,
-              14
+              14,
+              91,
+              92,
+              94,
+              95,
+              429,
+              431,
+              432,
+              433
             ]
           },
           "tokens": {
-            "input": 1012,
-            "output": 522,
-            "total": 1534,
+            "input": 1145,
+            "output": 1355,
+            "total": 2500,
             "cached": 0,
-            "reasoning": 365,
+            "reasoning": 1249,
             "source": "provider"
           },
           "cost_usd": {
-            "input": 6.578e-05,
-            "output": 0.00012528,
-            "total": 0.00019106,
+            "input": 0.00014305,
+            "output": 0.0006775,
+            "total": 0.00082055,
             "source": "provider"
           },
-          "llm_name": "z-ai/glm-5.3-flash",
-          "duration_ms": 7611.493
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 13413.591
         }
       ],
       "tokens_total": {
-        "input": 1012.0,
-        "output": 522.0,
-        "total": 1534.0,
+        "input": 2175.0,
+        "output": 3132.0,
+        "total": 5307.0,
         "cached": 0.0,
-        "reasoning": 365.0,
+        "reasoning": 2743.0,
         "source": "reported"
       },
       "cost_usd_total": {
-        "input": 6.578e-05,
-        "output": 0.00012528,
-        "total": 0.00019106,
+        "input": 0.00018631000000000002,
+        "output": 0.0010044680000000001,
+        "total": 0.001190778,
         "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 12,
+      "status": "KILLED",
+      "killed_by_mutant_target": 10,
+      "function_under_testing": "join",
+      "scenario_id": "u-ORRN-m10-a2",
+      "rationality_summary": "Killed by scenario u-ORRN-m10-a2 generated for mutant 10.",
+      "initial_time": "2026-12-06T11:10:53.263287379+00:00",
+      "end_time": "2026-12-06T11:10:53.358884775+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
       }
     },
     {
       "mutant_number": 13,
       "status": "KILLED",
-      "killed_by_mutant_target": 12,
+      "killed_by_mutant_target": 10,
       "function_under_testing": "join",
-      "scenario_id": "u-ORRN-m12-a1",
-      "rationality_summary": "Killed by scenario u-ORRN-m12-a1 generated for mutant 12.",
-      "initial_time": "2026-11-17T20:14:19.270155683+00:00",
-      "end_time": "2026-11-17T20:14:19.357481029+00:00",
+      "scenario_id": "u-ORRN-m10-a2",
+      "rationality_summary": "Killed by scenario u-ORRN-m10-a2 generated for mutant 10.",
+      "initial_time": "2026-12-06T11:10:53.458693052+00:00",
+      "end_time": "2026-12-06T11:10:53.553985324+00:00",
       "generation_ms": null,
       "execution_ms": null,
       "duration_ms": null,
@@ -480,12 +248,12 @@
     {
       "mutant_number": 14,
       "status": "KILLED",
-      "killed_by_mutant_target": 12,
+      "killed_by_mutant_target": 10,
       "function_under_testing": "join",
-      "scenario_id": "u-ORRN-m12-a1",
-      "rationality_summary": "Killed by scenario u-ORRN-m12-a1 generated for mutant 12.",
-      "initial_time": "2026-11-17T20:14:19.447824489+00:00",
-      "end_time": "2026-11-17T20:14:19.540100621+00:00",
+      "scenario_id": "u-ORRN-m10-a2",
+      "rationality_summary": "Killed by scenario u-ORRN-m10-a2 generated for mutant 10.",
+      "initial_time": "2026-12-06T11:10:53.649786002+00:00",
+      "end_time": "2026-12-06T11:10:53.748517762+00:00",
       "generation_ms": null,
       "execution_ms": null,
       "duration_ms": null,
@@ -507,25 +275,444 @@
       }
     },
     {
+      "mutant_number": 91,
+      "status": "KILLED",
+      "killed_by_mutant_target": 10,
+      "function_under_testing": "join",
+      "scenario_id": "u-ORRN-m10-a2",
+      "rationality_summary": "Killed by scenario u-ORRN-m10-a2 generated for mutant 10.",
+      "initial_time": "2026-12-06T11:10:53.844777734+00:00",
+      "end_time": "2026-12-06T11:10:53.946466498+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 92,
+      "status": "KILLED",
+      "killed_by_mutant_target": 10,
+      "function_under_testing": "join",
+      "scenario_id": "u-ORRN-m10-a2",
+      "rationality_summary": "Killed by scenario u-ORRN-m10-a2 generated for mutant 10.",
+      "initial_time": "2026-12-06T11:10:54.041078334+00:00",
+      "end_time": "2026-12-06T11:10:54.138567857+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 94,
+      "status": "KILLED",
+      "killed_by_mutant_target": 10,
+      "function_under_testing": "join",
+      "scenario_id": "u-ORRN-m10-a2",
+      "rationality_summary": "Killed by scenario u-ORRN-m10-a2 generated for mutant 10.",
+      "initial_time": "2026-12-06T11:10:54.236104297+00:00",
+      "end_time": "2026-12-06T11:10:54.333439107+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 95,
+      "status": "KILLED",
+      "killed_by_mutant_target": 10,
+      "function_under_testing": "join",
+      "scenario_id": "u-ORRN-m10-a2",
+      "rationality_summary": "Killed by scenario u-ORRN-m10-a2 generated for mutant 10.",
+      "initial_time": "2026-12-06T11:10:54.427431356+00:00",
+      "end_time": "2026-12-06T11:10:54.524781216+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 429,
+      "status": "KILLED",
+      "killed_by_mutant_target": 10,
+      "function_under_testing": "join",
+      "scenario_id": "u-ORRN-m10-a2",
+      "rationality_summary": "Killed by scenario u-ORRN-m10-a2 generated for mutant 10.",
+      "initial_time": "2026-12-06T11:10:54.620351726+00:00",
+      "end_time": "2026-12-06T11:10:54.720501344+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 431,
+      "status": "KILLED",
+      "killed_by_mutant_target": 10,
+      "function_under_testing": "join",
+      "scenario_id": "u-ORRN-m10-a2",
+      "rationality_summary": "Killed by scenario u-ORRN-m10-a2 generated for mutant 10.",
+      "initial_time": "2026-12-06T11:10:54.817418972+00:00",
+      "end_time": "2026-12-06T11:10:54.915493184+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 432,
+      "status": "KILLED",
+      "killed_by_mutant_target": 10,
+      "function_under_testing": "join",
+      "scenario_id": "u-ORRN-m10-a2",
+      "rationality_summary": "Killed by scenario u-ORRN-m10-a2 generated for mutant 10.",
+      "initial_time": "2026-12-06T11:10:55.009838803+00:00",
+      "end_time": "2026-12-06T11:10:55.109753660+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 433,
+      "status": "KILLED",
+      "killed_by_mutant_target": 10,
+      "function_under_testing": "join",
+      "scenario_id": "u-ORRN-m10-a2",
+      "rationality_summary": "Killed by scenario u-ORRN-m10-a2 generated for mutant 10.",
+      "initial_time": "2026-12-06T11:10:55.204524857+00:00",
+      "end_time": "2026-12-06T11:10:55.302281295+00:00",
+      "generation_ms": null,
+      "execution_ms": null,
+      "duration_ms": null,
+      "number_of_iterations": 0,
+      "attempts": [],
+      "tokens_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "cached": null,
+        "reasoning": null,
+        "source": "unavailable"
+      },
+      "cost_usd_total": {
+        "input": null,
+        "output": null,
+        "total": null,
+        "source": "unavailable"
+      }
+    },
+    {
+      "mutant_number": 11,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "join",
+      "scenario_id": "u-ORRN-m11-a2",
+      "rationality_summary": "The mutant changes `join`’s null check from `below != NULL` to the relational test `below > ((void (*)) 0)`. For ordinary stack operations, `below` is either null or a pointer to an allocated node, so the test may happen to make the same decision as the original on the runner, leaving the links—and thus return values and printed output—unchanged. A first attempt used `below = -1`, but the original runner did not succeed, so it provides no reliable comparison. A second attempt pushed two values, printed the stack, popped once, and printed again; it ran the original successfully but did not distinguish the mutant in the observed return, stdout, or stderr. The mutant therefore remains a possible equivalent for the exercised scenarios, though the unusual relational comparison between pointer types leaves portability and untested cases in doubt.",
+      "initial_time": "2026-12-06T11:10:55.504367497+00:00",
+      "end_time": "2026-12-06T11:15:05.363357329+00:00",
+      "generation_ms": 244233.825,
+      "execution_ms": 290.334,
+      "duration_ms": 244524.159,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-12-06T11:14:47.099625318+00:00",
+          "end_time": "2026-12-06T11:14:47.232213983+00:00",
+          "generation_ms": 231481.774,
+          "execution_ms": 0.0,
+          "function_under_testing": "join",
+          "scenario_id": "u-ORRN-m11-a1",
+          "scenario": {
+            "id": "u-ORRN-m11-a1",
+            "steps": [
+              {
+                "call": "join",
+                "args": {
+                  "above": 0,
+                  "below": -1
+                }
+              },
+              {
+                "call": "push",
+                "args": {
+                  "value": 7
+                }
+              },
+              {
+                "call": "print_stack",
+                "args": {}
+              },
+              {
+                "call": "pop",
+                "args": {}
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The mutant rewrites join's first guard from 'below != NULL' to 'below > (void*)0'. These two predicates agree for NULL and for every ordinary (positive-valued) heap address, so reaching join indirectly through push can never separate them - push always passes either NULL or a normal malloc'd node. They disagree only when below is non-null yet not greater than zero, i.e. a negative pointer value. The scenario therefore calls join directly with above = NULL and below = -1 (cast to a pointer this is a non-null address that fails the '>' test). In the original, 'below != NULL' holds and 'below->above = above' dereferences the invalid address, faulting before join returns; in the mutant, 'below > 0' is false, both guarded assignments are skipped (above is NULL so the second if is also inert) and join returns normally. The subsequent push(7), print_stack and pop then execute and emit output only in the mutant, so the return, stdout and stderr channels differ between original and mutant, killing it.",
+          "validation": {
+            "original_runner_exit_code": 1,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 1030,
+            "output": 23593,
+            "total": 24623,
+            "cached": 0,
+            "reasoning": 23274,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00011124,
+            "output": 0.00825755,
+            "total": 0.00836879,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 231481.774
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-12-06T11:15:00.232791679+00:00",
+          "end_time": "2026-12-06T11:15:00.725532379+00:00",
+          "generation_ms": 12752.051,
+          "execution_ms": 290.334,
+          "function_under_testing": "join",
+          "scenario_id": "u-ORRN-m11-a2",
+          "scenario": {
+            "id": "u-ORRN-m11-a2",
+            "steps": [
+              {
+                "call": "push",
+                "args": {
+                  "value": 10
+                }
+              },
+              {
+                "call": "push",
+                "args": {
+                  "value": 20
+                }
+              },
+              {
+                "call": "print_stack",
+                "args": {}
+              },
+              {
+                "call": "pop",
+                "args": {}
+              },
+              {
+                "call": "print_stack",
+                "args": {}
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 2,
+          "rationality": "The second push calls join with a valid, non-null stack node as below, exercising the mutated condition. Printing before and after pop checks whether the stack links differ.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 1152,
+            "output": 1603,
+            "total": 2755,
+            "cached": 0,
+            "reasoning": 1497,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.000143925,
+            "output": 0.0008015,
+            "total": 0.000945425,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 13042.385
+        }
+      ],
+      "tokens_total": {
+        "input": 3143.0,
+        "output": 25693.0,
+        "total": 28836.0,
+        "cached": 0.0,
+        "reasoning": 25088.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.000351265,
+        "output": 0.009307550000000001,
+        "total": 0.009658815,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 961,
+          "output": 497,
+          "total": 1458,
+          "cached": 0,
+          "reasoning": 317,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 9.61e-05,
+          "output": 0.0002485,
+          "total": 0.0003446,
+          "source": "provider"
+        }
+      }
+    },
+    {
       "mutant_number": 15,
       "status": "KILLED",
       "killed_by_mutant_target": null,
       "function_under_testing": "join",
       "scenario_id": "u-ORRN-m15-a1",
-      "rationality_summary": "Each push calls join(new_node, top), so the mutated guard (above < (void*)0) is evaluated (the Get is reached) while above is a valid heap pointer, which is never < NULL. Hence in the mutant the second assignment above->below = below never executes, whereas the original executes it on both pushes. Fresh nodes come from previously untouched (zeroed) heap, so in the mutant node 2's below field stays NULL instead of pointing at node 1. After push(1), push(2) (both return 1 and 2 in both versions), pop() returns 2 in both, but in the original top descends to node 1 (bottom stays node 1, and node 1's above is cleared), while in the mutant top becomes NULL, so bottom is set to NULL. print_stack then walks from bottom: the original prints 'Bottom - up: 1 ' but the mutant prints 'Bottom - up: ' with no elements, so stdout differs between original and mutant, killing the mutant.",
-      "initial_time": "2026-11-17T20:14:19.740341784+00:00",
-      "end_time": "2026-11-17T20:15:30.589198181+00:00",
-      "generation_ms": 60457.238,
-      "execution_ms": 9755.685,
-      "duration_ms": 70212.923,
+      "rationality_summary": "The mutant replaces 'if (above != NULL)' with 'if (above < (void*)0)'. A null pointer is never less than a null pointer, and valid heap pointers compare greater than null, so the condition is always false and the mutant never executes 'above->below = below;'. push(10), push(20), push(30) build a list where push calls join(new_node, top): the intact first branch still sets each old top's 'above' pointer, but the mutant never sets the new node's 'below' pointer (push zeroes it to NULL beforehand). Thus, after the pushes, in the original, top(30)->below is the node holding 20, while in the mutant top(30)->below is NULL. Calling pop returns 30 on both (same return channel), but the original then walks top to the node with 20, frees the old top, and keeps bottom intact; the mutant follows a NULL below-pointer, sets bottom = NULL, and silently loses the rest of the list. The subsequent print_stack then walks from bottom: the original prints 'Bottom - up: 10 20 \\n' on stdout, while the mutant prints only 'Bottom - up: \\n', producing a clear stdout difference.",
+      "initial_time": "2026-12-06T11:15:05.568809314+00:00",
+      "end_time": "2026-12-06T11:15:15.296903641+00:00",
+      "generation_ms": 6969.613,
+      "execution_ms": 2037.974,
+      "duration_ms": 9007.587,
       "number_of_iterations": 1,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-11-17T20:15:20.323976763+00:00",
-          "end_time": "2026-11-17T20:15:30.313456294+00:00",
-          "generation_ms": 60457.238,
-          "execution_ms": 9755.685,
+          "start_time": "2026-12-06T11:15:12.657018598+00:00",
+          "end_time": "2026-12-06T11:15:14.954709096+00:00",
+          "generation_ms": 6969.613,
+          "execution_ms": 2037.974,
           "function_under_testing": "join",
           "scenario_id": "u-ORRN-m15-a1",
           "scenario": {
@@ -534,13 +721,19 @@
               {
                 "call": "push",
                 "args": {
-                  "value": 1
+                  "value": 10
                 }
               },
               {
                 "call": "push",
                 "args": {
-                  "value": 2
+                  "value": 20
+                }
+              },
+              {
+                "call": "push",
+                "args": {
+                  "value": 30
                 }
               },
               {
@@ -554,11 +747,12 @@
             ],
             "observe": [
               "return",
-              "stdout"
+              "stdout",
+              "stderr"
             ]
           },
           "proteum_tcase_index": 2,
-          "rationality": "Each push calls join(new_node, top), so the mutated guard (above < (void*)0) is evaluated (the Get is reached) while above is a valid heap pointer, which is never < NULL. Hence in the mutant the second assignment above->below = below never executes, whereas the original executes it on both pushes. Fresh nodes come from previously untouched (zeroed) heap, so in the mutant node 2's below field stays NULL instead of pointing at node 1. After push(1), push(2) (both return 1 and 2 in both versions), pop() returns 2 in both, but in the original top descends to node 1 (bottom stays node 1, and node 1's above is cleared), while in the mutant top becomes NULL, so bottom is set to NULL. print_stack then walks from bottom: the original prints 'Bottom - up: 1 ' but the mutant prints 'Bottom - up: ' with no elements, so stdout differs between original and mutant, killing the mutant.",
+          "rationality": "The mutant replaces 'if (above != NULL)' with 'if (above < (void*)0)'. A null pointer is never less than a null pointer, and valid heap pointers compare greater than null, so the condition is always false and the mutant never executes 'above->below = below;'. push(10), push(20), push(30) build a list where push calls join(new_node, top): the intact first branch still sets each old top's 'above' pointer, but the mutant never sets the new node's 'below' pointer (push zeroes it to NULL beforehand). Thus, after the pushes, in the original, top(30)->below is the node holding 20, while in the mutant top(30)->below is NULL. Calling pop returns 30 on both (same return channel), but the original then walks top to the node with 20, frees the old top, and keeps bottom intact; the mutant follows a NULL below-pointer, sets bottom = NULL, and silently loses the rest of the list. The subsequent print_stack then walks from bottom: the original prints 'Bottom - up: 10 20 \\n' on stdout, while the mutant prints only 'Bottom - up: \\n', producing a clear stdout difference.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -571,52 +765,44 @@
             "collateral_kills": [
               17,
               19,
-              89,
-              90,
-              92,
-              93,
-              206,
-              208,
-              210,
-              320,
-              322,
-              323,
-              417,
-              419,
-              420,
-              421
+              218,
+              220,
+              222,
+              332,
+              334,
+              335
             ]
           },
           "tokens": {
-            "input": 1012,
-            "output": 7610,
-            "total": 8622,
+            "input": 1030,
+            "output": 2227,
+            "total": 3257,
             "cached": 0,
-            "reasoning": 7312,
+            "reasoning": 1865,
             "source": "provider"
           },
           "cost_usd": {
-            "input": 0.000109296,
-            "output": 0.0026635,
-            "total": 0.002772796,
+            "input": 4.326e-05,
+            "output": 0.000409768,
+            "total": 0.000453028,
             "source": "provider"
           },
           "llm_name": "z-ai/glm-5.3-flash",
-          "duration_ms": 70212.923
+          "duration_ms": 9007.587
         }
       ],
       "tokens_total": {
-        "input": 1012.0,
-        "output": 7610.0,
-        "total": 8622.0,
+        "input": 1030.0,
+        "output": 2227.0,
+        "total": 3257.0,
         "cached": 0.0,
-        "reasoning": 7312.0,
+        "reasoning": 1865.0,
         "source": "reported"
       },
       "cost_usd_total": {
-        "input": 0.000109296,
-        "output": 0.0026635,
-        "total": 0.002772796,
+        "input": 4.326e-05,
+        "output": 0.000409768,
+        "total": 0.000453028,
         "source": "reported"
       }
     },
@@ -627,8 +813,8 @@
       "function_under_testing": "join",
       "scenario_id": "u-ORRN-m15-a1",
       "rationality_summary": "Killed by scenario u-ORRN-m15-a1 generated for mutant 15.",
-      "initial_time": "2026-11-17T20:15:30.693429854+00:00",
-      "end_time": "2026-11-17T20:15:30.785182509+00:00",
+      "initial_time": "2026-12-06T11:15:15.396535653+00:00",
+      "end_time": "2026-12-06T11:15:15.498047565+00:00",
       "generation_ms": null,
       "execution_ms": null,
       "duration_ms": null,
@@ -656,8 +842,8 @@
       "function_under_testing": "join",
       "scenario_id": "u-ORRN-m15-a1",
       "rationality_summary": "Killed by scenario u-ORRN-m15-a1 generated for mutant 15.",
-      "initial_time": "2026-11-17T20:15:30.871655996+00:00",
-      "end_time": "2026-11-17T20:15:30.959139448+00:00",
+      "initial_time": "2026-12-06T11:15:15.610424802+00:00",
+      "end_time": "2026-12-06T11:15:15.726618133+00:00",
       "generation_ms": null,
       "execution_ms": null,
       "duration_ms": null,
@@ -679,14 +865,14 @@
       }
     },
     {
-      "mutant_number": 89,
+      "mutant_number": 218,
       "status": "KILLED",
       "killed_by_mutant_target": 15,
       "function_under_testing": "join",
       "scenario_id": "u-ORRN-m15-a1",
       "rationality_summary": "Killed by scenario u-ORRN-m15-a1 generated for mutant 15.",
-      "initial_time": "2026-11-17T20:15:31.050884999+00:00",
-      "end_time": "2026-11-17T20:15:31.139956700+00:00",
+      "initial_time": "2026-12-06T11:15:15.838017953+00:00",
+      "end_time": "2026-12-06T11:15:15.951565945+00:00",
       "generation_ms": null,
       "execution_ms": null,
       "duration_ms": null,
@@ -708,14 +894,14 @@
       }
     },
     {
-      "mutant_number": 90,
+      "mutant_number": 220,
       "status": "KILLED",
       "killed_by_mutant_target": 15,
       "function_under_testing": "join",
       "scenario_id": "u-ORRN-m15-a1",
       "rationality_summary": "Killed by scenario u-ORRN-m15-a1 generated for mutant 15.",
-      "initial_time": "2026-11-17T20:15:31.230204431+00:00",
-      "end_time": "2026-11-17T20:15:31.319703476+00:00",
+      "initial_time": "2026-12-06T11:15:16.061356769+00:00",
+      "end_time": "2026-12-06T11:15:16.160140289+00:00",
       "generation_ms": null,
       "execution_ms": null,
       "duration_ms": null,
@@ -737,14 +923,14 @@
       }
     },
     {
-      "mutant_number": 92,
+      "mutant_number": 222,
       "status": "KILLED",
       "killed_by_mutant_target": 15,
       "function_under_testing": "join",
       "scenario_id": "u-ORRN-m15-a1",
       "rationality_summary": "Killed by scenario u-ORRN-m15-a1 generated for mutant 15.",
-      "initial_time": "2026-11-17T20:15:31.412068000+00:00",
-      "end_time": "2026-11-17T20:15:31.502038272+00:00",
+      "initial_time": "2026-12-06T11:15:16.268153887+00:00",
+      "end_time": "2026-12-06T11:15:16.373239414+00:00",
       "generation_ms": null,
       "execution_ms": null,
       "duration_ms": null,
@@ -766,14 +952,14 @@
       }
     },
     {
-      "mutant_number": 93,
+      "mutant_number": 332,
       "status": "KILLED",
       "killed_by_mutant_target": 15,
       "function_under_testing": "join",
       "scenario_id": "u-ORRN-m15-a1",
       "rationality_summary": "Killed by scenario u-ORRN-m15-a1 generated for mutant 15.",
-      "initial_time": "2026-11-17T20:15:31.589529685+00:00",
-      "end_time": "2026-11-17T20:15:31.677621589+00:00",
+      "initial_time": "2026-12-06T11:15:16.473320666+00:00",
+      "end_time": "2026-12-06T11:15:16.582211057+00:00",
       "generation_ms": null,
       "execution_ms": null,
       "duration_ms": null,
@@ -795,14 +981,14 @@
       }
     },
     {
-      "mutant_number": 206,
+      "mutant_number": 334,
       "status": "KILLED",
       "killed_by_mutant_target": 15,
       "function_under_testing": "join",
       "scenario_id": "u-ORRN-m15-a1",
       "rationality_summary": "Killed by scenario u-ORRN-m15-a1 generated for mutant 15.",
-      "initial_time": "2026-11-17T20:15:31.770274303+00:00",
-      "end_time": "2026-11-17T20:15:31.859946468+00:00",
+      "initial_time": "2026-12-06T11:15:16.686113594+00:00",
+      "end_time": "2026-12-06T11:15:16.800652322+00:00",
       "generation_ms": null,
       "execution_ms": null,
       "duration_ms": null,
@@ -824,246 +1010,14 @@
       }
     },
     {
-      "mutant_number": 208,
+      "mutant_number": 335,
       "status": "KILLED",
       "killed_by_mutant_target": 15,
       "function_under_testing": "join",
       "scenario_id": "u-ORRN-m15-a1",
       "rationality_summary": "Killed by scenario u-ORRN-m15-a1 generated for mutant 15.",
-      "initial_time": "2026-11-17T20:15:31.947839929+00:00",
-      "end_time": "2026-11-17T20:15:32.038262080+00:00",
-      "generation_ms": null,
-      "execution_ms": null,
-      "duration_ms": null,
-      "number_of_iterations": 0,
-      "attempts": [],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "cached": null,
-        "reasoning": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 210,
-      "status": "KILLED",
-      "killed_by_mutant_target": 15,
-      "function_under_testing": "join",
-      "scenario_id": "u-ORRN-m15-a1",
-      "rationality_summary": "Killed by scenario u-ORRN-m15-a1 generated for mutant 15.",
-      "initial_time": "2026-11-17T20:15:32.131808104+00:00",
-      "end_time": "2026-11-17T20:15:32.224933882+00:00",
-      "generation_ms": null,
-      "execution_ms": null,
-      "duration_ms": null,
-      "number_of_iterations": 0,
-      "attempts": [],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "cached": null,
-        "reasoning": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 320,
-      "status": "KILLED",
-      "killed_by_mutant_target": 15,
-      "function_under_testing": "join",
-      "scenario_id": "u-ORRN-m15-a1",
-      "rationality_summary": "Killed by scenario u-ORRN-m15-a1 generated for mutant 15.",
-      "initial_time": "2026-11-17T20:15:32.319273579+00:00",
-      "end_time": "2026-11-17T20:15:32.410229306+00:00",
-      "generation_ms": null,
-      "execution_ms": null,
-      "duration_ms": null,
-      "number_of_iterations": 0,
-      "attempts": [],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "cached": null,
-        "reasoning": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 322,
-      "status": "KILLED",
-      "killed_by_mutant_target": 15,
-      "function_under_testing": "join",
-      "scenario_id": "u-ORRN-m15-a1",
-      "rationality_summary": "Killed by scenario u-ORRN-m15-a1 generated for mutant 15.",
-      "initial_time": "2026-11-17T20:15:32.502252258+00:00",
-      "end_time": "2026-11-17T20:15:32.590314527+00:00",
-      "generation_ms": null,
-      "execution_ms": null,
-      "duration_ms": null,
-      "number_of_iterations": 0,
-      "attempts": [],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "cached": null,
-        "reasoning": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 323,
-      "status": "KILLED",
-      "killed_by_mutant_target": 15,
-      "function_under_testing": "join",
-      "scenario_id": "u-ORRN-m15-a1",
-      "rationality_summary": "Killed by scenario u-ORRN-m15-a1 generated for mutant 15.",
-      "initial_time": "2026-11-17T20:15:32.680966601+00:00",
-      "end_time": "2026-11-17T20:15:32.775761477+00:00",
-      "generation_ms": null,
-      "execution_ms": null,
-      "duration_ms": null,
-      "number_of_iterations": 0,
-      "attempts": [],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "cached": null,
-        "reasoning": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 417,
-      "status": "KILLED",
-      "killed_by_mutant_target": 15,
-      "function_under_testing": "join",
-      "scenario_id": "u-ORRN-m15-a1",
-      "rationality_summary": "Killed by scenario u-ORRN-m15-a1 generated for mutant 15.",
-      "initial_time": "2026-11-17T20:15:32.866687200+00:00",
-      "end_time": "2026-11-17T20:15:32.959342679+00:00",
-      "generation_ms": null,
-      "execution_ms": null,
-      "duration_ms": null,
-      "number_of_iterations": 0,
-      "attempts": [],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "cached": null,
-        "reasoning": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 419,
-      "status": "KILLED",
-      "killed_by_mutant_target": 15,
-      "function_under_testing": "join",
-      "scenario_id": "u-ORRN-m15-a1",
-      "rationality_summary": "Killed by scenario u-ORRN-m15-a1 generated for mutant 15.",
-      "initial_time": "2026-11-17T20:15:33.050886571+00:00",
-      "end_time": "2026-11-17T20:15:33.143751018+00:00",
-      "generation_ms": null,
-      "execution_ms": null,
-      "duration_ms": null,
-      "number_of_iterations": 0,
-      "attempts": [],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "cached": null,
-        "reasoning": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 420,
-      "status": "KILLED",
-      "killed_by_mutant_target": 15,
-      "function_under_testing": "join",
-      "scenario_id": "u-ORRN-m15-a1",
-      "rationality_summary": "Killed by scenario u-ORRN-m15-a1 generated for mutant 15.",
-      "initial_time": "2026-11-17T20:15:33.236790392+00:00",
-      "end_time": "2026-11-17T20:15:33.328023934+00:00",
-      "generation_ms": null,
-      "execution_ms": null,
-      "duration_ms": null,
-      "number_of_iterations": 0,
-      "attempts": [],
-      "tokens_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "cached": null,
-        "reasoning": null,
-        "source": "unavailable"
-      },
-      "cost_usd_total": {
-        "input": null,
-        "output": null,
-        "total": null,
-        "source": "unavailable"
-      }
-    },
-    {
-      "mutant_number": 421,
-      "status": "KILLED",
-      "killed_by_mutant_target": 15,
-      "function_under_testing": "join",
-      "scenario_id": "u-ORRN-m15-a1",
-      "rationality_summary": "Killed by scenario u-ORRN-m15-a1 generated for mutant 15.",
-      "initial_time": "2026-11-17T20:15:33.420989926+00:00",
-      "end_time": "2026-11-17T20:15:33.509798412+00:00",
+      "initial_time": "2026-12-06T11:15:16.898020009+00:00",
+      "end_time": "2026-12-06T11:15:17.000756925+00:00",
       "generation_ms": null,
       "execution_ms": null,
       "duration_ms": null,
@@ -1090,87 +1044,24 @@
       "killed_by_mutant_target": null,
       "function_under_testing": "join",
       "scenario_id": "u-ORRN-m16-a2",
-      "rationality_summary": "The mutant changes `above != NULL` to a relational test, `above > NULL`, before assigning `above->below`. For ordinary valid stack-node pointers on the runner’s usual address model, the test may have the same outcome as a null check: false for null and true for a non-null node, leaving return values and output unchanged. Both attempted scenarios used invalid `above` values, and the original runner failed on each, so they did not establish a behavioral difference. The residual doubt is that relational comparison with a null pointer is not a portable substitute for a null check, and the failed runs provide no evidence about valid-pointer cases.",
-      "initial_time": "2026-11-17T20:15:33.694145925+00:00",
-      "end_time": "2026-11-17T20:18:28.357351534+00:00",
-      "generation_ms": 167885.728,
-      "execution_ms": 0.0,
-      "duration_ms": 167885.728,
+      "rationality_summary": "The mutant changes `above != NULL` to the relational test `above > NULL`. For ordinary non-null node pointers, that test may evaluate true just like the original check, so the links—and thus return values and printed output—can match. The explicit `join` scenario used `above = -1`, but the original runner failed, so it provides no valid comparison; the other scenario only exercised `join` through `push` with allocated nodes and did not kill the mutant. There is still doubt because comparing unrelated pointers relationally is not well-defined by C, and cases involving `above == NULL` or different implementations may behave differently.",
+      "initial_time": "2026-12-06T11:15:17.209397412+00:00",
+      "end_time": "2026-12-06T11:17:18.428659819+00:00",
+      "generation_ms": 115743.173,
+      "execution_ms": 300.67,
+      "duration_ms": 116043.843,
       "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-11-17T20:17:51.713563667+00:00",
-          "end_time": "2026-11-17T20:17:51.843370694+00:00",
-          "generation_ms": 137887.852,
+          "start_time": "2026-12-06T11:16:57.924418241+00:00",
+          "end_time": "2026-12-06T11:16:58.059022188+00:00",
+          "generation_ms": 100597.219,
           "execution_ms": 0.0,
           "function_under_testing": "join",
           "scenario_id": "u-ORRN-m16-a1",
           "scenario": {
             "id": "u-ORRN-m16-a1",
-            "steps": [
-              {
-                "call": "join",
-                "args": {
-                  "above": -1,
-                  "below": 0
-                }
-              },
-              {
-                "call": "print_stack",
-                "args": {}
-              },
-              {
-                "call": "isEmpty",
-                "args": {}
-              }
-            ],
-            "observe": [
-              "return",
-              "stdout",
-              "stderr"
-            ]
-          },
-          "proteum_tcase_index": null,
-          "rationality": "The mutant replaces join's guard 'above != NULL' with 'above > NULL'. Calling join directly with above = -1 (a non-NULL pointer value that is not greater than NULL) and below = 0 drives the two guards apart: the first if is skipped in both versions (below is NULL), then the original evaluates 'above != NULL' as true and executes 'above->below = below', dereferencing the invalid address -1 and crashing, while the mutant evaluates 'above > 0' as false, skips the assignment, and returns normally. The subsequent print_stack and isEmpty calls therefore execute only in the mutant, printing 'Bottom - up:' and returning 1, so the original (crashed, empty stdout/stderr beyond the fault) and the mutant diverge on the stdout, stderr, and return channels. push cannot be used to reach this state because it always passes a freshly malloc'd (positive) node as 'above', for which both guards agree.",
-          "validation": {
-            "original_runner_exit_code": 1,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": 1012,
-            "output": 11062,
-            "total": 12074,
-            "cached": 0,
-            "reasoning": 11529,
-            "source": "provider"
-          },
-          "cost_usd": {
-            "input": 4.03788e-05,
-            "output": 0.0008672608,
-            "total": 0.0009076396,
-            "source": "provider"
-          },
-          "llm_name": "z-ai/glm-5.3-flash",
-          "duration_ms": 137887.852
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-11-17T20:18:22.104451968+00:00",
-          "end_time": "2026-11-17T20:18:22.230490713+00:00",
-          "generation_ms": 29997.876,
-          "execution_ms": 0.0,
-          "function_under_testing": "join",
-          "scenario_id": "u-ORRN-m16-a2",
-          "scenario": {
-            "id": "u-ORRN-m16-a2",
             "steps": [
               {
                 "call": "push",
@@ -1181,12 +1072,12 @@
               {
                 "call": "join",
                 "args": {
-                  "above": 1,
+                  "above": -1,
                   "below": 0
                 }
               },
               {
-                "call": "pop",
+                "call": "print_stack",
                 "args": {}
               }
             ],
@@ -1197,7 +1088,7 @@
             ]
           },
           "proteum_tcase_index": null,
-          "rationality": "A non-null above pointer makes the original condition true. The mutant compares it with null using >, so the join behavior should differ.",
+          "rationality": "The mutant only changes join's second guard from `above != NULL` to `above > (void*)0`. I first push(7) so the guard is exercised with a genuine positive node pointer (push internally calls join, reaching the get_on condition) and so the stack has content. Then I call join directly with above = (void*)-1 and below = NULL: below == NULL skips the untouched first branch in both versions, but at the mutated guard the versions disagree - (void*)-1 is non-NULL yet not greater than 0, so the original executes `above->below = below`, dereferencing the invalid pointer and crashing, while the mutant skips the branch and returns normally. Finally print_stack runs only in the mutant, printing 'Bottom - up: 7'. The original dies mid-scenario (abnormal return, empty stdout) while the mutant completes normally with stdout 'Bottom - up: 7', so the runs differ on the stdout and return channels.",
           "validation": {
             "original_runner_exit_code": 1,
             "original_runner_ok": false,
@@ -1210,50 +1101,114 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": 1120,
-            "output": 2156,
-            "total": 3276,
+            "input": 1030,
+            "output": 16439,
+            "total": 17469,
+            "cached": 0,
+            "reasoning": 16164,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0001236,
+            "output": 0.0065756,
+            "total": 0.0066992,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 100597.219
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-12-06T11:17:13.465909348+00:00",
+          "end_time": "2026-12-06T11:17:13.968157370+00:00",
+          "generation_ms": 15145.954,
+          "execution_ms": 300.67,
+          "function_under_testing": "join",
+          "scenario_id": "u-ORRN-m16-a2",
+          "scenario": {
+            "id": "u-ORRN-m16-a2",
+            "steps": [
+              {
+                "call": "push",
+                "args": {
+                  "value": 11
+                }
+              },
+              {
+                "call": "push",
+                "args": {
+                  "value": 22
+                }
+              },
+              {
+                "call": "print_stack",
+                "args": {}
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": 3,
+          "rationality": "Push safely invokes join with a non-null allocated node, reaching the mutated condition; printing checks the resulting stack links.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 1141,
+            "output": 2149,
+            "total": 3290,
             "cached": 0,
             "reasoning": 2070,
             "source": "provider"
           },
           "cost_usd": {
-            "input": 0.000139925,
-            "output": 0.001078,
-            "total": 0.001217925,
+            "input": 0.00014255,
+            "output": 0.0010745,
+            "total": 0.00121705,
             "source": "provider"
           },
           "llm_name": "openai/gpt-6-luna",
-          "duration_ms": 29997.876
+          "duration_ms": 15446.624
         }
       ],
       "tokens_total": {
-        "input": 3043.0,
-        "output": 13567.0,
-        "total": 16610.0,
+        "input": 3098.0,
+        "output": 18967.0,
+        "total": 22065.0,
         "cached": 0.0,
-        "reasoning": 13813.0,
+        "reasoning": 18478.0,
         "source": "reported"
       },
       "cost_usd_total": {
-        "input": 0.0002714038,
-        "output": 0.0021197608,
-        "total": 0.0023911646,
+        "input": 0.00035884999999999997,
+        "output": 0.0078396,
+        "total": 0.00819845,
         "source": "reported"
       },
       "equivalence_usage": {
         "tokens": {
-          "input": 911,
-          "output": 349,
-          "total": 1260,
+          "input": 927,
+          "output": 379,
+          "total": 1306,
           "cached": 0,
-          "reasoning": 214,
+          "reasoning": 244,
           "source": "provider"
         },
         "cost_usd": {
-          "input": 9.11e-05,
-          "output": 0.0001745,
-          "total": 0.0002656,
+          "input": 9.27e-05,
+          "output": 0.0001895,
+          "total": 0.0002822,
           "source": "provider"
         }
       }
@@ -1264,19 +1219,19 @@
       "killed_by_mutant_target": null,
       "function_under_testing": "join",
       "scenario_id": "u-ORRN-m18-a2",
-      "rationality_summary": "The change replaces `above != NULL` with the relational test `above >= ((void (*)) 0)` before assigning `above->below`. For ordinary non-null stack-node addresses on common platforms, that test may be true whenever `above` is non-null, so the same link update—and thus the same observable return, stdout, and stderr—may result. However, the comparison’s behavior for pointers is not a portable substitute for a null check, and if it evaluates true when `above` is null, the mutant may dereference null. The attempted scenarios did not clarify this: both failed to run the original successfully, including the all-null `join` call. So equivalence remains only a possibility, with pointer semantics and the unavailable valid runner result as residual doubt.",
-      "initial_time": "2026-11-17T20:18:28.566303782+00:00",
-      "end_time": "2026-11-17T20:19:10.366091296+00:00",
-      "generation_ms": 33971.002,
+      "rationality_summary": "The mutant changes `above != NULL` to the relational test `above >= NULL` before assigning `above->below`. For a non-null `above`, that test may behave like the original on the runner’s platform, so ordinary joins could produce the same return value and stdout/stderr. Two scenarios were tried: `join(0, 0)` alone, and a push followed by `join(0, 0)` and `print_stack`; the original runner did not complete successfully for either, so they provide no valid behavioral comparison. The null-`above` case could differ sharply: the mutated condition may be true and lead to a null dereference, whereas the original skips the assignment. Also, relational comparison with a null pointer is not portable C behavior, so equivalence remains doubtful and unverified.",
+      "initial_time": "2026-12-06T11:17:18.646058001+00:00",
+      "end_time": "2026-12-06T11:17:52.835981488+00:00",
+      "generation_ms": 27804.941,
       "execution_ms": 0.0,
-      "duration_ms": 33971.002,
+      "duration_ms": 27804.941,
       "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-11-17T20:18:44.427764011+00:00",
-          "end_time": "2026-11-17T20:18:44.429662546+00:00",
-          "generation_ms": 15732.17,
+          "start_time": "2026-12-06T11:17:40.596206466+00:00",
+          "end_time": "2026-12-06T11:17:40.745494276+00:00",
+          "generation_ms": 21825.973,
           "execution_ms": 0.0,
           "function_under_testing": "join",
           "scenario_id": "u-ORRN-m18-a1",
@@ -1284,12 +1239,21 @@
             "id": "u-ORRN-m18-a1",
             "steps": [
               {
+                "call": "push",
+                "args": {
+                  "value": 5
+                }
+              },
+              {
                 "call": "join",
                 "args": {
-                  "above": null,
-                  "below": null
-                },
-                "bind": null
+                  "above": 0,
+                  "below": 0
+                }
+              },
+              {
+                "call": "print_stack",
+                "args": {}
               }
             ],
             "observe": [
@@ -1299,9 +1263,9 @@
             ]
           },
           "proteum_tcase_index": null,
-          "rationality": "Get-on condition requires above >= NULL, i.e. above == NULL. Calling join with above = NULL and below = NULL: in the original, both if-guards fail (below == NULL and above == NULL) so the function returns without touching memory. In the mutant, the guard becomes (above >= (void*)0), which is true when above is NULL, so it executes above->below = below, dereferencing the NULL pointer and crashing with a segmentation fault. The original produces no output on any channel while the mutant terminates abnormally, so the two versions differ on stderr/return.",
+          "rationality": "Calling join with above = NULL (0) satisfies the Get-on condition, since NULL >= (void*)0 evaluates to true (0 >= 0). In the original, the guard 'above != NULL' is false, so 'above->below = below' is skipped and join returns harmlessly; the scenario then completes with push returning 1 and print_stack printing 'Bottom - up: 5'. In the mutant, the ORRN-mutated guard 'above >= (void*)0' is TRUE for a NULL pointer, so it executes 'above->below = below', dereferencing NULL and crashing with a segmentation fault. The original finishes normally with stdout output, while the mutant dies at join, yielding an abnormal return status, truncated/missing stdout, and crash evidence on stderr.",
           "validation": {
-            "original_runner_exit_code": null,
+            "original_runner_exit_code": 1,
             "original_runner_ok": false,
             "tcase_add_ok": false,
             "exemuta_exec_ok": false
@@ -1312,27 +1276,27 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": 1012,
-            "output": 1568,
-            "total": 2580,
+            "input": 1030,
+            "output": 4937,
+            "total": 5967,
             "cached": 0,
-            "reasoning": 1398,
+            "reasoning": 4704,
             "source": "provider"
           },
           "cost_usd": {
-            "input": 4.2504e-05,
-            "output": 0.000288512,
-            "total": 0.000331016,
+            "input": 0.0001236,
+            "output": 0.00187606,
+            "total": 0.00199966,
             "source": "provider"
           },
           "llm_name": "z-ai/glm-5.3-flash",
-          "duration_ms": 15732.17
+          "duration_ms": 21825.973
         },
         {
           "iteration": 2,
-          "start_time": "2026-11-17T20:19:02.918506794+00:00",
-          "end_time": "2026-11-17T20:19:03.046771846+00:00",
-          "generation_ms": 18238.832,
+          "start_time": "2026-12-06T11:17:46.995896817+00:00",
+          "end_time": "2026-12-06T11:17:47.129301963+00:00",
+          "generation_ms": 5978.968,
           "execution_ms": 0.0,
           "function_under_testing": "join",
           "scenario_id": "u-ORRN-m18-a2",
@@ -1354,7 +1318,7 @@
             ]
           },
           "proteum_tcase_index": null,
-          "rationality": "With both pointers null, the original join does nothing. The mutant's >= 0 condition is true and attempts to write through above, exposing the mutant's null dereference.",
+          "rationality": "With both pointers null, the original join safely skips both dereferences. The mutant evaluates the changed >= condition as true for a null above pointer and then dereferences it, causing a failure.",
           "validation": {
             "original_runner_exit_code": 1,
             "original_runner_ok": false,
@@ -1367,348 +1331,87 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": 1098,
-            "output": 1300,
-            "total": 2398,
+            "input": 1141,
+            "output": 785,
+            "total": 1926,
             "cached": 0,
-            "reasoning": 1226,
+            "reasoning": 708,
             "source": "provider"
           },
           "cost_usd": {
-            "input": 0.000137175,
-            "output": 0.00065,
-            "total": 0.000787175,
+            "input": 0.00014255,
+            "output": 0.0003925,
+            "total": 0.00053505,
             "source": "provider"
           },
           "llm_name": "openai/gpt-6-luna",
-          "duration_ms": 18238.832
+          "duration_ms": 5978.968
         }
       ],
       "tokens_total": {
-        "input": 2973.0,
-        "output": 3349.0,
-        "total": 6322.0,
+        "input": 3077.0,
+        "output": 6341.0,
+        "total": 9418.0,
         "cached": 0.0,
-        "reasoning": 2943.0,
+        "reasoning": 5861.0,
         "source": "reported"
       },
       "cost_usd_total": {
-        "input": 0.00026597899999999996,
-        "output": 0.001179012,
-        "total": 0.001444991,
+        "input": 0.00035674999999999997,
+        "output": 0.00257806,
+        "total": 0.00293481,
         "source": "reported"
       },
       "equivalence_usage": {
         "tokens": {
-          "input": 863,
-          "output": 481,
-          "total": 1344,
+          "input": 906,
+          "output": 619,
+          "total": 1525,
           "cached": 0,
-          "reasoning": 319,
+          "reasoning": 449,
           "source": "provider"
         },
         "cost_usd": {
-          "input": 8.63e-05,
-          "output": 0.0002405,
-          "total": 0.0003268,
+          "input": 9.06e-05,
+          "output": 0.0003095,
+          "total": 0.0004001,
           "source": "provider"
         }
       }
     },
     {
-      "mutant_number": 91,
+      "mutant_number": 93,
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "push",
-      "scenario_id": "u-ORRN-m91-a2",
-      "rationality_summary": "The mutation changes `if (size == 1)` to `if (size <= 1)` after `push` increments `size`. For ordinary stacks with a nonnegative size, both conditions select the same first-push case, so `bottom` is set identically and return values and printed output may match. Two scenarios were tried, mixing `push`, `pop`, and `removeBottom`, but both included invalid empty-stack removals and the original runner did not complete successfully. Those attempts therefore do not establish equivalence or provide a valid comparison of return values and stdout. The conditions could differ if `size` is negative, for example after inconsistent state changes, so the mutant remains only a possible equivalent under the tested scenario runner.",
-      "initial_time": "2026-11-17T20:19:10.564552582+00:00",
-      "end_time": "2026-11-17T20:25:06.248102408+00:00",
-      "generation_ms": 346975.158,
+      "scenario_id": "u-ORRN-m93-a2",
+      "rationality_summary": "The mutation changes the `push` condition that assigns `bottom` from `size == 1` to `size <= 1` after `size` has been incremented. For a normally maintained, nonnegative stack size, those conditions are equivalent on a successful push: the assignment happens only when the new size is 1, so return values and printed output should match. The attempted scenarios exercised pushes, pops, bottom removals, and printing, but both were rejected because the original runner did not complete successfully. In particular, the attempts therefore do not provide a valid comparison of return values, stdout, or stderr. The mutant may be equivalent for valid stack usage, but remains uncertain if an operation can leave `size` anomalous, since the broader condition could then reset `bottom` and change later behavior.",
+      "initial_time": "2026-12-06T11:17:53.052611705+00:00",
+      "end_time": "2026-12-06T11:19:22.051321030+00:00",
+      "generation_ms": 82633.951,
       "execution_ms": 0.0,
-      "duration_ms": 346975.158,
+      "duration_ms": 82633.951,
       "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-11-17T20:24:21.682183753+00:00",
-          "end_time": "2026-11-17T20:24:22.451548287+00:00",
-          "generation_ms": 310986.33,
+          "start_time": "2026-12-06T11:18:53.322183684+00:00",
+          "end_time": "2026-12-06T11:18:53.912228286+00:00",
+          "generation_ms": 60142.522,
           "execution_ms": 0.0,
           "function_under_testing": "push",
-          "scenario_id": "u-ORRN-m91-a1",
+          "scenario_id": "u-ORRN-m93-a1",
           "scenario": {
-            "id": "u-ORRN-m91-a1",
+            "id": "u-ORRN-m93-a1",
             "steps": [
               {
                 "call": "push",
                 "args": {
-                  "value": 10
-                }
-              },
-              {
-                "call": "push",
-                "args": {
-                  "value": 20
-                }
-              },
-              {
-                "call": "pop",
-                "args": {}
-              },
-              {
-                "call": "push",
-                "args": {
-                  "value": 30
+                  "value": 5
                 }
               },
               {
                 "call": "removeBottom",
-                "args": {}
-              },
-              {
-                "call": "removeBottom",
-                "args": {}
-              },
-              {
-                "call": "removeBottom",
-                "args": {}
-              },
-              {
-                "call": "push",
-                "args": {
-                  "value": 99
-                }
-              },
-              {
-                "call": "print_stack",
-                "args": {}
-              },
-              {
-                "call": "removeBottom",
-                "args": {}
-              }
-            ],
-            "observe": [
-              "return",
-              "stdout"
-            ]
-          },
-          "proteum_tcase_index": null,
-          "rationality": "push increments size before testing it, so `size == 1` (original) and `size <= 1` (mutant) differ only when push runs with size <= -1. Steps 1-4 build a two-node stack, pop the top (freeing its chunk), and push again so the new top node reuses the freed chunk; that node's never-initialized `above` field then holds stale non-NULL heap data instead of NULL. Steps 5-7 call removeBottom three times: the third executes while size is 0 but bottom still points at that stale node, so size is decremented to -1. Step 8's push then evaluates the mutated condition with size 0: the original (`size == 1`) leaves bottom unchanged (NULL), while the mutant (`size <= 1`) sets bottom to the new node. print_stack consequently reports the new element in the mutant but an empty stack in the original, and the final removeBottom returns 99 in the mutant while the original dereferences a NULL bottom, so stdout and the return channel differ.",
-          "validation": {
-            "original_runner_exit_code": -11,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": 1052,
-            "output": 39754,
-            "total": 40806,
-            "cached": 0,
-            "reasoning": 39378,
-            "source": "provider"
-          },
-          "cost_usd": {
-            "input": 6.838e-05,
-            "output": 0.00954096,
-            "total": 0.00960934,
-            "source": "provider"
-          },
-          "llm_name": "z-ai/glm-5.3-flash",
-          "duration_ms": 310986.33
-        },
-        {
-          "iteration": 2,
-          "start_time": "2026-11-17T20:24:58.709049769+00:00",
-          "end_time": "2026-11-17T20:24:59.490239549+00:00",
-          "generation_ms": 35988.828,
-          "execution_ms": 0.0,
-          "function_under_testing": "push",
-          "scenario_id": "u-ORRN-m91-a2",
-          "scenario": {
-            "id": "u-ORRN-m91-a2",
-            "steps": [
-              {
-                "call": "push",
-                "args": {
-                  "value": 10
-                }
-              },
-              {
-                "call": "removeBottom",
-                "args": {}
-              },
-              {
-                "call": "push",
-                "args": {
-                  "value": 20
-                }
-              },
-              {
-                "call": "removeBottom",
-                "args": {}
-              },
-              {
-                "call": "removeBottom",
-                "args": {}
-              },
-              {
-                "call": "push",
-                "args": {
-                  "value": 30
-                }
-              },
-              {
-                "call": "removeBottom",
-                "args": {}
-              }
-            ],
-            "observe": [
-              "return"
-            ]
-          },
-          "proteum_tcase_index": null,
-          "rationality": "The removals drive size to -1 while leaving bottom pointing at the node containing 20. The final push increments size to 0, so the mutant's <= 1 condition replaces bottom with the new node, while the original's == 1 condition leaves bottom unchanged. The final removeBottom therefore returns 30 in the mutant and 20 in the original.",
-          "validation": {
-            "original_runner_exit_code": -11,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
-          },
-          "outcome": {
-            "target_life": null,
-            "target_killed": false,
-            "collateral_kills": []
-          },
-          "tokens": {
-            "input": 1243,
-            "output": 3017,
-            "total": 4260,
-            "cached": 0,
-            "reasoning": 2854,
-            "source": "provider"
-          },
-          "cost_usd": {
-            "input": 0.0001553,
-            "output": 0.0015085,
-            "total": 0.0016638,
-            "source": "provider"
-          },
-          "llm_name": "openai/gpt-6-luna",
-          "duration_ms": 35988.828
-        }
-      ],
-      "tokens_total": {
-        "input": 3369.0,
-        "output": 43155.0,
-        "total": 46524.0,
-        "cached": 0.0,
-        "reasoning": 42461.0,
-        "source": "reported"
-      },
-      "cost_usd_total": {
-        "input": 0.000357855,
-        "output": 0.01124146,
-        "total": 0.011599314999999999,
-        "source": "reported"
-      },
-      "equivalence_usage": {
-        "tokens": {
-          "input": 1074,
-          "output": 384,
-          "total": 1458,
-          "cached": 0,
-          "reasoning": 229,
-          "source": "provider"
-        },
-        "cost_usd": {
-          "input": 0.000134175,
-          "output": 0.000192,
-          "total": 0.000326175,
-          "source": "provider"
-        }
-      }
-    },
-    {
-      "mutant_number": 207,
-      "status": "EQUIVALENT",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "pop",
-      "scenario_id": "u-ORRN-m207-a2",
-      "rationality_summary": "The mutation replaces the null check `top != NULL` with the relational pointer comparison `top > ((void (*)) 0)`. On common platforms, a non-null `top` may compare greater than the null pointer, so the branch can behave like the original: freeing the removed node when another node remains, and setting `bottom` to `NULL` when the stack becomes empty. A scenario that pushed three values and exercised repeated pops, printing, and an empty-stack pop could not be evaluated because the original runner failed; a valid push–push–pop–print scenario ran without killing the mutant. Thus, the observed return values and stdout/stderr matched for the valid run, but coverage was limited. There is residual doubt because relational comparisons between these pointer types are not portable, and additional scenarios—especially popping the final element—could expose a difference or a toolchain-specific issue.",
-      "initial_time": "2026-11-17T20:25:06.455636134+00:00",
-      "end_time": "2026-11-17T20:34:21.414816045+00:00",
-      "generation_ms": 546317.16,
-      "execution_ms": 280.628,
-      "duration_ms": 546597.788,
-      "number_of_iterations": 2,
-      "attempts": [
-        {
-          "iteration": 1,
-          "start_time": "2026-11-17T20:33:36.193691178+00:00",
-          "end_time": "2026-11-17T20:33:36.949054145+00:00",
-          "generation_ms": 509610.258,
-          "execution_ms": 0.0,
-          "function_under_testing": "pop",
-          "scenario_id": "u-ORRN-m207-a1",
-          "scenario": {
-            "id": "u-ORRN-m207-a1",
-            "steps": [
-              {
-                "call": "push",
-                "args": {
-                  "value": 1
-                }
-              },
-              {
-                "call": "push",
-                "args": {
-                  "value": 2
-                }
-              },
-              {
-                "call": "push",
-                "args": {
-                  "value": 3
-                }
-              },
-              {
-                "call": "pop",
-                "args": {}
-              },
-              {
-                "call": "print_stack",
-                "args": {}
-              },
-              {
-                "call": "pop",
-                "args": {}
-              },
-              {
-                "call": "print_stack",
-                "args": {}
-              },
-              {
-                "call": "pop",
-                "args": {}
-              },
-              {
-                "call": "print_stack",
-                "args": {}
-              },
-              {
-                "call": "isEmpty",
-                "args": {}
-              },
-              {
-                "call": "pop",
                 "args": {}
               },
               {
@@ -1718,15 +1421,25 @@
                 }
               },
               {
-                "call": "print_stack",
-                "args": {}
-              },
-              {
                 "call": "pop",
                 "args": {}
               },
               {
+                "call": "removeBottom",
+                "args": {}
+              },
+              {
+                "call": "push",
+                "args": {
+                  "value": 9
+                }
+              },
+              {
                 "call": "print_stack",
+                "args": {}
+              },
+              {
+                "call": "removeBottom",
                 "args": {}
               }
             ],
@@ -1737,7 +1450,7 @@
             ]
           },
           "proteum_tcase_index": null,
-          "rationality": "The scenario drives pop() repeatedly so the mutated guard `top > (void*)0` is decided with top in both states that can separate `>` from `!=`. Steps 1-3 build a three-node list; step 4 pops with top landing on the live node below, where the original takes the then-branch (frees the popped node, clears top->above); if the mutant's relational test judges that live pointer differently it skips the free/unlink and leaves bottom->above aimed at the popped node, which print_stack (step 5) then walks, printing the popped value again or faulting. The decisive case is step 8, popping the final element: top becomes NULL, the original evaluates `top != NULL` as false, takes the else-branch (bottom = NULL) and keeps running, while the mutant must evaluate `top > (void*)0` on a null pointer - exactly the boundary where `>` departs from `!=`; if it reads the null top as passing, it executes free(top->above) and top->above = NULL through a null pointer and dies (stderr), and if it reads a live node as failing it strands bottom. Steps 9-15 (print_stack, isEmpty, pop on the drained stack, repush 7, pop, print_stack) propagate any divergence in bottom/top/size into stdout text and return values, so any difference between `top != NULL` and `top > (void*)0` at the guard surfaces on the return, stdout, or stderr channel.",
+          "rationality": "The mutant guard 'size <= 1' differs from 'size == 1' only when size==0 at the check, i.e. size==-1 on entry; the only unguarded decrement is removeBottom. push(5) then removeBottom() empties the stack but leaves top pointing at the orphaned node N1 with size==0. push(7) (size==1, so both versions agree) links N1 below the new bottom N2. pop() then takes the top!=NULL branch, freeing N2 while bottom still points at it, leaving size==0 with a dangling bottom. removeBottom() reads that freed-but-mapped node without crashing and drives size to -1. Now push(9) evaluates the mutated condition with size==0: only the mutant installs the new node as bottom. print_stack() therefore lists '9' in the mutant but an empty stack in the original, and the final removeBottom() returns 9 in the mutant while the original dereferences a NULL/stale bottom and crashes.",
           "validation": {
             "original_runner_exit_code": -11,
             "original_runner_ok": false,
@@ -1750,43 +1463,47 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": 1063,
-            "output": 26834,
-            "total": 27897,
+            "input": 1092,
+            "output": 17976,
+            "total": 19068,
             "cached": 0,
-            "reasoning": 26308,
+            "reasoning": 17621,
             "source": "provider"
           },
           "cost_usd": {
-            "input": 9.40755e-05,
-            "output": 0.00791603,
-            "total": 0.0080101055,
+            "input": 0.0001638,
+            "output": 0.008988,
+            "total": 0.0091518,
             "source": "provider"
           },
           "llm_name": "z-ai/glm-5.3-flash",
-          "duration_ms": 509610.258
+          "duration_ms": 60142.522
         },
         {
           "iteration": 2,
-          "start_time": "2026-11-17T20:34:13.920977183+00:00",
-          "end_time": "2026-11-17T20:34:14.397206055+00:00",
-          "generation_ms": 36706.902,
-          "execution_ms": 280.628,
-          "function_under_testing": "pop",
-          "scenario_id": "u-ORRN-m207-a2",
+          "start_time": "2026-12-06T11:19:16.662599330+00:00",
+          "end_time": "2026-12-06T11:19:17.258290910+00:00",
+          "generation_ms": 22491.429,
+          "execution_ms": 0.0,
+          "function_under_testing": "push",
+          "scenario_id": "u-ORRN-m93-a2",
           "scenario": {
-            "id": "u-ORRN-m207-a2",
+            "id": "u-ORRN-m93-a2",
             "steps": [
               {
                 "call": "push",
                 "args": {
-                  "value": 17
+                  "value": 5
                 }
+              },
+              {
+                "call": "removeBottom",
+                "args": {}
               },
               {
                 "call": "push",
                 "args": {
-                  "value": 29
+                  "value": 7
                 }
               },
               {
@@ -1794,7 +1511,162 @@
                 "args": {}
               },
               {
+                "call": "removeBottom",
+                "args": {}
+              },
+              {
+                "call": "push",
+                "args": {
+                  "value": 9
+                }
+              },
+              {
                 "call": "print_stack",
+                "args": {}
+              }
+            ],
+            "observe": [
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "The second removeBottom decrements size from 0 to -1; the following push increments it to 0, reaching the mutant’s size <= 1 condition while the original size == 1 condition is false. Printing the stack observes the resulting bottom-pointer difference.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 1259,
+            "output": 3529,
+            "total": 4788,
+            "cached": 0,
+            "reasoning": 3385,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0001573,
+            "output": 0.0017645,
+            "total": 0.0019218,
+            "source": "provider"
+          },
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 22491.429
+        }
+      ],
+      "tokens_total": {
+        "input": 3443.0,
+        "output": 21962.0,
+        "total": 25405.0,
+        "cached": 0.0,
+        "reasoning": 21293.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.00045752499999999997,
+        "output": 0.010981,
+        "total": 0.011438525,
+        "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 1092,
+          "output": 457,
+          "total": 1549,
+          "cached": 0,
+          "reasoning": 287,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000136425,
+          "output": 0.0002285,
+          "total": 0.000364925,
+          "source": "provider"
+        }
+      }
+    },
+    {
+      "mutant_number": 219,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "pop",
+      "scenario_id": "u-ORRN-m219-a2",
+      "rationality_summary": "The mutation changes `pop`’s null check from `top != NULL` to the relational comparison `top > ((void (*)) 0)`. For a valid stack, both may take the same branch when `top` is non-null, so the pop return value and resulting stdout/stderr can match. The first scenario exercised pushes, pops, an empty pop, and `removeBottom`; the original runner succeeded, and the mutant was not distinguished by the observed return values or output. A second scenario was attempted, but the original runner failed, so it provides no valid comparison. Residual doubt remains: comparing `top` (an object pointer) with a function pointer using `>` is not a portable substitute for a null check and may be compiler-dependent or undefined.",
+      "initial_time": "2026-12-06T11:19:22.266958374+00:00",
+      "end_time": "2026-12-06T11:23:27.036708584+00:00",
+      "generation_ms": 238656.066,
+      "execution_ms": 297.418,
+      "duration_ms": 238953.484,
+      "number_of_iterations": 2,
+      "attempts": [
+        {
+          "iteration": 1,
+          "start_time": "2026-12-06T11:23:03.413753604+00:00",
+          "end_time": "2026-12-06T11:23:03.915711690+00:00",
+          "generation_ms": 221026.5,
+          "execution_ms": 297.418,
+          "function_under_testing": "pop",
+          "scenario_id": "u-ORRN-m219-a1",
+          "scenario": {
+            "id": "u-ORRN-m219-a1",
+            "steps": [
+              {
+                "call": "push",
+                "args": {
+                  "value": 7
+                }
+              },
+              {
+                "call": "push",
+                "args": {
+                  "value": 9
+                }
+              },
+              {
+                "call": "pop",
+                "args": {}
+              },
+              {
+                "call": "pop",
+                "args": {}
+              },
+              {
+                "call": "pop",
+                "args": {}
+              },
+              {
+                "call": "push",
+                "args": {
+                  "value": 4
+                }
+              },
+              {
+                "call": "removeBottom",
+                "args": {}
+              },
+              {
+                "call": "push",
+                "args": {
+                  "value": 5
+                }
+              },
+              {
+                "call": "pop",
+                "args": {}
+              },
+              {
+                "call": "pop",
+                "args": {}
+              },
+              {
+                "call": "pop",
                 "args": {}
               }
             ],
@@ -1805,7 +1677,7 @@
             ]
           },
           "proteum_tcase_index": 3,
-          "rationality": "Popping from a two-element stack reaches the mutated pointer comparison with top still non-null; the return value and remaining stack output expose any difference in how that condition is evaluated.",
+          "rationality": "The mutated condition (top > (void*)0) is only evaluated inside pop when !isEmpty(), so the scenario drives pop through both branch outcomes: two pushes then a pop reaches the condition with top non-NULL (then-branch, free(top->above)), the next pop reaches it with top == NULL (else-branch, bottom = top), and a third pop exercises the empty-stack path. removeBottom is then used to desynchronize size/top/bottom (it leaves top dangling while zeroing size), and a subsequent push rebuilds a list whose below-chain still contains the stale node, so the following pops re-enter the mutated comparison under inconsistent top/bottom/size states. Any divergence in how the mutant evaluates the guard (top > NULL instead of top != NULL) propagates into a different returned value, different 'Stack is empty' output, or a different crash on stdout/return/stderr, while all three channels are observed to catch it.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -1818,87 +1690,173 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": 1314,
-            "output": 2753,
-            "total": 4067,
+            "input": 1082,
+            "output": 127343,
+            "total": 128425,
             "cached": 0,
-            "reasoning": 2654,
+            "reasoning": 126987,
             "source": "provider"
           },
           "cost_usd": {
-            "input": 0.000164175,
-            "output": 0.0013765,
-            "total": 0.001540675,
+            "input": 0.00012984,
+            "output": 0.0509372,
+            "total": 0.05106704,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 221323.918
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-12-06T11:23:21.829388505+00:00",
+          "end_time": "2026-12-06T11:23:22.431903902+00:00",
+          "generation_ms": 17629.566,
+          "execution_ms": 0.0,
+          "function_under_testing": "pop",
+          "scenario_id": "u-ORRN-m219-a2",
+          "scenario": {
+            "id": "u-ORRN-m219-a2",
+            "steps": [
+              {
+                "call": "push",
+                "args": {
+                  "value": 17
+                }
+              },
+              {
+                "call": "removeBottom",
+                "args": {}
+              },
+              {
+                "call": "push",
+                "args": {
+                  "value": 23
+                }
+              },
+              {
+                "call": "pop",
+                "args": {}
+              },
+              {
+                "call": "print_stack",
+                "args": {}
+              }
+            ],
+            "observe": [
+              "return",
+              "stdout",
+              "stderr"
+            ]
+          },
+          "proteum_tcase_index": null,
+          "rationality": "After removeBottom leaves the prior top link in place, the new push links through it. The pop then evaluates the mutated pointer comparison with a non-null top, exercising the changed condition and exposing any resulting difference in stack behavior.",
+          "validation": {
+            "original_runner_exit_code": -11,
+            "original_runner_ok": false,
+            "tcase_add_ok": false,
+            "exemuta_exec_ok": false
+          },
+          "outcome": {
+            "target_life": null,
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 1283,
+            "output": 2522,
+            "total": 3805,
+            "cached": 0,
+            "reasoning": 2404,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.0001603,
+            "output": 0.001261,
+            "total": 0.0014213,
             "source": "provider"
           },
           "llm_name": "openai/gpt-6-luna",
-          "duration_ms": 36987.53
+          "duration_ms": 17629.566
         }
       ],
       "tokens_total": {
-        "input": 3488.0,
-        "output": 30054.0,
-        "total": 33542.0,
+        "input": 3457.0,
+        "output": 130345.0,
+        "total": 133802.0,
         "cached": 0.0,
-        "reasoning": 29244.0,
+        "reasoning": 129709.0,
         "source": "reported"
       },
       "cost_usd_total": {
-        "input": 0.0003970505,
-        "output": 0.00952603,
-        "total": 0.0099230805,
+        "input": 0.00042656499999999995,
+        "output": 0.052438200000000004,
+        "total": 0.052864765,
         "source": "reported"
       },
       "equivalence_usage": {
         "tokens": {
-          "input": 1111,
-          "output": 467,
-          "total": 1578,
+          "input": 1092,
+          "output": 480,
+          "total": 1572,
           "cached": 0,
-          "reasoning": 282,
+          "reasoning": 318,
           "source": "provider"
         },
         "cost_usd": {
-          "input": 0.0001388,
-          "output": 0.0002335,
-          "total": 0.0003723,
+          "input": 0.000136425,
+          "output": 0.00024,
+          "total": 0.000376425,
           "source": "provider"
         }
       }
     },
     {
-      "mutant_number": 209,
+      "mutant_number": 221,
       "status": "KILLED",
       "killed_by_mutant_target": null,
       "function_under_testing": "pop",
-      "scenario_id": "u-ORRN-m209-a1",
-      "rationality_summary": "push(5) creates a single-node stack where top == bottom. pop() then executes top = top->below, making top NULL. In the original, the guard (top != NULL) is false, so the else branch sets bottom = NULL and pop returns 5. In the mutant, the guard (top >= (void*)0) is TRUE even when top is NULL, so it evaluates free(top->above), dereferencing the NULL pointer and crashing. The original returns 5 on the return channel while the mutant aborts, producing a difference on return/stderr.",
-      "initial_time": "2026-11-17T20:34:21.623476292+00:00",
-      "end_time": "2026-11-17T20:34:29.335309462+00:00",
-      "generation_ms": 5578.038,
-      "execution_ms": 1504.447,
-      "duration_ms": 7082.485,
+      "scenario_id": "u-ORRN-m221-a1",
+      "rationality_summary": "After two pushes, top is node2 with node2->below = node1. The first pop leaves top = node1 (non-NULL), so the injected test (top >= NULL) behaves exactly like the original (top != NULL): both free node2 and return 2. The second pop executes top = top->below with node1->below == NULL, so the get-on expression is evaluated with top == NULL. NULL >= NULL is true, so the mutant enters the then-branch and evaluates top->above for free, dereferencing a NULL pointer and crashing; the original takes the else branch (bottom = NULL) and returns 1. The original then reaches print_stack and emits 'Bottom - up:', which the mutant never produces, so the runs differ on return (1 vs no return/crash), on stdout, and on stderr.",
+      "initial_time": "2026-12-06T11:23:27.255927148+00:00",
+      "end_time": "2026-12-06T11:23:58.019932800+00:00",
+      "generation_ms": 28502.606,
+      "execution_ms": 1609.843,
+      "duration_ms": 30112.449,
       "number_of_iterations": 1,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-11-17T20:34:27.331095733+00:00",
-          "end_time": "2026-11-17T20:34:29.049049035+00:00",
-          "generation_ms": 5578.038,
-          "execution_ms": 1504.447,
+          "start_time": "2026-12-06T11:23:55.884881809+00:00",
+          "end_time": "2026-12-06T11:23:57.719238029+00:00",
+          "generation_ms": 28502.606,
+          "execution_ms": 1609.843,
           "function_under_testing": "pop",
-          "scenario_id": "u-ORRN-m209-a1",
+          "scenario_id": "u-ORRN-m221-a1",
           "scenario": {
-            "id": "u-ORRN-m209-a1",
+            "id": "u-ORRN-m221-a1",
             "steps": [
               {
                 "call": "push",
                 "args": {
-                  "value": 5
+                  "value": 1
+                }
+              },
+              {
+                "call": "push",
+                "args": {
+                  "value": 2
                 }
               },
               {
                 "call": "pop",
+                "args": {}
+              },
+              {
+                "call": "pop",
+                "args": {}
+              },
+              {
+                "call": "print_stack",
                 "args": {}
               }
             ],
@@ -1909,7 +1867,7 @@
             ]
           },
           "proteum_tcase_index": 3,
-          "rationality": "push(5) creates a single-node stack where top == bottom. pop() then executes top = top->below, making top NULL. In the original, the guard (top != NULL) is false, so the else branch sets bottom = NULL and pop returns 5. In the mutant, the guard (top >= (void*)0) is TRUE even when top is NULL, so it evaluates free(top->above), dereferencing the NULL pointer and crashing. The original returns 5 on the return channel while the mutant aborts, producing a difference on return/stderr.",
+          "rationality": "After two pushes, top is node2 with node2->below = node1. The first pop leaves top = node1 (non-NULL), so the injected test (top >= NULL) behaves exactly like the original (top != NULL): both free node2 and return 2. The second pop executes top = top->below with node1->below == NULL, so the get-on expression is evaluated with top == NULL. NULL >= NULL is true, so the mutant enters the then-branch and evaluates top->above for free, dereferencing a NULL pointer and crashing; the original takes the else branch (bottom = NULL) and returns 1. The original then reaches print_stack and emits 'Bottom - up:', which the mutant never produces, so the runs differ on return (1 vs no return/crash), on stdout, and on stderr.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -1922,62 +1880,62 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": 1063,
-            "output": 1495,
-            "total": 2558,
+            "input": 1082,
+            "output": 6495,
+            "total": 7577,
             "cached": 0,
-            "reasoning": 1327,
+            "reasoning": 6254,
             "source": "provider"
           },
           "cost_usd": {
-            "input": 0.00015945,
-            "output": 0.0007475,
-            "total": 0.00090695,
+            "input": 7.033e-05,
+            "output": 0.0015588,
+            "total": 0.00162913,
             "source": "provider"
           },
           "llm_name": "z-ai/glm-5.3-flash",
-          "duration_ms": 7082.485
+          "duration_ms": 30112.449
         }
       ],
       "tokens_total": {
-        "input": 1063.0,
-        "output": 1495.0,
-        "total": 2558.0,
+        "input": 1082.0,
+        "output": 6495.0,
+        "total": 7577.0,
         "cached": 0.0,
-        "reasoning": 1327.0,
+        "reasoning": 6254.0,
         "source": "reported"
       },
       "cost_usd_total": {
-        "input": 0.00015945,
-        "output": 0.0007475,
-        "total": 0.00090695,
+        "input": 7.033e-05,
+        "output": 0.0015588,
+        "total": 0.00162913,
         "source": "reported"
       }
     },
     {
-      "mutant_number": 319,
+      "mutant_number": 331,
       "status": "KILLED",
       "killed_by_mutant_target": null,
       "function_under_testing": "isEmpty",
-      "scenario_id": "u-ORRN-m319-a1",
-      "rationality_summary": "The global size is initialized to 0 and no prior calls change it. The original isEmpty checks size == 0 and returns 1, while the mutant checks (size < 0), which is false, so it returns 0. The differing return values on the return channel kill the mutant.",
-      "initial_time": "2026-11-17T20:34:29.540020311+00:00",
-      "end_time": "2026-11-17T20:34:34.214752565+00:00",
-      "generation_ms": 3396.194,
-      "execution_ms": 627.748,
-      "duration_ms": 4023.942,
+      "scenario_id": "u-ORRN-m331-a1",
+      "rationality_summary": "The program starts with size == 0 and no stack elements. Calling isEmpty as the very first operation evaluates the mutated condition (size < 0), which is false, so the mutant returns 0. The original checks size == 0, which is true, so it returns 1. The return channel therefore differs (1 vs 0) on the first call, killing the mutant.",
+      "initial_time": "2026-12-06T11:23:58.235089482+00:00",
+      "end_time": "2026-12-06T11:24:05.540734205+00:00",
+      "generation_ms": 6039.713,
+      "execution_ms": 623.839,
+      "duration_ms": 6663.552,
       "number_of_iterations": 1,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-11-17T20:34:33.065388083+00:00",
-          "end_time": "2026-11-17T20:34:33.902549782+00:00",
-          "generation_ms": 3396.194,
-          "execution_ms": 627.748,
+          "start_time": "2026-12-06T11:24:04.399691266+00:00",
+          "end_time": "2026-12-06T11:24:05.237473107+00:00",
+          "generation_ms": 6039.713,
+          "execution_ms": 623.839,
           "function_under_testing": "isEmpty",
-          "scenario_id": "u-ORRN-m319-a1",
+          "scenario_id": "u-ORRN-m331-a1",
           "scenario": {
-            "id": "u-ORRN-m319-a1",
+            "id": "u-ORRN-m331-a1",
             "steps": [
               {
                 "call": "isEmpty",
@@ -1989,7 +1947,7 @@
             ]
           },
           "proteum_tcase_index": 4,
-          "rationality": "The global size is initialized to 0 and no prior calls change it. The original isEmpty checks size == 0 and returns 1, while the mutant checks (size < 0), which is false, so it returns 0. The differing return values on the return channel kill the mutant.",
+          "rationality": "The program starts with size == 0 and no stack elements. Calling isEmpty as the very first operation evaluates the mutated condition (size < 0), which is false, so the mutant returns 0. The original checks size == 0, which is true, so it returns 1. The return channel therefore differs (1 vs 0) on the first call, killing the mutant.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -2002,68 +1960,72 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": 984,
-            "output": 509,
-            "total": 1493,
+            "input": 1002,
+            "output": 1708,
+            "total": 2710,
             "cached": 0,
-            "reasoning": 419,
+            "reasoning": 1599,
             "source": "provider"
           },
           "cost_usd": {
-            "input": 0.0001107,
-            "output": 0.000190875,
-            "total": 0.000301575,
+            "input": 4.2084e-05,
+            "output": 0.000314272,
+            "total": 0.000356356,
             "source": "provider"
           },
           "llm_name": "z-ai/glm-5.3-flash",
-          "duration_ms": 4023.942
+          "duration_ms": 6663.552
         }
       ],
       "tokens_total": {
-        "input": 984.0,
-        "output": 509.0,
-        "total": 1493.0,
+        "input": 1002.0,
+        "output": 1708.0,
+        "total": 2710.0,
         "cached": 0.0,
-        "reasoning": 419.0,
+        "reasoning": 1599.0,
         "source": "reported"
       },
       "cost_usd_total": {
-        "input": 0.0001107,
-        "output": 0.000190875,
-        "total": 0.000301575,
+        "input": 4.2084e-05,
+        "output": 0.000314272,
+        "total": 0.000356356,
         "source": "reported"
       }
     },
     {
-      "mutant_number": 321,
+      "mutant_number": 333,
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "isEmpty",
-      "scenario_id": "u-ORRN-m321-a2",
-      "rationality_summary": "The `isEmpty` condition changed from `size == 0` to `size <= 0`, so the mutant additionally reports empty when `size` is negative. Under normal stack operations, `size` starts at zero, increases on push, and decreases only after a successful pop or `removeBottom`, so it should not become negative; the return value and any resulting stdout/stderr may therefore match the original. The tried scenarios exercised pushes, pops, `removeBottom`, and `isEmpty`, including attempts to pop an empty stack. However, both scenario runners reported `original_runner_ok: false`, so those attempts do not establish equivalence. There is residual doubt if some untested or invalid state can make `size` negative, or if unusual conditions such as allocation failure leave the stack state inconsistent.",
-      "initial_time": "2026-11-17T20:34:34.421128042+00:00",
-      "end_time": "2026-11-17T20:38:19.596147373+00:00",
-      "generation_ms": 218414.964,
+      "scenario_id": "u-ORRN-m333-a2",
+      "rationality_summary": "The mutant changes `isEmpty`’s condition from `size == 0` to `size <= 0` (Get on: `( (size <= 0) )`). For normally maintained stack state, `size` is nonnegative, so both conditions return the same result and produce no different output. The runner tried two sequences involving pushes, removals, pops, and a final `isEmpty` call, observing return values, stdout, and stderr. In both attempts, the original runner did not complete successfully, so these results do not establish equivalence. Residual doubt remains if some operation or external state can make `size` negative, in which case the mutant would report empty while the original would not.",
+      "initial_time": "2026-12-06T11:24:05.748457494+00:00",
+      "end_time": "2026-12-06T11:25:50.053367242+00:00",
+      "generation_ms": 99234.625,
       "execution_ms": 0.0,
-      "duration_ms": 218414.964,
+      "duration_ms": 99234.625,
       "number_of_iterations": 2,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-11-17T20:37:26.906969907+00:00",
-          "end_time": "2026-11-17T20:37:27.667455257+00:00",
-          "generation_ms": 172361.225,
+          "start_time": "2026-12-06T11:25:17.075750945+00:00",
+          "end_time": "2026-12-06T11:25:17.710872720+00:00",
+          "generation_ms": 71209.365,
           "execution_ms": 0.0,
           "function_under_testing": "isEmpty",
-          "scenario_id": "u-ORRN-m321-a1",
+          "scenario_id": "u-ORRN-m333-a1",
           "scenario": {
-            "id": "u-ORRN-m321-a1",
+            "id": "u-ORRN-m333-a1",
             "steps": [
               {
                 "call": "push",
                 "args": {
                   "value": 1
                 }
+              },
+              {
+                "call": "removeBottom",
+                "args": {}
               },
               {
                 "call": "push",
@@ -2080,25 +2042,7 @@
                 "args": {}
               },
               {
-                "call": "push",
-                "args": {
-                  "value": 3
-                }
-              },
-              {
-                "call": "pop",
-                "args": {}
-              },
-              {
-                "call": "removeBottom",
-                "args": {}
-              },
-              {
                 "call": "isEmpty",
-                "args": {}
-              },
-              {
-                "call": "pop",
                 "args": {}
               }
             ],
@@ -2109,7 +2053,7 @@
             ]
           },
           "proteum_tcase_index": null,
-          "rationality": "The mutant only changes isEmpty's guard from size==0 to size<=0, so the two versions differ only when size is negative. removeBottom decrements size unconditionally, so size can be driven to -1 by calling removeBottom while bottom is non-NULL but size==0. push(1), push(2), pop, removeBottom leaves size==0 with top still pointing at the orphaned node n1 (removeBottom never updates top, and pop had explicitly cleared n1->above, so bottom becomes NULL cleanly). push(3) then pop frees the bottom node n3 while leaving bottom pointing at it, because top becomes the non-NULL n1 so pop does not reset bottom; this yields a dangling bottom with size==0. The next removeBottom then decrements size to -1. Calling isEmpty now makes the original return 0 (size==-1 fails size==0) while the mutant returns 1 (size<=0 holds), a direct difference on the return channel; the final pop diverges as well, since the original pops and returns data while the mutant prints 'Stack is empty' on stdout.",
+          "rationality": "The mutant (size <= 0) only differs from the original (size == 0) when size is negative, and isEmpty is only consulted by pop, so I must drive size below zero. removeBottom is the only unguarded decrement. Step 1 pushes node A (top=bottom=A). Step 2 calls removeBottom on the single-element stack: bottom becomes A->above = NULL and size becomes 0, but top is left dangling at A (removeBottom never touches top), giving a size-0 state with a live leaked node A still reachable from top. Step 3 pushes 2: since size becomes 1, bottom = new node B, and join(B, top=A) sets B->below = A and A->above = B, so A becomes a hidden node below the top while size is only 1. Step 4 pops: top = B->below = A, which is non-NULL, so the free branch runs: free(A->above) frees B, A->above = NULL, size goes to 0, but the else-branch that would set bottom = NULL is skipped, leaving bottom pointing at the just-freed node B. Step 5 calls removeBottom on this size-0 state: it does not crash because the freed chunk's above field reads back as NULL (first free of that size, tcache fd = NULL), it unconditionally executes size--, driving size to -1, and returns the stale data. Step 6 calls isEmpty with size == -1: the original evaluates size == 0 as false and returns 0, while the mutant evaluates size <= 0 as true and returns 1, so the return channel differs, killing the mutant. (A following pop would also diverge: the original would pop from the dangling top and return 1 while the mutant prints 'Stack is empty' and returns 0.)",
           "validation": {
             "original_runner_exit_code": -11,
             "original_runner_ok": false,
@@ -2122,32 +2066,32 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": 984,
-            "output": 16688,
-            "total": 17672,
+            "input": 1001,
+            "output": 22550,
+            "total": 23551,
             "cached": 0,
-            "reasoning": 15004,
+            "reasoning": 22045,
             "source": "provider"
           },
           "cost_usd": {
-            "input": 0.0001476,
-            "output": 0.008344,
-            "total": 0.0084916,
+            "input": 0.000105105,
+            "output": 0.007667,
+            "total": 0.007772105,
             "source": "provider"
           },
           "llm_name": "z-ai/glm-5.3-flash",
-          "duration_ms": 172361.225
+          "duration_ms": 71209.365
         },
         {
           "iteration": 2,
-          "start_time": "2026-11-17T20:38:13.992166793+00:00",
-          "end_time": "2026-11-17T20:38:14.757112403+00:00",
-          "generation_ms": 46053.739,
+          "start_time": "2026-12-06T11:25:46.002984875+00:00",
+          "end_time": "2026-12-06T11:25:46.639521369+00:00",
+          "generation_ms": 28025.26,
           "execution_ms": 0.0,
           "function_under_testing": "isEmpty",
-          "scenario_id": "u-ORRN-m321-a2",
+          "scenario_id": "u-ORRN-m333-a2",
           "scenario": {
-            "id": "u-ORRN-m321-a2",
+            "id": "u-ORRN-m333-a2",
             "steps": [
               {
                 "call": "push",
@@ -2156,29 +2100,19 @@
                 }
               },
               {
-                "call": "push",
-                "args": {
-                  "value": 2
-                }
-              },
-              {
-                "call": "pop",
-                "args": {}
-              },
-              {
                 "call": "removeBottom",
                 "args": {}
               },
               {
                 "call": "push",
                 "args": {
-                  "value": 3
+                  "value": 2
                 }
               },
               {
                 "call": "push",
                 "args": {
-                  "value": 4
+                  "value": 3
                 }
               },
               {
@@ -2199,11 +2133,13 @@
               }
             ],
             "observe": [
-              "return"
+              "return",
+              "stdout",
+              "stderr"
             ]
           },
           "proteum_tcase_index": null,
-          "rationality": "The sequence leaves size at zero while bottom still refers to the last popped node. Removing that bottom decrements size below zero, where the original and mutant isEmpty conditions differ.",
+          "rationality": "The stale top left by removing the first bottom lets the two pops reduce size to zero while leaving bottom pointing at the removed node. Removing that bottom decrements size below zero; isEmpty then distinguishes size == 0 from size <= 0.",
           "validation": {
             "original_runner_exit_code": -11,
             "original_runner_ok": false,
@@ -2216,78 +2152,78 @@
             "collateral_kills": []
           },
           "tokens": {
-            "input": 1162,
-            "output": 3852,
-            "total": 5014,
+            "input": 1143,
+            "output": 4531,
+            "total": 5674,
             "cached": 0,
-            "reasoning": 3701,
+            "reasoning": 4381,
             "source": "provider"
           },
           "cost_usd": {
-            "input": 0.000145175,
-            "output": 0.001926,
-            "total": 0.002071175,
+            "input": 0.0001428,
+            "output": 0.0022655,
+            "total": 0.0024083,
             "source": "provider"
           },
           "llm_name": "openai/gpt-6-luna",
-          "duration_ms": 46053.739
+          "duration_ms": 28025.26
         }
       ],
       "tokens_total": {
-        "input": 3175.0,
-        "output": 20872.0,
-        "total": 24047.0,
+        "input": 3134.0,
+        "output": 27318.0,
+        "total": 30452.0,
         "cached": 0.0,
-        "reasoning": 18868.0,
+        "reasoning": 26511.0,
         "source": "reported"
       },
       "cost_usd_total": {
-        "input": 0.000421325,
-        "output": 0.010436,
-        "total": 0.010857325000000001,
+        "input": 0.000346905,
+        "output": 0.010051000000000001,
+        "total": 0.010397904999999999,
         "source": "reported"
       },
       "equivalence_usage": {
         "tokens": {
-          "input": 1029,
-          "output": 332,
-          "total": 1361,
+          "input": 990,
+          "output": 237,
+          "total": 1227,
           "cached": 0,
-          "reasoning": 163,
+          "reasoning": 85,
           "source": "provider"
         },
         "cost_usd": {
-          "input": 0.00012855,
-          "output": 0.000166,
-          "total": 0.00029455,
+          "input": 9.9e-05,
+          "output": 0.0001185,
+          "total": 0.0002175,
           "source": "provider"
         }
       }
     },
     {
-      "mutant_number": 364,
+      "mutant_number": 376,
       "status": "KILLED",
       "killed_by_mutant_target": null,
       "function_under_testing": "removeBottom",
-      "scenario_id": "u-ORRN-m364-a1",
-      "rationality_summary": "The mutant replaces 'if (bottom != NULL)' with the always-false 'if (bottom < NULL)', so it never executes 'bottom->below = NULL'. Build a 3-element stack. After the first removeBottom, the original NULLs node2->below while the mutant leaves node2->below pointing at the (still allocated, never freed) node1. After the second removeBottom, the original NULLs node3->below while the mutant leaves node3->below pointing at node2. Now pop(): original sees top==NULL after the move and sets bottom=NULL, leaving an empty stack; the mutant instead lands on node2, frees node3, clears node2->above, and leaves bottom=node2. print_stack then walks from bottom: the original prints 'Bottom - up: ' while the mutant prints 'Bottom - up: 2 ', a clear stdout difference, with no reads of freed memory.",
-      "initial_time": "2026-11-17T20:38:19.803042705+00:00",
-      "end_time": "2026-11-17T20:39:32.608739931+00:00",
-      "generation_ms": 69495.78,
-      "execution_ms": 2651.361,
-      "duration_ms": 72147.141,
+      "scenario_id": "u-ORRN-m376-a1",
+      "rationality_summary": "push(1) and push(2) build a two-node stack (bottom=N1, top=N2, N2->below=N1). removeBottom() reaches the mutated condition with bottom = N1->above = N2, a non-NULL heap pointer (bottom must be non-NULL here or bottom->above would crash first, so this is the only reachable evaluation of the get-on condition). The original's 'bottom != NULL' is true, so it executes bottom->below = NULL; the mutant's 'bottom < NULL' is false for a heap address, so it skips the assignment and leaves N2->below dangling at the removed node N1. pop() returns 2 on both sides, but in the mutant top becomes N1 (freeing N1->above = N2) while bottom still points to N2, which was just freed; the original sets top = NULL and bottom = NULL. print_stack() then walks up from bottom: the original prints only the 'Bottom - up:' header with an empty list, while the mutant dereferences the freed N2 as bottom and prints stale/garbage data (or crashes before flushing), so stdout differs between original and mutant, killing the mutant.",
+      "initial_time": "2026-12-06T11:25:50.272275788+00:00",
+      "end_time": "2026-12-06T11:27:28.461036074+00:00",
+      "generation_ms": 95246.84,
+      "execution_ms": 2296.371,
+      "duration_ms": 97543.211,
       "number_of_iterations": 1,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-11-17T20:39:29.419031553+00:00",
-          "end_time": "2026-11-17T20:39:32.320679896+00:00",
-          "generation_ms": 69495.78,
-          "execution_ms": 2651.361,
+          "start_time": "2026-12-06T11:27:25.645105087+00:00",
+          "end_time": "2026-12-06T11:27:28.157281739+00:00",
+          "generation_ms": 95246.84,
+          "execution_ms": 2296.371,
           "function_under_testing": "removeBottom",
-          "scenario_id": "u-ORRN-m364-a1",
+          "scenario_id": "u-ORRN-m376-a1",
           "scenario": {
-            "id": "u-ORRN-m364-a1",
+            "id": "u-ORRN-m376-a1",
             "steps": [
               {
                 "call": "push",
@@ -2300,16 +2236,6 @@
                 "args": {
                   "value": 2
                 }
-              },
-              {
-                "call": "push",
-                "args": {
-                  "value": 3
-                }
-              },
-              {
-                "call": "removeBottom",
-                "args": {}
               },
               {
                 "call": "removeBottom",
@@ -2326,11 +2252,12 @@
             ],
             "observe": [
               "return",
-              "stdout"
+              "stdout",
+              "stderr"
             ]
           },
           "proteum_tcase_index": 5,
-          "rationality": "The mutant replaces 'if (bottom != NULL)' with the always-false 'if (bottom < NULL)', so it never executes 'bottom->below = NULL'. Build a 3-element stack. After the first removeBottom, the original NULLs node2->below while the mutant leaves node2->below pointing at the (still allocated, never freed) node1. After the second removeBottom, the original NULLs node3->below while the mutant leaves node3->below pointing at node2. Now pop(): original sees top==NULL after the move and sets bottom=NULL, leaving an empty stack; the mutant instead lands on node2, frees node3, clears node2->above, and leaves bottom=node2. print_stack then walks from bottom: the original prints 'Bottom - up: ' while the mutant prints 'Bottom - up: 2 ', a clear stdout difference, with no reads of freed memory.",
+          "rationality": "push(1) and push(2) build a two-node stack (bottom=N1, top=N2, N2->below=N1). removeBottom() reaches the mutated condition with bottom = N1->above = N2, a non-NULL heap pointer (bottom must be non-NULL here or bottom->above would crash first, so this is the only reachable evaluation of the get-on condition). The original's 'bottom != NULL' is true, so it executes bottom->below = NULL; the mutant's 'bottom < NULL' is false for a heap address, so it skips the assignment and leaves N2->below dangling at the removed node N1. pop() returns 2 on both sides, but in the mutant top becomes N1 (freeing N1->above = N2) while bottom still points to N2, which was just freed; the original sets top = NULL and bottom = NULL. print_stack() then walks up from bottom: the original prints only the 'Bottom - up:' header with an empty list, while the mutant dereferences the freed N2 as bottom and prints stale/garbage data (or crashes before flushing), so stdout differs between original and mutant, killing the mutant.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -2341,52 +2268,52 @@
             "target_life": "Dead",
             "target_killed": true,
             "collateral_kills": [
-              366,
-              368
+              378,
+              380
             ]
           },
           "tokens": {
-            "input": 1017,
-            "output": 6362,
-            "total": 7379,
+            "input": 1035,
+            "output": 25956,
+            "total": 26991,
             "cached": 0,
-            "reasoning": 6061,
+            "reasoning": 25606,
             "source": "provider"
           },
           "cost_usd": {
-            "input": 4.2714e-05,
-            "output": 0.001170608,
-            "total": 0.001213322,
+            "input": 0.0001242,
+            "output": 0.0103824,
+            "total": 0.0105066,
             "source": "provider"
           },
           "llm_name": "z-ai/glm-5.3-flash",
-          "duration_ms": 72147.141
+          "duration_ms": 97543.211
         }
       ],
       "tokens_total": {
-        "input": 1017.0,
-        "output": 6362.0,
-        "total": 7379.0,
+        "input": 1035.0,
+        "output": 25956.0,
+        "total": 26991.0,
         "cached": 0.0,
-        "reasoning": 6061.0,
+        "reasoning": 25606.0,
         "source": "reported"
       },
       "cost_usd_total": {
-        "input": 4.2714e-05,
-        "output": 0.001170608,
-        "total": 0.001213322,
+        "input": 0.0001242,
+        "output": 0.0103824,
+        "total": 0.0105066,
         "source": "reported"
       }
     },
     {
-      "mutant_number": 366,
+      "mutant_number": 378,
       "status": "KILLED",
-      "killed_by_mutant_target": 364,
+      "killed_by_mutant_target": 376,
       "function_under_testing": "removeBottom",
-      "scenario_id": "u-ORRN-m364-a1",
-      "rationality_summary": "Killed by scenario u-ORRN-m364-a1 generated for mutant 364.",
-      "initial_time": "2026-11-17T20:39:32.713819447+00:00",
-      "end_time": "2026-11-17T20:39:32.813084443+00:00",
+      "scenario_id": "u-ORRN-m376-a1",
+      "rationality_summary": "Killed by scenario u-ORRN-m376-a1 generated for mutant 376.",
+      "initial_time": "2026-12-06T11:27:28.573581290+00:00",
+      "end_time": "2026-12-06T11:27:28.688090973+00:00",
       "generation_ms": null,
       "execution_ms": null,
       "duration_ms": null,
@@ -2408,14 +2335,14 @@
       }
     },
     {
-      "mutant_number": 368,
+      "mutant_number": 380,
       "status": "KILLED",
-      "killed_by_mutant_target": 364,
+      "killed_by_mutant_target": 376,
       "function_under_testing": "removeBottom",
-      "scenario_id": "u-ORRN-m364-a1",
-      "rationality_summary": "Killed by scenario u-ORRN-m364-a1 generated for mutant 364.",
-      "initial_time": "2026-11-17T20:39:32.911049357+00:00",
-      "end_time": "2026-11-17T20:39:33.005929387+00:00",
+      "scenario_id": "u-ORRN-m376-a1",
+      "rationality_summary": "Killed by scenario u-ORRN-m376-a1 generated for mutant 376.",
+      "initial_time": "2026-12-06T11:27:28.798770028+00:00",
+      "end_time": "2026-12-06T11:27:28.911068313+00:00",
       "generation_ms": null,
       "execution_ms": null,
       "duration_ms": null,
@@ -2437,40 +2364,40 @@
       }
     },
     {
-      "mutant_number": 365,
+      "mutant_number": 377,
       "status": "EQUIVALENT",
       "killed_by_mutant_target": null,
       "function_under_testing": "removeBottom",
-      "scenario_id": "u-ORRN-m365-a2",
-      "rationality_summary": "The mutant replaces `bottom != NULL` with the relational comparison `bottom > ((void (*))0)` before clearing `bottom->below`. For the attempted scenario, after removing 17 from a two-item stack, the return value and printed stack may still match if that comparison evaluates true, since the traversal uses the `above` links. The runner tried two pushes, `removeBottom`, and `print_stack`, observing the return value and stdout; it did not observe stderr. However, the original runner failed, so the scenario could not establish whether the mutant differs from the original. There is residual doubt because this comparison between an object pointer and a function pointer is not a portable substitute for a null check, and other states or implementations may behave differently.",
-      "initial_time": "2026-11-17T20:39:33.202314584+00:00",
-      "end_time": "2026-11-17T20:55:00.883603993+00:00",
-      "generation_ms": 920033.303,
-      "execution_ms": 0.0,
-      "duration_ms": 920033.303,
-      "number_of_iterations": 1,
+      "scenario_id": "u-ORRN-m377-a2",
+      "rationality_summary": "The mutant changes the guard from `bottom != NULL` to `bottom > 0` after advancing `bottom`. In the tested cases, `bottom` was either null or a valid allocated node, so the comparison appeared to make the same choice as the original null check, leaving returns and printed output unchanged. The scenarios tried removing the bottom with multiple nodes, then printing, popping, pushing, and checking emptiness; they also removed the bottom twice from a three-node stack. No difference was observed in return values, stdout, or stderr. It remains only a possible equivalent: relational comparison with a null pointer is not a portable substitute for a null check, and the tests do not establish matching behavior for every platform or stack state.",
+      "initial_time": "2026-12-06T11:27:29.131430719+00:00",
+      "end_time": "2026-12-06T11:37:44.819230624+00:00",
+      "generation_ms": 608015.616,
+      "execution_ms": 585.032,
+      "duration_ms": 608600.648,
+      "number_of_iterations": 2,
       "attempts": [
         {
-          "iteration": 2,
-          "start_time": "2026-11-17T20:54:53.375764695+00:00",
-          "end_time": "2026-11-17T20:54:54.115761181+00:00",
-          "generation_ms": 13871.19,
-          "execution_ms": 0.0,
+          "iteration": 1,
+          "start_time": "2026-12-06T11:37:20.556815686+00:00",
+          "end_time": "2026-12-06T11:37:21.053787105+00:00",
+          "generation_ms": 591297.486,
+          "execution_ms": 289.005,
           "function_under_testing": "removeBottom",
-          "scenario_id": "u-ORRN-m365-a2",
+          "scenario_id": "u-ORRN-m377-a1",
           "scenario": {
-            "id": "u-ORRN-m365-a2",
+            "id": "u-ORRN-m377-a1",
             "steps": [
               {
                 "call": "push",
                 "args": {
-                  "value": 17
+                  "value": 42
                 }
               },
               {
                 "call": "push",
                 "args": {
-                  "value": 29
+                  "value": 7
                 }
               },
               {
@@ -2480,114 +2407,101 @@
               {
                 "call": "print_stack",
                 "args": {}
+              },
+              {
+                "call": "pop",
+                "args": {}
+              },
+              {
+                "call": "push",
+                "args": {
+                  "value": 9
+                }
+              },
+              {
+                "call": "print_stack",
+                "args": {}
+              },
+              {
+                "call": "removeBottom",
+                "args": {}
+              },
+              {
+                "call": "print_stack",
+                "args": {}
+              },
+              {
+                "call": "isEmpty",
+                "args": {}
               }
             ],
             "observe": [
               "return",
-              "stdout"
+              "stdout",
+              "stderr"
             ]
           },
-          "proteum_tcase_index": null,
-          "rationality": "Removing the bottom of a two-element stack exercises the mutated condition with a non-null bottom pointer; the remaining stack should contain 29.",
+          "proteum_tcase_index": 6,
+          "rationality": "removeBottom's guard is the only mutated code: `bottom != NULL` became `bottom > NULL`. The scenario reaches that Get twice, once with each kind of operand the guard can see. Building a two-element stack and calling removeBottom advances bottom to the second node - a live heap pointer - so the original takes the branch and clears `bottom->below`; the mutant's relational comparison is evaluated against that same real address and must agree with `!=`, or the unlink is skipped and the pop that follows walks the stale `below` link the branch was supposed to clear. The stack is then rebuilt to a single element and removeBottom is called again, advancing bottom to NULL; the original skips the branch there, while a mutant that accepts NULL would execute `NULL->below = NULL` and segfault, which is reported on stderr. The return channel records removeBottom's results (42, then 9), the pop's 7, and isEmpty's 1, and stdout records the three stack dumps, so any divergence in the branch decision or the list structure is observable. Expected original trace: returns 1,1,42,7,1,9,1; dumps 'Bottom - up: 7', 'Bottom - up: 9', 'Bottom - up: '; empty stderr.",
           "validation": {
-            "original_runner_exit_code": -11,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": null,
+            "target_life": "Alive",
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": 1057,
-            "output": 1113,
-            "total": 2170,
+            "input": 1035,
+            "output": 129401,
+            "total": 130436,
             "cached": 0,
-            "reasoning": 1023,
+            "reasoning": 128965,
             "source": "provider"
           },
           "cost_usd": {
-            "input": 0.00013205,
-            "output": 0.0005565,
-            "total": 0.00068855,
+            "input": 0.0001449,
+            "output": 0.03752629,
+            "total": 0.03767119,
             "source": "provider"
           },
-          "llm_name": "openai/gpt-6-luna",
-          "duration_ms": 13871.19
-        }
-      ],
-      "tokens_total": {
-        "input": 1908.0,
-        "output": 1640.0,
-        "total": 3548.0,
-        "cached": 0.0,
-        "reasoning": 1393.0,
-        "source": "reported"
-      },
-      "cost_usd_total": {
-        "input": 0.00021715,
-        "output": 0.00082,
-        "total": 0.0010371500000000001,
-        "source": "reported"
-      },
-      "equivalence_usage": {
-        "tokens": {
-          "input": 851,
-          "output": 527,
-          "total": 1378,
-          "cached": 0,
-          "reasoning": 370,
-          "source": "provider"
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 591586.491
         },
-        "cost_usd": {
-          "input": 8.51e-05,
-          "output": 0.0002635,
-          "total": 0.0003486,
-          "source": "provider"
-        }
-      }
-    },
-    {
-      "mutant_number": 367,
-      "status": "KILLED",
-      "killed_by_mutant_target": null,
-      "function_under_testing": "removeBottom",
-      "scenario_id": "u-ORRN-m367-a1",
-      "rationality_summary": "push(1) creates node A and sets bottom=A; push(2) creates node B and join makes A->above=B. pop() takes B off the top: it frees B and sets A->above=NULL, while bottom remains A (non-NULL). Now removeBottom runs with bottom=A: b=A, then bottom=A->above=NULL. In the original, bottom==NULL so the guarded assignment 'bottom->below=NULL' is skipped, size-- executes, and removeBottom returns 1; print_stack then prints an empty 'Bottom - up:' line. In the mutant, the condition is 'bottom >= NULL', which is true even when bottom is NULL, so it executes 'bottom->below = NULL', dereferencing the NULL pointer and crashing. The original returns 1 and prints normally while the mutant aborts with no return value, differing on the return and stderr channels.",
-      "initial_time": "2026-11-17T20:55:01.095685905+00:00",
-      "end_time": "2026-11-17T20:55:12.280210342+00:00",
-      "generation_ms": 9328.257,
-      "execution_ms": 1221.576,
-      "duration_ms": 10549.833,
-      "number_of_iterations": 1,
-      "attempts": [
         {
-          "iteration": 1,
-          "start_time": "2026-11-17T20:55:10.559418323+00:00",
-          "end_time": "2026-11-17T20:55:11.989852473+00:00",
-          "generation_ms": 9328.257,
-          "execution_ms": 1221.576,
+          "iteration": 2,
+          "start_time": "2026-12-06T11:37:38.069254487+00:00",
+          "end_time": "2026-12-06T11:37:38.581828189+00:00",
+          "generation_ms": 16718.13,
+          "execution_ms": 296.027,
           "function_under_testing": "removeBottom",
-          "scenario_id": "u-ORRN-m367-a1",
+          "scenario_id": "u-ORRN-m377-a2",
           "scenario": {
-            "id": "u-ORRN-m367-a1",
+            "id": "u-ORRN-m377-a2",
             "steps": [
               {
                 "call": "push",
                 "args": {
-                  "value": 1
+                  "value": 11
                 }
               },
               {
                 "call": "push",
                 "args": {
-                  "value": 2
+                  "value": 22
                 }
               },
               {
-                "call": "pop",
+                "call": "push",
+                "args": {
+                  "value": 33
+                }
+              },
+              {
+                "call": "removeBottom",
                 "args": {}
               },
               {
@@ -2606,7 +2520,7 @@
             ]
           },
           "proteum_tcase_index": 6,
-          "rationality": "push(1) creates node A and sets bottom=A; push(2) creates node B and join makes A->above=B. pop() takes B off the top: it frees B and sets A->above=NULL, while bottom remains A (non-NULL). Now removeBottom runs with bottom=A: b=A, then bottom=A->above=NULL. In the original, bottom==NULL so the guarded assignment 'bottom->below=NULL' is skipped, size-- executes, and removeBottom returns 1; print_stack then prints an empty 'Bottom - up:' line. In the mutant, the condition is 'bottom >= NULL', which is true even when bottom is NULL, so it executes 'bottom->below = NULL', dereferencing the NULL pointer and crashing. The original returns 1 and prints normally while the mutant aborts with no return value, differing on the return and stderr channels.",
+          "rationality": "Exercises removeBottom twice while a non-NULL bottom remains, then observes the resulting stack; this reaches the mutated condition with a surviving node.",
           "validation": {
             "original_runner_exit_code": 0,
             "original_runner_ok": true,
@@ -2614,104 +2528,88 @@
             "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": "Dead",
-            "target_killed": true,
+            "target_life": "Alive",
+            "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": 1017,
-            "output": 2482,
-            "total": 3499,
+            "input": 1225,
+            "output": 2292,
+            "total": 3517,
             "cached": 0,
-            "reasoning": 2199,
+            "reasoning": 2179,
             "source": "provider"
           },
           "cost_usd": {
-            "input": 0.00015255,
-            "output": 0.001241,
-            "total": 0.00139355,
+            "input": 0.00015305,
+            "output": 0.001146,
+            "total": 0.00129905,
             "source": "provider"
           },
-          "llm_name": "z-ai/glm-5.3-flash",
-          "duration_ms": 10549.833
+          "llm_name": "openai/gpt-6-luna",
+          "duration_ms": 17014.157
         }
       ],
       "tokens_total": {
-        "input": 1017.0,
-        "output": 2482.0,
-        "total": 3499.0,
+        "input": 3310.0,
+        "output": 132306.0,
+        "total": 135616.0,
         "cached": 0.0,
-        "reasoning": 2199.0,
+        "reasoning": 131604.0,
         "source": "reported"
       },
       "cost_usd_total": {
-        "input": 0.00015255,
-        "output": 0.001241,
-        "total": 0.00139355,
+        "input": 0.00042912500000000004,
+        "output": 0.03897879,
+        "total": 0.039407915,
         "source": "reported"
+      },
+      "equivalence_usage": {
+        "tokens": {
+          "input": 1050,
+          "output": 613,
+          "total": 1663,
+          "cached": 0,
+          "reasoning": 460,
+          "source": "provider"
+        },
+        "cost_usd": {
+          "input": 0.000131175,
+          "output": 0.0003065,
+          "total": 0.000437675,
+          "source": "provider"
+        }
       }
     },
     {
-      "mutant_number": 418,
-      "status": "EQUIVALENT",
+      "mutant_number": 379,
+      "status": "KILLED",
       "killed_by_mutant_target": null,
-      "function_under_testing": "print_stack",
-      "scenario_id": "u-ORRN-m418-a2",
-      "rationality_summary": "The mutant changes `print_stack`’s loop condition from `b != NULL` to `b > ((void (*)) 0)`, replacing a null check with a relational pointer comparison. On a typical runtime, a non-null node address may compare greater than zero, so the traversal and its stdout could look unchanged; the function has no return value and emits no stderr itself. The attempted scenarios included pushing values and printing the stack, but both reported `original_runner_ok: false`, so they do not establish a valid behavioural match. There is residual doubt because comparing a data pointer with a function-pointer null value is not a sound or portable substitute for checking against `NULL`, and could behave differently across compilers or environments.",
-      "initial_time": "2026-11-17T20:55:12.485919527+00:00",
-      "end_time": "2026-11-17T20:56:34.414442398+00:00",
-      "generation_ms": 72923.519,
-      "execution_ms": 0.0,
-      "duration_ms": 72923.519,
-      "number_of_iterations": 2,
+      "function_under_testing": "removeBottom",
+      "scenario_id": "u-ORRN-m379-a1",
+      "rationality_summary": "Pushing a single value makes bottom == top, so in removeBottom the assignment bottom = bottom->above yields NULL, reaching the mutated guard with bottom == NULL. In the original, `bottom != NULL` is false, the body is skipped, and removeBottom returns 7 normally; print_stack then prints 'Bottom - up: ' with an empty list. In the mutant, the condition was changed to `bottom >= (void*)0`, which is true even when bottom is NULL, so `bottom->below = NULL` dereferences a NULL pointer and crashes. The original returns 7 on the return channel and prints the empty-stack line on stdout, while the mutant aborts with a segfault on stderr, never returns, and produces no print_stack output — differences on return, stderr, and stdout.",
+      "initial_time": "2026-12-06T11:37:45.039663117+00:00",
+      "end_time": "2026-12-06T11:37:56.655954296+00:00",
+      "generation_ms": 9922.838,
+      "execution_ms": 1039.909,
+      "duration_ms": 10962.747,
+      "number_of_iterations": 1,
       "attempts": [
         {
           "iteration": 1,
-          "start_time": "2026-11-17T20:55:55.744165532+00:00",
-          "end_time": "2026-11-17T20:55:56.498184260+00:00",
-          "generation_ms": 43123.525,
-          "execution_ms": 0.0,
-          "function_under_testing": "print_stack",
-          "scenario_id": "u-ORRN-m418-a1",
+          "start_time": "2026-12-06T11:37:55.096712279+00:00",
+          "end_time": "2026-12-06T11:37:56.355717984+00:00",
+          "generation_ms": 9922.838,
+          "execution_ms": 1039.909,
+          "function_under_testing": "removeBottom",
+          "scenario_id": "u-ORRN-m379-a1",
           "scenario": {
-            "id": "u-ORRN-m418-a1",
+            "id": "u-ORRN-m379-a1",
             "steps": [
               {
                 "call": "push",
                 "args": {
-                  "value": 10
-                }
-              },
-              {
-                "call": "push",
-                "args": {
-                  "value": 20
-                }
-              },
-              {
-                "call": "print_stack",
-                "args": {}
-              },
-              {
-                "call": "pop",
-                "args": {}
-              },
-              {
-                "call": "pop",
-                "args": {}
-              },
-              {
-                "call": "pop",
-                "args": {}
-              },
-              {
-                "call": "print_stack",
-                "args": {}
-              },
-              {
-                "call": "push",
-                "args": {
-                  "value": 30
+                  "value": 7
                 }
               },
               {
@@ -2725,54 +2623,85 @@
             ],
             "observe": [
               "return",
-              "stdout"
+              "stdout",
+              "stderr"
             ]
           },
-          "proteum_tcase_index": null,
-          "rationality": "Drive print_stack over every state the mutated loop condition can see. After two pushes, bottom points at a real heap node, so the original's test b != NULL iterates and prints 'Bottom - up: 20 10'. The mutant replaced != with the strict relational test b > 0, so each pointer is re-tested with > against zero; a node pointer that does not compare strictly greater than zero terminates the traversal there, so stdout diverges from the original's full listing. Then the stack is emptied (two pops, plus a third pop that hits the 'Stack is empty' path) so print_stack runs with b == NULL, pinning the boundary case; finally a push followed by removeBottom empties the stack through the other code path and print_stack is called again on the empty list. All divergence lands on the stdout channel, with return values confirming the pop/removeBottom operations succeeded.",
+          "proteum_tcase_index": 6,
+          "rationality": "Pushing a single value makes bottom == top, so in removeBottom the assignment bottom = bottom->above yields NULL, reaching the mutated guard with bottom == NULL. In the original, `bottom != NULL` is false, the body is skipped, and removeBottom returns 7 normally; print_stack then prints 'Bottom - up: ' with an empty list. In the mutant, the condition was changed to `bottom >= (void*)0`, which is true even when bottom is NULL, so `bottom->below = NULL` dereferences a NULL pointer and crashes. The original returns 7 on the return channel and prints the empty-stack line on stdout, while the mutant aborts with a segfault on stderr, never returns, and produces no print_stack output — differences on return, stderr, and stdout.",
           "validation": {
-            "original_runner_exit_code": -11,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": null,
-            "target_killed": false,
+            "target_life": "Dead",
+            "target_killed": true,
             "collateral_kills": []
           },
           "tokens": {
-            "input": 1030,
-            "output": 5864,
-            "total": 6894,
+            "input": 1035,
+            "output": 2466,
+            "total": 3501,
             "cached": 0,
-            "reasoning": 5533,
+            "reasoning": 2229,
             "source": "provider"
           },
           "cost_usd": {
-            "input": 4.326e-05,
-            "output": 0.001078976,
-            "total": 0.001122236,
+            "input": 0.0001242,
+            "output": 0.0007398,
+            "total": 0.000864,
             "source": "provider"
           },
           "llm_name": "z-ai/glm-5.3-flash",
-          "duration_ms": 43123.525
-        },
+          "duration_ms": 10962.747
+        }
+      ],
+      "tokens_total": {
+        "input": 1035.0,
+        "output": 2466.0,
+        "total": 3501.0,
+        "cached": 0.0,
+        "reasoning": 2229.0,
+        "source": "reported"
+      },
+      "cost_usd_total": {
+        "input": 0.0001242,
+        "output": 0.0007398,
+        "total": 0.000864,
+        "source": "reported"
+      }
+    },
+    {
+      "mutant_number": 430,
+      "status": "EQUIVALENT",
+      "killed_by_mutant_target": null,
+      "function_under_testing": "print_stack",
+      "scenario_id": "u-ORRN-m430-a2",
+      "rationality_summary": "The mutant changes the loop guard from `b != NULL` to a relational comparison, `b > ((void (*)) 0)`. In the tested environment, a non-null stack-node pointer may satisfy that comparison and a null pointer may not, so the loop can print the same bottom-up contents and newline; the function’s return and stderr may also remain unchanged. Scenarios tried printing a one-element stack and a three-element stack, with stdout, stderr, and return observed; neither distinguished the mutant. There is still doubt because pointer ordering against this null-like function-pointer value may be compiler- or platform-dependent, and empty-stack behavior was not tested.",
+      "initial_time": "2026-12-06T11:37:56.875062311+00:00",
+      "end_time": "2026-12-06T11:38:41.279851847+00:00",
+      "generation_ms": 37361.706,
+      "execution_ms": 575.082,
+      "duration_ms": 37936.788,
+      "number_of_iterations": 2,
+      "attempts": [
         {
-          "iteration": 2,
-          "start_time": "2026-11-17T20:56:26.564749159+00:00",
-          "end_time": "2026-11-17T20:56:27.332139278+00:00",
-          "generation_ms": 29799.994,
-          "execution_ms": 0.0,
+          "iteration": 1,
+          "start_time": "2026-12-06T11:38:09.208077427+00:00",
+          "end_time": "2026-12-06T11:38:09.703007266+00:00",
+          "generation_ms": 12205.726,
+          "execution_ms": 289.696,
           "function_under_testing": "print_stack",
-          "scenario_id": "u-ORRN-m418-a2",
+          "scenario_id": "u-ORRN-m430-a1",
           "scenario": {
-            "id": "u-ORRN-m418-a2",
+            "id": "u-ORRN-m430-a1",
             "steps": [
               {
                 "call": "push",
                 "args": {
-                  "value": 7
+                  "value": 5
                 }
               },
               {
@@ -2781,67 +2710,139 @@
               }
             ],
             "observe": [
-              "stdout"
+              "stdout",
+              "stderr",
+              "return"
             ]
           },
-          "proteum_tcase_index": null,
-          "rationality": "A single pushed node makes bottom non-null, so print_stack evaluates the mutated pointer condition and prints the stack contents.",
+          "proteum_tcase_index": 7,
+          "rationality": "The mutant rewrites the loop guard `b != NULL` as `b > ((void (*))0)`, comparing the object pointer b relationally against a null function-pointer constant. This is a constraint violation in C (relational comparison of incompatible pointer types), so the mutant is flagged at compile time and diverges from the original on stderr; at runtime the guard is still evaluated. Pushing one element guarantees bottom is a live node, so print_stack reaches and evaluates the mutated Get-on condition `(b > ((void (*))0))` with b non-NULL, executing the mutated comparison in the original-vs-mutant run.",
           "validation": {
-            "original_runner_exit_code": -11,
-            "original_runner_ok": false,
-            "tcase_add_ok": false,
-            "exemuta_exec_ok": false
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
           },
           "outcome": {
-            "target_life": null,
+            "target_life": "Alive",
             "target_killed": false,
             "collateral_kills": []
           },
           "tokens": {
-            "input": 1215,
-            "output": 2599,
-            "total": 3814,
+            "input": 1047,
+            "output": 3549,
+            "total": 4596,
             "cached": 0,
-            "reasoning": 2535,
+            "reasoning": 3368,
             "source": "provider"
           },
           "cost_usd": {
-            "input": 0.0001518,
-            "output": 0.0012995,
-            "total": 0.0014513,
+            "input": 0.000109935,
+            "output": 0.00120666,
+            "total": 0.001316595,
+            "source": "provider"
+          },
+          "llm_name": "z-ai/glm-5.3-flash",
+          "duration_ms": 12495.422
+        },
+        {
+          "iteration": 2,
+          "start_time": "2026-12-06T11:38:35.149827857+00:00",
+          "end_time": "2026-12-06T11:38:35.638207902+00:00",
+          "generation_ms": 25155.98,
+          "execution_ms": 285.386,
+          "function_under_testing": "print_stack",
+          "scenario_id": "u-ORRN-m430-a2",
+          "scenario": {
+            "id": "u-ORRN-m430-a2",
+            "steps": [
+              {
+                "call": "push",
+                "args": {
+                  "value": 11
+                }
+              },
+              {
+                "call": "push",
+                "args": {
+                  "value": 22
+                }
+              },
+              {
+                "call": "push",
+                "args": {
+                  "value": 33
+                }
+              },
+              {
+                "call": "print_stack",
+                "args": {}
+              }
+            ],
+            "observe": [
+              "stdout",
+              "stderr",
+              "return"
+            ]
+          },
+          "proteum_tcase_index": 7,
+          "rationality": "Print a multi-node stack so the loop condition is evaluated repeatedly while traversing allocated nodes and then at the null terminator.",
+          "validation": {
+            "original_runner_exit_code": 0,
+            "original_runner_ok": true,
+            "tcase_add_ok": true,
+            "exemuta_exec_ok": true
+          },
+          "outcome": {
+            "target_life": "Alive",
+            "target_killed": false,
+            "collateral_kills": []
+          },
+          "tokens": {
+            "input": 1137,
+            "output": 2047,
+            "total": 3184,
+            "cached": 0,
+            "reasoning": 1955,
+            "source": "provider"
+          },
+          "cost_usd": {
+            "input": 0.00014205,
+            "output": 0.0010235,
+            "total": 0.00116555,
             "source": "provider"
           },
           "llm_name": "openai/gpt-6-luna",
-          "duration_ms": 29799.994
+          "duration_ms": 25441.366
         }
       ],
       "tokens_total": {
-        "input": 3225.0,
-        "output": 8889.0,
-        "total": 12114.0,
+        "input": 3122.0,
+        "output": 5987.0,
+        "total": 9109.0,
         "cached": 0.0,
-        "reasoning": 8342.0,
+        "reasoning": 5576.0,
         "source": "reported"
       },
       "cost_usd_total": {
-        "input": 0.00029306,
-        "output": 0.002591476,
-        "total": 0.002884536,
+        "input": 0.00034578500000000004,
+        "output": 0.00242566,
+        "total": 0.002771445,
         "source": "reported"
       },
       "equivalence_usage": {
         "tokens": {
-          "input": 980,
-          "output": 426,
-          "total": 1406,
+          "input": 938,
+          "output": 391,
+          "total": 1329,
           "cached": 0,
-          "reasoning": 274,
+          "reasoning": 253,
           "source": "provider"
         },
         "cost_usd": {
-          "input": 9.8e-05,
-          "output": 0.000213,
-          "total": 0.000311,
+          "input": 9.38e-05,
+          "output": 0.0001955,
+          "total": 0.0002893,
           "source": "provider"
         }
       }

@@ -1,6 +1,6 @@
-2026-11-17T20:10:48.385770694+00:00 [u-ORRN] target=10 remaining=35
-2026-11-17T20:10:48.479239128+00:00 [u-ORRN] inspect begin mutant=10
-2026-11-17T20:10:48.484449897+00:00
+2026-12-06T11:10:32.608042587+00:00 [u-ORRN] target=10 remaining=35
+2026-12-06T11:10:32.726901410+00:00 [u-ORRN] inspect begin mutant=10
+2026-12-06T11:10:32.732373084+00:00
 {
   "inspection": {
     "mutant_id": 10,
@@ -9,16 +9,14 @@
     "operator": "u-ORRN"
   }
 }
-2026-11-17T20:10:48.485994265+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
-2026-11-17T20:11:15.420396557+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 26925.731147057377}
-2026-11-17T20:11:15.607911945+00:00 capture begin u-ORRN-m10-a1
-2026-11-17T20:11:16.304868309+00:00 capture end u-ORRN-m10-a1 exit=-11 695ms
-2026-11-17T20:11:16.434609572+00:00
+2026-12-06T11:10:32.733941733+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-12-06T11:10:38.900159068+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 6156.534342000668}
+2026-12-06T11:10:39.106159081+00:00
 {
   "iteration": 1,
-  "start_time": "2026-11-17T20:11:15.505467480+00:00",
-  "end_time": "2026-11-17T20:11:16.307203943+00:00",
-  "generation_ms": 26925.731147057377,
+  "start_time": "2026-12-06T11:10:38.984162171+00:00",
+  "end_time": "2026-12-06T11:10:38.986170150+00:00",
+  "generation_ms": 6156.534342000668,
   "execution_ms": 0.0,
   "function_under_testing": "join",
   "scenario_id": "u-ORRN-m10-a1",
@@ -28,18 +26,21 @@
       {
         "call": "push",
         "args": {
-          "value": 1
-        }
+          "value": 5
+        },
+        "bind": null
       },
       {
         "call": "push",
         "args": {
-          "value": 2
-        }
+          "value": 7
+        },
+        "bind": null
       },
       {
         "call": "print_stack",
-        "args": {}
+        "args": {},
+        "bind": null
       }
     ],
     "observe": [
@@ -48,9 +49,9 @@
     ]
   },
   "proteum_tcase_index": null,
-  "rationality": "push(1) creates the bottom node with top == NULL, so its internal join(new_node, NULL) takes no branch in either version. push(2) then executes join(new_node, top) with below set to a valid non-NULL heap pointer, reaching the mutated guard. The original condition (below != NULL) is true and executes below->above = above, linking bottom to the new node; the mutant condition (below < (void*)0) is false for any valid heap address, so the assignment is skipped and bottom->above stays NULL (the fresh malloc'd node memory is zeroed and never written). print_stack traverses bottom-up via above pointers, so the original prints 'Bottom - up: 1 2 ' while the mutant prints only 'Bottom - up: 1 ', a stdout difference that kills the mutant.",
+  "rationality": "The mutant replaces `if (below != NULL)` in join with `if (below < NULL)`. Any valid non-NULL heap pointer is greater than NULL (0), so in the mutant the assignment `below->above = above` never runs for real nodes, while the original always runs it when below is non-NULL. Reaching the mutated condition just requires join to be invoked, which push does via join(new_node, top). The first push (top == NULL) behaves identically. The second push calls join(node2, node1): the original sets node1->above = node2, but the mutant skips this, leaving node1->above == NULL (as push initialized it). print_stack walks bottom-up via ->above: the original prints 'Bottom - up: 5 7 ' while the mutant stops after the bottom node and prints 'Bottom - up: 5 '. The two programs thus differ on the stdout channel (and print_stack's traversal/return behavior confirms the corrupted above-links).",
   "validation": {
-    "original_runner_exit_code": -11,
+    "original_runner_exit_code": null,
     "original_runner_ok": false,
     "tcase_add_ok": false,
     "exemuta_exec_ok": false
@@ -61,37 +62,54 @@
     "collateral_kills": []
   },
   "tokens": {
-    "input": 1012,
-    "output": 4426,
-    "total": 5438,
+    "input": 1030,
+    "output": 1777,
+    "total": 2807,
     "cached": 0,
-    "reasoning": 4181,
+    "reasoning": 1494,
     "source": "provider"
   },
   "cost_usd": {
-    "input": 0.00012144,
-    "output": 0.0013278,
-    "total": 0.00144924,
+    "input": 4.326e-05,
+    "output": 0.000326968,
+    "total": 0.000370228,
     "source": "provider"
   },
   "llm_name": "z-ai/glm-5.3-flash",
-  "runner_ok": false
+  "runner_ok": false,
+  "runner_output_tail": "u-ORRN-m10-a1.scenario.json: steps[0]: bind must be an identifier\nu-ORRN-m10-a1.scenario.json: steps[1]: bind must be an identifier\nu-ORRN-m10-a1.scenario.json: steps[2]: bind must be an identifier"
 }
-2026-11-17T20:11:16.436481350+00:00 rollback begin mutant=10 scenario=u-ORRN-m10-a1
-2026-11-17T20:11:16.438451701+00:00 rollback exemuta begin mutant=10
-2026-11-17T20:11:16.462482873+00:00 rollback exemuta end mutant=10 exit=0
-2026-11-17T20:11:16.465571444+00:00 {"rollback": {"scenario_id": "u-ORRN-m10-a1", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 10, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
-2026-11-17T20:11:16.467177482+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
-2026-11-17T20:11:32.413221495+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 15939.052140107378}
-2026-11-17T20:11:32.603618664+00:00 capture begin u-ORRN-m10-a2
-2026-11-17T20:11:33.268226231+00:00 capture end u-ORRN-m10-a2 exit=-11 663ms
-2026-11-17T20:11:33.402404759+00:00
+2026-12-06T11:10:39.107924733+00:00 rollback begin mutant=10 scenario=u-ORRN-m10-a1
+2026-12-06T11:10:39.109979848+00:00 rollback exemuta begin mutant=10
+2026-12-06T11:10:39.133844796+00:00 rollback exemuta end mutant=10 exit=0
+2026-12-06T11:10:39.136817361+00:00 {"rollback": {"scenario_id": "u-ORRN-m10-a1", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 10, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-12-06T11:10:39.138407367+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-12-06T11:10:48.465479442+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 9320.83823299763}
+2026-12-06T11:10:48.663077444+00:00 capture begin u-ORRN-m10-a2
+2026-12-06T11:10:48.682648431+00:00 capture end u-ORRN-m10-a2 exit=0 18ms
+2026-12-06T11:10:48.686185665+00:00 tcase-add begin u-ORRN-m10-a2
+2026-12-06T11:10:48.743487607+00:00 tcase-add end u-ORRN-m10-a2 exit=0 56ms
+2026-12-06T11:10:48.746613126+00:00 exemuta begin mutant=10
+2026-12-06T11:10:49.039505893+00:00 exemuta end mutant=10 exit=0 291ms
+2026-12-06T11:10:49.043177686+00:00 collateral begin 11-19
+2026-12-06T11:10:50.847307853+00:00 collateral end 11-19 exit=0 1802ms
+2026-12-06T11:10:50.851063829+00:00 collateral begin 91-95
+2026-12-06T11:10:51.638160342+00:00 collateral end 91-95 exit=0 785ms
+2026-12-06T11:10:51.641630594+00:00 collateral begin 218-222
+2026-12-06T11:10:51.665625296+00:00 collateral end 218-222 exit=0 22ms
+2026-12-06T11:10:51.669160842+00:00 collateral begin 331-335
+2026-12-06T11:10:51.693140145+00:00 collateral end 331-335 exit=0 22ms
+2026-12-06T11:10:51.696743242+00:00 collateral begin 376-380
+2026-12-06T11:10:52.060988226+00:00 collateral end 376-380 exit=0 363ms
+2026-12-06T11:10:52.064273648+00:00 collateral begin 429-433
+2026-12-06T11:10:52.872481483+00:00 collateral end 429-433 exit=0 807ms
+2026-12-06T11:10:53.005859874+00:00
 {
   "iteration": 2,
-  "start_time": "2026-11-17T20:11:32.501115642+00:00",
-  "end_time": "2026-11-17T20:11:33.270803404+00:00",
-  "generation_ms": 15939.052140107378,
-  "execution_ms": 0.0,
+  "start_time": "2026-12-06T11:10:48.548377843+00:00",
+  "end_time": "2026-12-06T11:10:52.875952096+00:00",
+  "generation_ms": 9320.83823299763,
+  "execution_ms": 4092.7528710089973,
   "function_under_testing": "join",
   "scenario_id": "u-ORRN-m10-a2",
   "scenario": {
@@ -114,12 +132,6 @@
         "args": {}
       },
       {
-        "call": "push",
-        "args": {
-          "value": 33
-        }
-      },
-      {
         "call": "print_stack",
         "args": {}
       }
@@ -129,45 +141,78 @@
       "stdout"
     ]
   },
-  "proteum_tcase_index": null,
-  "rationality": "With two nodes, the mutant skips linking the original bottom node upward. After removing the bottom and pushing another value, the original stack prints the remaining nodes bottom-up; the mutant's bottom pointer remains NULL, so its output differs.",
+  "proteum_tcase_index": 1,
+  "rationality": "The second push calls join with a non-null below node. The mutant skips linking that node's above pointer, so removeBottom leaves bottom null; the original retains the second node. print_stack therefore produces different stdout.",
   "validation": {
-    "original_runner_exit_code": -11,
-    "original_runner_ok": false,
-    "tcase_add_ok": false,
-    "exemuta_exec_ok": false
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
   },
   "outcome": {
-    "target_life": null,
-    "target_killed": false,
-    "collateral_kills": []
+    "target_life": "Dead",
+    "target_killed": true,
+    "collateral_kills": [
+      12,
+      13,
+      14,
+      91,
+      92,
+      94,
+      95,
+      429,
+      431,
+      432,
+      433
+    ]
   },
   "tokens": {
-    "input": 1114,
-    "output": 1305,
-    "total": 2419,
+    "input": 1145,
+    "output": 1355,
+    "total": 2500,
     "cached": 0,
-    "reasoning": 1185,
+    "reasoning": 1249,
     "source": "provider"
   },
   "cost_usd": {
-    "input": 0.000139175,
-    "output": 0.0006525,
-    "total": 0.000791675,
+    "input": 0.00014305,
+    "output": 0.0006775,
+    "total": 0.00082055,
     "source": "provider"
   },
   "llm_name": "openai/gpt-6-luna",
-  "runner_ok": false
+  "runner_ok": true
 }
-2026-11-17T20:11:33.404245588+00:00 rollback begin mutant=10 scenario=u-ORRN-m10-a2
-2026-11-17T20:11:33.406245486+00:00 rollback exemuta begin mutant=10
-2026-11-17T20:11:33.430948661+00:00 rollback exemuta end mutant=10 exit=0
-2026-11-17T20:11:33.434553967+00:00 {"rollback": {"scenario_id": "u-ORRN-m10-a2", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 10, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
-2026-11-17T20:11:33.436309874+00:00 {"equivalence": true, "mutant": 10, "model": "openai/gpt-6-luna"}
-2026-11-17T20:11:43.025824102+00:00 [u-ORRN] marked EQUIVALENT mutant 10
-2026-11-17T20:11:43.027901741+00:00 [u-ORRN] target=11 remaining=34
-2026-11-17T20:11:43.130889861+00:00 [u-ORRN] inspect begin mutant=11
-2026-11-17T20:11:43.136528768+00:00
+2026-12-06T11:10:55.413839940+00:00
+{"mutant_number": 10, "status": "KILLED", "generation_ms": 15477.372, "execution_ms": 4092.753, "duration_ms": 19570.125, "number_of_iterations": 2}
+{"mutant_number": 12, "initial_time": "2026-12-06T11:10:53.263287379+00:00"}
+{"mutant_number": 12, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
+{"mutant_number": 13, "initial_time": "2026-12-06T11:10:53.458693052+00:00"}
+{"mutant_number": 13, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
+{"mutant_number": 14, "initial_time": "2026-12-06T11:10:53.649786002+00:00"}
+{"mutant_number": 14, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
+{"mutant_number": 91, "initial_time": "2026-12-06T11:10:53.844777734+00:00"}
+{"mutant_number": 91, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
+{"mutant_number": 92, "initial_time": "2026-12-06T11:10:54.041078334+00:00"}
+{"mutant_number": 92, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
+{"mutant_number": 94, "initial_time": "2026-12-06T11:10:54.236104297+00:00"}
+{"mutant_number": 94, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
+{"mutant_number": 95, "initial_time": "2026-12-06T11:10:54.427431356+00:00"}
+{"mutant_number": 95, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
+{"mutant_number": 429, "initial_time": "2026-12-06T11:10:54.620351726+00:00"}
+{"mutant_number": 429, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
+{"mutant_number": 431, "initial_time": "2026-12-06T11:10:54.817418972+00:00"}
+{"mutant_number": 431, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
+{"mutant_number": 432, "initial_time": "2026-12-06T11:10:55.009838803+00:00"}
+{"mutant_number": 432, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
+{"mutant_number": 433, "initial_time": "2026-12-06T11:10:55.204524857+00:00"}
+{"mutant_number": 433, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
+{"path": "/home/auri/insync-amrv/Documents/LaTeX/unpublished/mtd-cunit/programs-v1/Stack/mutants/u-ORRN.txt", "removed": [10, 12, 13, 14, 91, 92, 94, 95, 429, 431, 432, 433], "missing": [], "remaining": 23}
+{"mutant_id": 10, "finalized": true, "removed": [10, 12, 13, 14, 91, 92, 94, 95, 429, 431, 432, 433], "equivalent": false, "equivalent_mark": null}
+2026-12-06T11:10:55.415681400+00:00 [u-ORRN] KILLED mutant 10 with model openai/gpt-6-luna collateral=11
+2026-12-06T11:10:55.417429429+00:00 [u-ORRN] target=11 remaining=23
+2026-12-06T11:10:55.522407638+00:00 [u-ORRN] inspect begin mutant=11
+2026-12-06T11:10:55.527817830+00:00
 {
   "inspection": {
     "mutant_id": 11,
@@ -176,16 +221,16 @@
     "operator": "u-ORRN"
   }
 }
-2026-11-17T20:11:43.137969070+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
-2026-11-17T20:13:33.473648975+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 110329.03412997257}
-2026-11-17T20:13:33.663820454+00:00 capture begin u-ORRN-m11-a1
-2026-11-17T20:13:33.681965669+00:00 capture end u-ORRN-m11-a1 exit=1 17ms
-2026-11-17T20:13:33.818438894+00:00
+2026-12-06T11:10:55.529455312+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-12-06T11:14:47.017104210+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 231481.77351400227}
+2026-12-06T11:14:47.210242410+00:00 capture begin u-ORRN-m11-a1
+2026-12-06T11:14:47.229999590+00:00 capture end u-ORRN-m11-a1 exit=1 18ms
+2026-12-06T11:14:47.358491623+00:00
 {
   "iteration": 1,
-  "start_time": "2026-11-17T20:13:33.558164875+00:00",
-  "end_time": "2026-11-17T20:13:33.683948665+00:00",
-  "generation_ms": 110329.03412997257,
+  "start_time": "2026-12-06T11:14:47.099625318+00:00",
+  "end_time": "2026-12-06T11:14:47.232213983+00:00",
+  "generation_ms": 231481.77351400227,
   "execution_ms": 0.0,
   "function_under_testing": "join",
   "scenario_id": "u-ORRN-m11-a1",
@@ -200,7 +245,17 @@
         }
       },
       {
+        "call": "push",
+        "args": {
+          "value": 7
+        }
+      },
+      {
         "call": "print_stack",
+        "args": {}
+      },
+      {
+        "call": "pop",
         "args": {}
       }
     ],
@@ -211,7 +266,7 @@
     ]
   },
   "proteum_tcase_index": null,
-  "rationality": "The mutant replaces `below != NULL` with `below > (void*)0` in join. Calling join directly with below = -1 gives a pointer value that is non-null but not greater than 0. In the original, `below != NULL` is true, so it executes `below->above = above`, dereferencing the invalid address -1, which faults and is reported on stderr/abnormal return. In the mutant, `below > 0` is false, so the dereference is skipped; with above = 0 the second guard also skips, so join returns cleanly and the subsequent print_stack emits 'Bottom - up:' on stdout. The original therefore crashes while the mutant completes normally, producing differing return, stdout, and stderr channels.",
+  "rationality": "The mutant rewrites join's first guard from 'below != NULL' to 'below > (void*)0'. These two predicates agree for NULL and for every ordinary (positive-valued) heap address, so reaching join indirectly through push can never separate them - push always passes either NULL or a normal malloc'd node. They disagree only when below is non-null yet not greater than zero, i.e. a negative pointer value. The scenario therefore calls join directly with above = NULL and below = -1 (cast to a pointer this is a non-null address that fails the '>' test). In the original, 'below != NULL' holds and 'below->above = above' dereferences the invalid address, faulting before join returns; in the mutant, 'below > 0' is false, both guarded assignments are skipped (above is NULL so the second if is also inert) and join returns normally. The subsequent push(7), print_stack and pop then execute and emit output only in the mutant, so the return, stdout and stderr channels differ between original and mutant, killing it.",
   "validation": {
     "original_runner_exit_code": 1,
     "original_runner_ok": false,
@@ -224,38 +279,42 @@
     "collateral_kills": []
   },
   "tokens": {
-    "input": 1012,
-    "output": 15615,
-    "total": 16627,
+    "input": 1030,
+    "output": 23593,
+    "total": 24623,
     "cached": 0,
-    "reasoning": 15378,
+    "reasoning": 23274,
     "source": "provider"
   },
   "cost_usd": {
-    "input": 0.00012144,
-    "output": 0.0046845,
-    "total": 0.00480594,
+    "input": 0.00011124,
+    "output": 0.00825755,
+    "total": 0.00836879,
     "source": "provider"
   },
   "llm_name": "z-ai/glm-5.3-flash",
   "runner_ok": false,
   "runner_output_tail": "Results: 0 passed, 1 failed out of 1 total tests\nscenario: unknown call join\n"
 }
-2026-11-17T20:13:33.820431207+00:00 rollback begin mutant=11 scenario=u-ORRN-m11-a1
-2026-11-17T20:13:33.822176012+00:00 rollback exemuta begin mutant=11
-2026-11-17T20:13:33.847174761+00:00 rollback exemuta end mutant=11 exit=0
-2026-11-17T20:13:33.850875363+00:00 {"rollback": {"scenario_id": "u-ORRN-m11-a1", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 11, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
-2026-11-17T20:13:33.852682616+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
-2026-11-17T20:14:03.916754045+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 30057.01875302475}
-2026-11-17T20:14:04.101710003+00:00 capture begin u-ORRN-m11-a2
-2026-11-17T20:14:04.120353280+00:00 capture end u-ORRN-m11-a2 exit=1 17ms
-2026-11-17T20:14:04.245922092+00:00
+2026-12-06T11:14:47.360713321+00:00 rollback begin mutant=11 scenario=u-ORRN-m11-a1
+2026-12-06T11:14:47.362738308+00:00 rollback exemuta begin mutant=11
+2026-12-06T11:14:47.387159743+00:00 rollback exemuta end mutant=11 exit=0
+2026-12-06T11:14:47.390406260+00:00 {"rollback": {"scenario_id": "u-ORRN-m11-a1", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 11, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-12-06T11:14:47.392040854+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-12-06T11:15:00.150689674+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 12752.05100599851}
+2026-12-06T11:15:00.346370363+00:00 capture begin u-ORRN-m11-a2
+2026-12-06T11:15:00.365484936+00:00 capture end u-ORRN-m11-a2 exit=0 17ms
+2026-12-06T11:15:00.369132141+00:00 tcase-add begin u-ORRN-m11-a2
+2026-12-06T11:15:00.427237115+00:00 tcase-add end u-ORRN-m11-a2 exit=0 56ms
+2026-12-06T11:15:00.430619544+00:00 exemuta begin mutant=11
+2026-12-06T11:15:00.722526104+00:00 exemuta end mutant=11 exit=0 290ms
+2026-12-06T11:15:00.859560249+00:00
 {
   "iteration": 2,
-  "start_time": "2026-11-17T20:14:03.993105795+00:00",
-  "end_time": "2026-11-17T20:14:04.122361021+00:00",
-  "generation_ms": 30057.01875302475,
-  "execution_ms": 0.0,
+  "start_time": "2026-12-06T11:15:00.232791679+00:00",
+  "end_time": "2026-12-06T11:15:00.725532379+00:00",
+  "generation_ms": 12752.05100599851,
+  "execution_ms": 290.33363700000336,
   "function_under_testing": "join",
   "scenario_id": "u-ORRN-m11-a2",
   "scenario": {
@@ -264,109 +323,26 @@
       {
         "call": "push",
         "args": {
-          "value": 17
+          "value": 10
         }
       },
       {
-        "call": "join",
-        "args": {
-          "above": 0,
-          "below": "@node"
-        },
-        "bind": "node"
-      }
-    ],
-    "observe": [
-      "return",
-      "stdout",
-      "stderr"
-    ]
-  },
-  "proteum_tcase_index": null,
-  "rationality": "Create a stack node, then use its pointer as the non-null below argument so the original and mutated pointer conditions are exercised safely.",
-  "validation": {
-    "original_runner_exit_code": 1,
-    "original_runner_ok": false,
-    "tcase_add_ok": false,
-    "exemuta_exec_ok": false
-  },
-  "outcome": {
-    "target_life": null,
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": 1108,
-    "output": 2152,
-    "total": 3260,
-    "cached": 0,
-    "reasoning": 2070,
-    "source": "provider"
-  },
-  "cost_usd": {
-    "input": 0.000138425,
-    "output": 0.001076,
-    "total": 0.001214425,
-    "source": "provider"
-  },
-  "llm_name": "openai/gpt-6-luna",
-  "runner_ok": false,
-  "runner_output_tail": "Results: 0 passed, 1 failed out of 1 total tests\nscenario: unknown call join\n"
-}
-2026-11-17T20:14:04.247871996+00:00 rollback begin mutant=11 scenario=u-ORRN-m11-a2
-2026-11-17T20:14:04.249958115+00:00 rollback exemuta begin mutant=11
-2026-11-17T20:14:04.274203797+00:00 rollback exemuta end mutant=11 exit=0
-2026-11-17T20:14:04.277444397+00:00 {"rollback": {"scenario_id": "u-ORRN-m11-a2", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 11, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
-2026-11-17T20:14:04.279259015+00:00 {"equivalence": true, "mutant": 11, "model": "openai/gpt-6-luna"}
-2026-11-17T20:14:10.867612717+00:00 [u-ORRN] marked EQUIVALENT mutant 11
-2026-11-17T20:14:10.869606189+00:00 [u-ORRN] target=12 remaining=33
-2026-11-17T20:14:10.973433200+00:00 [u-ORRN] inspect begin mutant=12
-2026-11-17T20:14:10.978580618+00:00
-{
-  "inspection": {
-    "mutant_id": 12,
-    "detected_function": "join",
-    "get_on": "( (below <= ((void (*)) 0) ) )",
-    "operator": "u-ORRN"
-  }
-}
-2026-11-17T20:14:10.980110344+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
-2026-11-17T20:14:15.802525333+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 4816.0538480151445}
-2026-11-17T20:14:15.985415730+00:00 capture begin u-ORRN-m12-a1
-2026-11-17T20:14:16.003551553+00:00 capture end u-ORRN-m12-a1 exit=0 16ms
-2026-11-17T20:14:16.006951922+00:00 tcase-add begin u-ORRN-m12-a1
-2026-11-17T20:14:16.063380350+00:00 tcase-add end u-ORRN-m12-a1 exit=0 55ms
-2026-11-17T20:14:16.066427628+00:00 exemuta begin mutant=12
-2026-11-17T20:14:16.913141492+00:00 exemuta end mutant=12 exit=0 845ms
-2026-11-17T20:14:16.916851070+00:00 collateral begin 13-19
-2026-11-17T20:14:18.452681697+00:00 collateral end 13-19 exit=0 1534ms
-2026-11-17T20:14:18.456455197+00:00 collateral begin 89-93
-2026-11-17T20:14:18.785213623+00:00 collateral end 89-93 exit=0 327ms
-2026-11-17T20:14:18.788846334+00:00 collateral begin 206-210
-2026-11-17T20:14:18.812837661+00:00 collateral end 206-210 exit=0 22ms
-2026-11-17T20:14:18.816427047+00:00 collateral begin 319-323
-2026-11-17T20:14:18.840452812+00:00 collateral end 319-323 exit=0 22ms
-2026-11-17T20:14:18.843586392+00:00 collateral begin 364-368
-2026-11-17T20:14:18.867180247+00:00 collateral end 364-368 exit=0 22ms
-2026-11-17T20:14:18.870340334+00:00 collateral begin 417-421
-2026-11-17T20:14:18.894235763+00:00 collateral end 417-421 exit=0 22ms
-2026-11-17T20:14:19.023296542+00:00
-{
-  "iteration": 1,
-  "start_time": "2026-11-17T20:14:15.879246969+00:00",
-  "end_time": "2026-11-17T20:14:18.897525706+00:00",
-  "generation_ms": 4816.0538480151445,
-  "execution_ms": 2795.438967877999,
-  "function_under_testing": "join",
-  "scenario_id": "u-ORRN-m12-a1",
-  "scenario": {
-    "id": "u-ORRN-m12-a1",
-    "steps": [
-      {
         "call": "push",
         "args": {
-          "value": 1
+          "value": 20
         }
+      },
+      {
+        "call": "print_stack",
+        "args": {}
+      },
+      {
+        "call": "pop",
+        "args": {}
+      },
+      {
+        "call": "print_stack",
+        "args": {}
       }
     ],
     "observe": [
@@ -375,8 +351,8 @@
       "stderr"
     ]
   },
-  "proteum_tcase_index": 1,
-  "rationality": "The mutant changes join's guard from 'if (below != NULL)' to 'if (below <= (void*)0)', so it dereferences below exactly when below is NULL. The very first push calls join(new_node, top) with top == NULL. In the original this call safely does nothing to below; in the mutant it executes below->above = above on a NULL pointer, crashing with a segfault. Thus the original returns 1 (and later print_stack would print), while the mutant dies with a crash reported on the stderr/return channel, killing the mutant.",
+  "proteum_tcase_index": 2,
+  "rationality": "The second push calls join with a valid, non-null stack node as below, exercising the mutated condition. Printing before and after pop checks whether the stack links differ.",
   "validation": {
     "original_runner_exit_code": 0,
     "original_runner_ok": true,
@@ -384,42 +360,38 @@
     "exemuta_exec_ok": true
   },
   "outcome": {
-    "target_life": "Dead",
-    "target_killed": true,
-    "collateral_kills": [
-      13,
-      14
-    ]
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
   },
   "tokens": {
-    "input": 1012,
-    "output": 522,
-    "total": 1534,
+    "input": 1152,
+    "output": 1603,
+    "total": 2755,
     "cached": 0,
-    "reasoning": 365,
+    "reasoning": 1497,
     "source": "provider"
   },
   "cost_usd": {
-    "input": 6.578e-05,
-    "output": 0.00012528,
-    "total": 0.00019106,
+    "input": 0.000143925,
+    "output": 0.0008015,
+    "total": 0.000945425,
     "source": "provider"
   },
-  "llm_name": "z-ai/glm-5.3-flash",
+  "llm_name": "openai/gpt-6-luna",
   "runner_ok": true
 }
-2026-11-17T20:14:19.648123679+00:00
-{"mutant_number": 12, "status": "KILLED", "generation_ms": 4816.054, "execution_ms": 2795.439, "duration_ms": 7611.493, "number_of_iterations": 1}
-{"mutant_number": 13, "initial_time": "2026-11-17T20:14:19.270155683+00:00"}
-{"mutant_number": 13, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
-{"mutant_number": 14, "initial_time": "2026-11-17T20:14:19.447824489+00:00"}
-{"mutant_number": 14, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
-{"path": "/home/auri/insync/Documents/LaTeX/unpublished/mtd-cunit/programs-v1/Stack/mutants/u-ORRN.txt", "removed": [12, 13, 14], "missing": [], "remaining": 30}
-{"mutant_id": 12, "finalized": true, "removed": [12, 13, 14], "equivalent": false, "equivalent_mark": null}
-2026-11-17T20:14:19.649760152+00:00 [u-ORRN] KILLED mutant 12 with model z-ai/glm-5.3-flash collateral=2
-2026-11-17T20:14:19.651491489+00:00 [u-ORRN] target=15 remaining=30
-2026-11-17T20:14:19.770112518+00:00 [u-ORRN] inspect begin mutant=15
-2026-11-17T20:14:19.776420407+00:00
+2026-12-06T11:15:00.861398822+00:00 rollback begin mutant=11 scenario=u-ORRN-m11-a2
+2026-12-06T11:15:00.863821207+00:00 tcase-delete begin index=2
+2026-12-06T11:15:00.888147952+00:00 tcase-delete end index=2 exit=0
+2026-12-06T11:15:00.889890139+00:00 rollback exemuta begin mutant=11
+2026-12-06T11:15:00.914120710+00:00 rollback exemuta end mutant=11 exit=0
+2026-12-06T11:15:00.917671007+00:00 {"rollback": {"scenario_id": "u-ORRN-m11-a2", "testset_removed": ["testset.txt", "testset_u-ORRN.txt"], "files_removed": ["scenarios/u-ORRN-m11-a2.scenario.json", "scenarios/u-ORRN-m11-a2.steps", "golden/u-ORRN-m11-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 2, "exemuta_exec_ok": true, "mutant_id": 11, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-12-06T11:15:00.919501774+00:00 {"equivalence": true, "mutant": 11, "model": "openai/gpt-6-luna"}
+2026-12-06T11:15:05.482808133+00:00 [u-ORRN] marked EQUIVALENT mutant 11
+2026-12-06T11:15:05.484901333+00:00 [u-ORRN] target=15 remaining=22
+2026-12-06T11:15:05.587927479+00:00 [u-ORRN] inspect begin mutant=15
+2026-12-06T11:15:05.593576248+00:00
 {
   "inspection": {
     "mutant_id": 15,
@@ -428,33 +400,33 @@
     "operator": "u-ORRN"
   }
 }
-2026-11-17T20:14:19.778254573+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
-2026-11-17T20:15:20.242542790+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 60457.238471950404}
-2026-11-17T20:15:20.434967531+00:00 capture begin u-ORRN-m15-a1
-2026-11-17T20:15:20.453778870+00:00 capture end u-ORRN-m15-a1 exit=0 17ms
-2026-11-17T20:15:20.457352009+00:00 tcase-add begin u-ORRN-m15-a1
-2026-11-17T20:15:20.515836672+00:00 tcase-add end u-ORRN-m15-a1 exit=0 57ms
-2026-11-17T20:15:20.519112237+00:00 exemuta begin mutant=15
-2026-11-17T20:15:21.426742181+00:00 exemuta end mutant=15 exit=0 906ms
-2026-11-17T20:15:21.430239872+00:00 collateral begin 16-19
-2026-11-17T20:15:22.924236538+00:00 collateral end 16-19 exit=0 1492ms
-2026-11-17T20:15:22.928538426+00:00 collateral begin 89-93
-2026-11-17T20:15:25.061797639+00:00 collateral end 89-93 exit=0 2131ms
-2026-11-17T20:15:25.065715993+00:00 collateral begin 206-210
-2026-11-17T20:15:27.170289333+00:00 collateral end 206-210 exit=0 2103ms
-2026-11-17T20:15:27.173913841+00:00 collateral begin 319-323
-2026-11-17T20:15:29.332404175+00:00 collateral end 319-323 exit=0 2157ms
-2026-11-17T20:15:29.335949123+00:00 collateral begin 364-368
-2026-11-17T20:15:29.359752859+00:00 collateral end 364-368 exit=0 22ms
-2026-11-17T20:15:29.362948748+00:00 collateral begin 417-421
-2026-11-17T20:15:30.310065750+00:00 collateral end 417-421 exit=0 945ms
-2026-11-17T20:15:30.439621942+00:00
+2026-12-06T11:15:05.595177897+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-12-06T11:15:12.571399185+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 6969.613009001478}
+2026-12-06T11:15:12.785723804+00:00 capture begin u-ORRN-m15-a1
+2026-12-06T11:15:12.805647259+00:00 capture end u-ORRN-m15-a1 exit=0 18ms
+2026-12-06T11:15:12.809739464+00:00 tcase-add begin u-ORRN-m15-a1
+2026-12-06T11:15:12.871018861+00:00 tcase-add end u-ORRN-m15-a1 exit=0 59ms
+2026-12-06T11:15:12.874845422+00:00 exemuta begin mutant=15
+2026-12-06T11:15:13.170918822+00:00 exemuta end mutant=15 exit=0 294ms
+2026-12-06T11:15:13.174343888+00:00 collateral begin 16-19
+2026-12-06T11:15:13.499685617+00:00 collateral end 16-19 exit=0 324ms
+2026-12-06T11:15:13.503714281+00:00 collateral begin 93-93
+2026-12-06T11:15:13.804047549+00:00 collateral end 93-93 exit=0 298ms
+2026-12-06T11:15:13.807455732+00:00 collateral begin 218-222
+2026-12-06T11:15:14.164221891+00:00 collateral end 218-222 exit=0 355ms
+2026-12-06T11:15:14.167416184+00:00 collateral begin 331-335
+2026-12-06T11:15:14.570692475+00:00 collateral end 331-335 exit=0 401ms
+2026-12-06T11:15:14.574894004+00:00 collateral begin 376-380
+2026-12-06T11:15:14.600209597+00:00 collateral end 376-380 exit=0 23ms
+2026-12-06T11:15:14.604426128+00:00 collateral begin 430-430
+2026-12-06T11:15:14.950395156+00:00 collateral end 430-430 exit=0 343ms
+2026-12-06T11:15:15.117178687+00:00
 {
   "iteration": 1,
-  "start_time": "2026-11-17T20:15:20.323976763+00:00",
-  "end_time": "2026-11-17T20:15:30.313456294+00:00",
-  "generation_ms": 60457.238471950404,
-  "execution_ms": 9755.685066920705,
+  "start_time": "2026-12-06T11:15:12.657018598+00:00",
+  "end_time": "2026-12-06T11:15:14.954709096+00:00",
+  "generation_ms": 6969.613009001478,
+  "execution_ms": 2037.974402992404,
   "function_under_testing": "join",
   "scenario_id": "u-ORRN-m15-a1",
   "scenario": {
@@ -463,13 +435,19 @@
       {
         "call": "push",
         "args": {
-          "value": 1
+          "value": 10
         }
       },
       {
         "call": "push",
         "args": {
-          "value": 2
+          "value": 20
+        }
+      },
+      {
+        "call": "push",
+        "args": {
+          "value": 30
         }
       },
       {
@@ -483,11 +461,12 @@
     ],
     "observe": [
       "return",
-      "stdout"
+      "stdout",
+      "stderr"
     ]
   },
   "proteum_tcase_index": 2,
-  "rationality": "Each push calls join(new_node, top), so the mutated guard (above < (void*)0) is evaluated (the Get is reached) while above is a valid heap pointer, which is never < NULL. Hence in the mutant the second assignment above->below = below never executes, whereas the original executes it on both pushes. Fresh nodes come from previously untouched (zeroed) heap, so in the mutant node 2's below field stays NULL instead of pointing at node 1. After push(1), push(2) (both return 1 and 2 in both versions), pop() returns 2 in both, but in the original top descends to node 1 (bottom stays node 1, and node 1's above is cleared), while in the mutant top becomes NULL, so bottom is set to NULL. print_stack then walks from bottom: the original prints 'Bottom - up: 1 ' but the mutant prints 'Bottom - up: ' with no elements, so stdout differs between original and mutant, killing the mutant.",
+  "rationality": "The mutant replaces 'if (above != NULL)' with 'if (above < (void*)0)'. A null pointer is never less than a null pointer, and valid heap pointers compare greater than null, so the condition is always false and the mutant never executes 'above->below = below;'. push(10), push(20), push(30) build a list where push calls join(new_node, top): the intact first branch still sets each old top's 'above' pointer, but the mutant never sets the new node's 'below' pointer (push zeroes it to NULL beforehand). Thus, after the pushes, in the original, top(30)->below is the node holding 20, while in the mutant top(30)->below is NULL. Calling pop returns 30 on both (same return channel), but the original then walks top to the node with 20, frees the old top, and keeps bottom intact; the mutant follows a NULL below-pointer, sets bottom = NULL, and silently loses the rest of the list. The subsequent print_stack then walks from bottom: the original prints 'Bottom - up: 10 20 \\n' on stdout, while the mutant prints only 'Bottom - up: \\n', producing a clear stdout difference.",
   "validation": {
     "original_runner_exit_code": 0,
     "original_runner_ok": true,
@@ -500,79 +479,55 @@
     "collateral_kills": [
       17,
       19,
-      89,
-      90,
-      92,
-      93,
-      206,
-      208,
-      210,
-      320,
-      322,
-      323,
-      417,
-      419,
-      420,
-      421
+      218,
+      220,
+      222,
+      332,
+      334,
+      335
     ]
   },
   "tokens": {
-    "input": 1012,
-    "output": 7610,
-    "total": 8622,
+    "input": 1030,
+    "output": 2227,
+    "total": 3257,
     "cached": 0,
-    "reasoning": 7312,
+    "reasoning": 1865,
     "source": "provider"
   },
   "cost_usd": {
-    "input": 0.000109296,
-    "output": 0.0026635,
-    "total": 0.002772796,
+    "input": 4.326e-05,
+    "output": 0.000409768,
+    "total": 0.000453028,
     "source": "provider"
   },
   "llm_name": "z-ai/glm-5.3-flash",
   "runner_ok": true
 }
-2026-11-17T20:15:33.613011884+00:00
-{"mutant_number": 15, "status": "KILLED", "generation_ms": 60457.238, "execution_ms": 9755.685, "duration_ms": 70212.923, "number_of_iterations": 1}
-{"mutant_number": 17, "initial_time": "2026-11-17T20:15:30.693429854+00:00"}
+2026-12-06T11:15:17.117783803+00:00
+{"mutant_number": 15, "status": "KILLED", "generation_ms": 6969.613, "execution_ms": 2037.974, "duration_ms": 9007.587, "number_of_iterations": 1}
+{"mutant_number": 17, "initial_time": "2026-12-06T11:15:15.396535653+00:00"}
 {"mutant_number": 17, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
-{"mutant_number": 19, "initial_time": "2026-11-17T20:15:30.871655996+00:00"}
+{"mutant_number": 19, "initial_time": "2026-12-06T11:15:15.610424802+00:00"}
 {"mutant_number": 19, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
-{"mutant_number": 89, "initial_time": "2026-11-17T20:15:31.050884999+00:00"}
-{"mutant_number": 89, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
-{"mutant_number": 90, "initial_time": "2026-11-17T20:15:31.230204431+00:00"}
-{"mutant_number": 90, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
-{"mutant_number": 92, "initial_time": "2026-11-17T20:15:31.412068000+00:00"}
-{"mutant_number": 92, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
-{"mutant_number": 93, "initial_time": "2026-11-17T20:15:31.589529685+00:00"}
-{"mutant_number": 93, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
-{"mutant_number": 206, "initial_time": "2026-11-17T20:15:31.770274303+00:00"}
-{"mutant_number": 206, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
-{"mutant_number": 208, "initial_time": "2026-11-17T20:15:31.947839929+00:00"}
-{"mutant_number": 208, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
-{"mutant_number": 210, "initial_time": "2026-11-17T20:15:32.131808104+00:00"}
-{"mutant_number": 210, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
-{"mutant_number": 320, "initial_time": "2026-11-17T20:15:32.319273579+00:00"}
-{"mutant_number": 320, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
-{"mutant_number": 322, "initial_time": "2026-11-17T20:15:32.502252258+00:00"}
-{"mutant_number": 322, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
-{"mutant_number": 323, "initial_time": "2026-11-17T20:15:32.680966601+00:00"}
-{"mutant_number": 323, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
-{"mutant_number": 417, "initial_time": "2026-11-17T20:15:32.866687200+00:00"}
-{"mutant_number": 417, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
-{"mutant_number": 419, "initial_time": "2026-11-17T20:15:33.050886571+00:00"}
-{"mutant_number": 419, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
-{"mutant_number": 420, "initial_time": "2026-11-17T20:15:33.236790392+00:00"}
-{"mutant_number": 420, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
-{"mutant_number": 421, "initial_time": "2026-11-17T20:15:33.420989926+00:00"}
-{"mutant_number": 421, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
-{"path": "/home/auri/insync/Documents/LaTeX/unpublished/mtd-cunit/programs-v1/Stack/mutants/u-ORRN.txt", "removed": [15, 17, 19, 89, 90, 92, 93, 206, 208, 210, 320, 322, 323, 417, 419, 420, 421], "missing": [], "remaining": 13}
-{"mutant_id": 15, "finalized": true, "removed": [15, 17, 19, 89, 90, 92, 93, 206, 208, 210, 320, 322, 323, 417, 419, 420, 421], "equivalent": false, "equivalent_mark": null}
-2026-11-17T20:15:33.614596847+00:00 [u-ORRN] KILLED mutant 15 with model z-ai/glm-5.3-flash collateral=16
-2026-11-17T20:15:33.616364023+00:00 [u-ORRN] target=16 remaining=13
-2026-11-17T20:15:33.723596364+00:00 [u-ORRN] inspect begin mutant=16
-2026-11-17T20:15:33.729494911+00:00
+{"mutant_number": 218, "initial_time": "2026-12-06T11:15:15.838017953+00:00"}
+{"mutant_number": 218, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
+{"mutant_number": 220, "initial_time": "2026-12-06T11:15:16.061356769+00:00"}
+{"mutant_number": 220, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
+{"mutant_number": 222, "initial_time": "2026-12-06T11:15:16.268153887+00:00"}
+{"mutant_number": 222, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
+{"mutant_number": 332, "initial_time": "2026-12-06T11:15:16.473320666+00:00"}
+{"mutant_number": 332, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
+{"mutant_number": 334, "initial_time": "2026-12-06T11:15:16.686113594+00:00"}
+{"mutant_number": 334, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
+{"mutant_number": 335, "initial_time": "2026-12-06T11:15:16.898020009+00:00"}
+{"mutant_number": 335, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
+{"path": "/home/auri/insync-amrv/Documents/LaTeX/unpublished/mtd-cunit/programs-v1/Stack/mutants/u-ORRN.txt", "removed": [15, 17, 19, 218, 220, 222, 332, 334, 335], "missing": [], "remaining": 13}
+{"mutant_id": 15, "finalized": true, "removed": [15, 17, 19, 218, 220, 222, 332, 334, 335], "equivalent": false, "equivalent_mark": null}
+2026-12-06T11:15:17.119540059+00:00 [u-ORRN] KILLED mutant 15 with model z-ai/glm-5.3-flash collateral=8
+2026-12-06T11:15:17.121191688+00:00 [u-ORRN] target=16 remaining=13
+2026-12-06T11:15:17.228648174+00:00 [u-ORRN] inspect begin mutant=16
+2026-12-06T11:15:17.234459950+00:00
 {
   "inspection": {
     "mutant_id": 16,
@@ -581,94 +536,21 @@
     "operator": "u-ORRN"
   }
 }
-2026-11-17T20:15:33.731037523+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
-2026-11-17T20:17:51.625919681+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 137887.85150903277}
-2026-11-17T20:17:51.822561447+00:00 capture begin u-ORRN-m16-a1
-2026-11-17T20:17:51.841268624+00:00 capture end u-ORRN-m16-a1 exit=1 17ms
-2026-11-17T20:17:51.976792226+00:00
+2026-12-06T11:15:17.235981005+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-12-06T11:16:57.839219700+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 100597.21855299722}
+2026-12-06T11:16:58.037316218+00:00 capture begin u-ORRN-m16-a1
+2026-12-06T11:16:58.056889293+00:00 capture end u-ORRN-m16-a1 exit=1 18ms
+2026-12-06T11:16:58.197221819+00:00
 {
   "iteration": 1,
-  "start_time": "2026-11-17T20:17:51.713563667+00:00",
-  "end_time": "2026-11-17T20:17:51.843370694+00:00",
-  "generation_ms": 137887.85150903277,
+  "start_time": "2026-12-06T11:16:57.924418241+00:00",
+  "end_time": "2026-12-06T11:16:58.059022188+00:00",
+  "generation_ms": 100597.21855299722,
   "execution_ms": 0.0,
   "function_under_testing": "join",
   "scenario_id": "u-ORRN-m16-a1",
   "scenario": {
     "id": "u-ORRN-m16-a1",
-    "steps": [
-      {
-        "call": "join",
-        "args": {
-          "above": -1,
-          "below": 0
-        }
-      },
-      {
-        "call": "print_stack",
-        "args": {}
-      },
-      {
-        "call": "isEmpty",
-        "args": {}
-      }
-    ],
-    "observe": [
-      "return",
-      "stdout",
-      "stderr"
-    ]
-  },
-  "proteum_tcase_index": null,
-  "rationality": "The mutant replaces join's guard 'above != NULL' with 'above > NULL'. Calling join directly with above = -1 (a non-NULL pointer value that is not greater than NULL) and below = 0 drives the two guards apart: the first if is skipped in both versions (below is NULL), then the original evaluates 'above != NULL' as true and executes 'above->below = below', dereferencing the invalid address -1 and crashing, while the mutant evaluates 'above > 0' as false, skips the assignment, and returns normally. The subsequent print_stack and isEmpty calls therefore execute only in the mutant, printing 'Bottom - up:' and returning 1, so the original (crashed, empty stdout/stderr beyond the fault) and the mutant diverge on the stdout, stderr, and return channels. push cannot be used to reach this state because it always passes a freshly malloc'd (positive) node as 'above', for which both guards agree.",
-  "validation": {
-    "original_runner_exit_code": 1,
-    "original_runner_ok": false,
-    "tcase_add_ok": false,
-    "exemuta_exec_ok": false
-  },
-  "outcome": {
-    "target_life": null,
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": 1012,
-    "output": 11062,
-    "total": 12074,
-    "cached": 0,
-    "reasoning": 11529,
-    "source": "provider"
-  },
-  "cost_usd": {
-    "input": 4.03788e-05,
-    "output": 0.0008672608,
-    "total": 0.0009076396,
-    "source": "provider"
-  },
-  "llm_name": "z-ai/glm-5.3-flash",
-  "runner_ok": false,
-  "runner_output_tail": "Results: 0 passed, 1 failed out of 1 total tests\nscenario: unknown call join\n"
-}
-2026-11-17T20:17:51.978788678+00:00 rollback begin mutant=16 scenario=u-ORRN-m16-a1
-2026-11-17T20:17:51.980949618+00:00 rollback exemuta begin mutant=16
-2026-11-17T20:17:52.005816874+00:00 rollback exemuta end mutant=16 exit=0
-2026-11-17T20:17:52.009511480+00:00 {"rollback": {"scenario_id": "u-ORRN-m16-a1", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 16, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
-2026-11-17T20:17:52.011008506+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
-2026-11-17T20:18:22.016430776+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 29997.875819914043}
-2026-11-17T20:18:22.210426565+00:00 capture begin u-ORRN-m16-a2
-2026-11-17T20:18:22.228469218+00:00 capture end u-ORRN-m16-a2 exit=1 16ms
-2026-11-17T20:18:22.353128621+00:00
-{
-  "iteration": 2,
-  "start_time": "2026-11-17T20:18:22.104451968+00:00",
-  "end_time": "2026-11-17T20:18:22.230490713+00:00",
-  "generation_ms": 29997.875819914043,
-  "execution_ms": 0.0,
-  "function_under_testing": "join",
-  "scenario_id": "u-ORRN-m16-a2",
-  "scenario": {
-    "id": "u-ORRN-m16-a2",
     "steps": [
       {
         "call": "push",
@@ -679,12 +561,12 @@
       {
         "call": "join",
         "args": {
-          "above": 1,
+          "above": -1,
           "below": 0
         }
       },
       {
-        "call": "pop",
+        "call": "print_stack",
         "args": {}
       }
     ],
@@ -695,7 +577,7 @@
     ]
   },
   "proteum_tcase_index": null,
-  "rationality": "A non-null above pointer makes the original condition true. The mutant compares it with null using >, so the join behavior should differ.",
+  "rationality": "The mutant only changes join's second guard from `above != NULL` to `above > (void*)0`. I first push(7) so the guard is exercised with a genuine positive node pointer (push internally calls join, reaching the get_on condition) and so the stack has content. Then I call join directly with above = (void*)-1 and below = NULL: below == NULL skips the untouched first branch in both versions, but at the mutated guard the versions disagree - (void*)-1 is non-NULL yet not greater than 0, so the original executes `above->below = below`, dereferencing the invalid pointer and crashing, while the mutant skips the branch and returns normally. Finally print_stack runs only in the mutant, printing 'Bottom - up: 7'. The original dies mid-scenario (abnormal return, empty stdout) while the mutant completes normally with stdout 'Bottom - up: 7', so the runs differ on the stdout and return channels.",
   "validation": {
     "original_runner_exit_code": 1,
     "original_runner_ok": false,
@@ -708,32 +590,111 @@
     "collateral_kills": []
   },
   "tokens": {
-    "input": 1120,
-    "output": 2156,
-    "total": 3276,
+    "input": 1030,
+    "output": 16439,
+    "total": 17469,
+    "cached": 0,
+    "reasoning": 16164,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.0001236,
+    "output": 0.0065756,
+    "total": 0.0066992,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": false,
+  "runner_output_tail": "Results: 0 passed, 1 failed out of 1 total tests\nscenario: unknown call join\n"
+}
+2026-12-06T11:16:58.199217789+00:00 rollback begin mutant=16 scenario=u-ORRN-m16-a1
+2026-12-06T11:16:58.201188243+00:00 rollback exemuta begin mutant=16
+2026-12-06T11:16:58.225295480+00:00 rollback exemuta end mutant=16 exit=0
+2026-12-06T11:16:58.228655500+00:00 {"rollback": {"scenario_id": "u-ORRN-m16-a1", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 16, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-12-06T11:16:58.230171890+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-12-06T11:17:13.383424612+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 15145.954272004019}
+2026-12-06T11:17:13.577503333+00:00 capture begin u-ORRN-m16-a2
+2026-12-06T11:17:13.597314498+00:00 capture end u-ORRN-m16-a2 exit=0 18ms
+2026-12-06T11:17:13.601249708+00:00 tcase-add begin u-ORRN-m16-a2
+2026-12-06T11:17:13.659064184+00:00 tcase-add end u-ORRN-m16-a2 exit=0 56ms
+2026-12-06T11:17:13.662111401+00:00 exemuta begin mutant=16
+2026-12-06T11:17:13.964701381+00:00 exemuta end mutant=16 exit=0 301ms
+2026-12-06T11:17:14.113172648+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-12-06T11:17:13.465909348+00:00",
+  "end_time": "2026-12-06T11:17:13.968157370+00:00",
+  "generation_ms": 15145.954272004019,
+  "execution_ms": 300.67034300009254,
+  "function_under_testing": "join",
+  "scenario_id": "u-ORRN-m16-a2",
+  "scenario": {
+    "id": "u-ORRN-m16-a2",
+    "steps": [
+      {
+        "call": "push",
+        "args": {
+          "value": 11
+        }
+      },
+      {
+        "call": "push",
+        "args": {
+          "value": 22
+        }
+      },
+      {
+        "call": "print_stack",
+        "args": {}
+      }
+    ],
+    "observe": [
+      "return",
+      "stdout",
+      "stderr"
+    ]
+  },
+  "proteum_tcase_index": 3,
+  "rationality": "Push safely invokes join with a non-null allocated node, reaching the mutated condition; printing checks the resulting stack links.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 1141,
+    "output": 2149,
+    "total": 3290,
     "cached": 0,
     "reasoning": 2070,
     "source": "provider"
   },
   "cost_usd": {
-    "input": 0.000139925,
-    "output": 0.001078,
-    "total": 0.001217925,
+    "input": 0.00014255,
+    "output": 0.0010745,
+    "total": 0.00121705,
     "source": "provider"
   },
   "llm_name": "openai/gpt-6-luna",
-  "runner_ok": false,
-  "runner_output_tail": "Results: 0 passed, 1 failed out of 1 total tests\nscenario: unknown call join\n"
+  "runner_ok": true
 }
-2026-11-17T20:18:22.354963455+00:00 rollback begin mutant=16 scenario=u-ORRN-m16-a2
-2026-11-17T20:18:22.356893784+00:00 rollback exemuta begin mutant=16
-2026-11-17T20:18:22.381646557+00:00 rollback exemuta end mutant=16 exit=0
-2026-11-17T20:18:22.385095012+00:00 {"rollback": {"scenario_id": "u-ORRN-m16-a2", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 16, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
-2026-11-17T20:18:22.386932646+00:00 {"equivalence": true, "mutant": 16, "model": "openai/gpt-6-luna"}
-2026-11-17T20:18:28.485079023+00:00 [u-ORRN] marked EQUIVALENT mutant 16
-2026-11-17T20:18:28.487110677+00:00 [u-ORRN] target=18 remaining=12
-2026-11-17T20:18:28.593345558+00:00 [u-ORRN] inspect begin mutant=18
-2026-11-17T20:18:28.598569930+00:00
+2026-12-06T11:17:14.115116280+00:00 rollback begin mutant=16 scenario=u-ORRN-m16-a2
+2026-12-06T11:17:14.117842914+00:00 tcase-delete begin index=3
+2026-12-06T11:17:14.142195399+00:00 tcase-delete end index=3 exit=0
+2026-12-06T11:17:14.144027383+00:00 rollback exemuta begin mutant=16
+2026-12-06T11:17:14.168599985+00:00 rollback exemuta end mutant=16 exit=0
+2026-12-06T11:17:14.172597598+00:00 {"rollback": {"scenario_id": "u-ORRN-m16-a2", "testset_removed": ["testset.txt", "testset_u-ORRN.txt"], "files_removed": ["scenarios/u-ORRN-m16-a2.scenario.json", "scenarios/u-ORRN-m16-a2.steps", "golden/u-ORRN-m16-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 3, "exemuta_exec_ok": true, "mutant_id": 16, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-12-06T11:17:14.174585803+00:00 {"equivalence": true, "mutant": 16, "model": "openai/gpt-6-luna"}
+2026-12-06T11:17:18.557711601+00:00 [u-ORRN] marked EQUIVALENT mutant 16
+2026-12-06T11:17:18.559740184+00:00 [u-ORRN] target=18 remaining=12
+2026-12-06T11:17:18.664457455+00:00 [u-ORRN] inspect begin mutant=18
+2026-12-06T11:17:18.669725005+00:00
 {
   "inspection": {
     "mutant_id": 18,
@@ -742,14 +703,16 @@
     "operator": "u-ORRN"
   }
 }
-2026-11-17T20:18:28.600178034+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
-2026-11-17T20:18:44.339200452+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 15732.170381001197}
-2026-11-17T20:18:44.551049632+00:00
+2026-12-06T11:17:18.671082163+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-12-06T11:17:40.503189172+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 21825.972897997417}
+2026-12-06T11:17:40.722668512+00:00 capture begin u-ORRN-m18-a1
+2026-12-06T11:17:40.743277586+00:00 capture end u-ORRN-m18-a1 exit=1 19ms
+2026-12-06T11:17:40.893764384+00:00
 {
   "iteration": 1,
-  "start_time": "2026-11-17T20:18:44.427764011+00:00",
-  "end_time": "2026-11-17T20:18:44.429662546+00:00",
-  "generation_ms": 15732.170381001197,
+  "start_time": "2026-12-06T11:17:40.596206466+00:00",
+  "end_time": "2026-12-06T11:17:40.745494276+00:00",
+  "generation_ms": 21825.972897997417,
   "execution_ms": 0.0,
   "function_under_testing": "join",
   "scenario_id": "u-ORRN-m18-a1",
@@ -757,12 +720,21 @@
     "id": "u-ORRN-m18-a1",
     "steps": [
       {
+        "call": "push",
+        "args": {
+          "value": 5
+        }
+      },
+      {
         "call": "join",
         "args": {
-          "above": null,
-          "below": null
-        },
-        "bind": null
+          "above": 0,
+          "below": 0
+        }
+      },
+      {
+        "call": "print_stack",
+        "args": {}
       }
     ],
     "observe": [
@@ -772,9 +744,9 @@
     ]
   },
   "proteum_tcase_index": null,
-  "rationality": "Get-on condition requires above >= NULL, i.e. above == NULL. Calling join with above = NULL and below = NULL: in the original, both if-guards fail (below == NULL and above == NULL) so the function returns without touching memory. In the mutant, the guard becomes (above >= (void*)0), which is true when above is NULL, so it executes above->below = below, dereferencing the NULL pointer and crashing with a segmentation fault. The original produces no output on any channel while the mutant terminates abnormally, so the two versions differ on stderr/return.",
+  "rationality": "Calling join with above = NULL (0) satisfies the Get-on condition, since NULL >= (void*)0 evaluates to true (0 >= 0). In the original, the guard 'above != NULL' is false, so 'above->below = below' is skipped and join returns harmlessly; the scenario then completes with push returning 1 and print_stack printing 'Bottom - up: 5'. In the mutant, the ORRN-mutated guard 'above >= (void*)0' is TRUE for a NULL pointer, so it executes 'above->below = below', dereferencing NULL and crashing with a segmentation fault. The original finishes normally with stdout output, while the mutant dies at join, yielding an abnormal return status, truncated/missing stdout, and crash evidence on stderr.",
   "validation": {
-    "original_runner_exit_code": null,
+    "original_runner_exit_code": 1,
     "original_runner_ok": false,
     "tcase_add_ok": false,
     "exemuta_exec_ok": false
@@ -785,37 +757,37 @@
     "collateral_kills": []
   },
   "tokens": {
-    "input": 1012,
-    "output": 1568,
-    "total": 2580,
+    "input": 1030,
+    "output": 4937,
+    "total": 5967,
     "cached": 0,
-    "reasoning": 1398,
+    "reasoning": 4704,
     "source": "provider"
   },
   "cost_usd": {
-    "input": 4.2504e-05,
-    "output": 0.000288512,
-    "total": 0.000331016,
+    "input": 0.0001236,
+    "output": 0.00187606,
+    "total": 0.00199966,
     "source": "provider"
   },
   "llm_name": "z-ai/glm-5.3-flash",
   "runner_ok": false,
-  "runner_output_tail": "u-ORRN-m18-a1.scenario.json: steps[0]: bind must be an identifier"
+  "runner_output_tail": "Results: 0 passed, 1 failed out of 1 total tests\nscenario: unknown call join\n"
 }
-2026-11-17T20:18:44.553142825+00:00 rollback begin mutant=18 scenario=u-ORRN-m18-a1
-2026-11-17T20:18:44.555300213+00:00 rollback exemuta begin mutant=18
-2026-11-17T20:18:44.580064229+00:00 rollback exemuta end mutant=18 exit=0
-2026-11-17T20:18:44.583666119+00:00 {"rollback": {"scenario_id": "u-ORRN-m18-a1", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 18, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
-2026-11-17T20:18:44.585370557+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
-2026-11-17T20:19:02.831231044+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 18238.832412986085}
-2026-11-17T20:19:03.026103022+00:00 capture begin u-ORRN-m18-a2
-2026-11-17T20:19:03.044717045+00:00 capture end u-ORRN-m18-a2 exit=1 17ms
-2026-11-17T20:19:03.179463419+00:00
+2026-12-06T11:17:40.895714111+00:00 rollback begin mutant=18 scenario=u-ORRN-m18-a1
+2026-12-06T11:17:40.897880135+00:00 rollback exemuta begin mutant=18
+2026-12-06T11:17:40.922061389+00:00 rollback exemuta end mutant=18 exit=0
+2026-12-06T11:17:40.925854877+00:00 {"rollback": {"scenario_id": "u-ORRN-m18-a1", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 18, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-12-06T11:17:40.927421582+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-12-06T11:17:46.913341600+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 5978.967786999419}
+2026-12-06T11:17:47.108287648+00:00 capture begin u-ORRN-m18-a2
+2026-12-06T11:17:47.127074920+00:00 capture end u-ORRN-m18-a2 exit=1 17ms
+2026-12-06T11:17:47.266160500+00:00
 {
   "iteration": 2,
-  "start_time": "2026-11-17T20:19:02.918506794+00:00",
-  "end_time": "2026-11-17T20:19:03.046771846+00:00",
-  "generation_ms": 18238.832412986085,
+  "start_time": "2026-12-06T11:17:46.995896817+00:00",
+  "end_time": "2026-12-06T11:17:47.129301963+00:00",
+  "generation_ms": 5978.967786999419,
   "execution_ms": 0.0,
   "function_under_testing": "join",
   "scenario_id": "u-ORRN-m18-a2",
@@ -837,7 +809,7 @@
     ]
   },
   "proteum_tcase_index": null,
-  "rationality": "With both pointers null, the original join does nothing. The mutant's >= 0 condition is true and attempts to write through above, exposing the mutant's null dereference.",
+  "rationality": "With both pointers null, the original join safely skips both dereferences. The mutant evaluates the changed >= condition as true for a null above pointer and then dereferences it, causing a failure.",
   "validation": {
     "original_runner_exit_code": 1,
     "original_runner_ok": false,
@@ -850,310 +822,64 @@
     "collateral_kills": []
   },
   "tokens": {
-    "input": 1098,
-    "output": 1300,
-    "total": 2398,
+    "input": 1141,
+    "output": 785,
+    "total": 1926,
     "cached": 0,
-    "reasoning": 1226,
+    "reasoning": 708,
     "source": "provider"
   },
   "cost_usd": {
-    "input": 0.000137175,
-    "output": 0.00065,
-    "total": 0.000787175,
+    "input": 0.00014255,
+    "output": 0.0003925,
+    "total": 0.00053505,
     "source": "provider"
   },
   "llm_name": "openai/gpt-6-luna",
   "runner_ok": false,
   "runner_output_tail": "Results: 0 passed, 1 failed out of 1 total tests\nscenario: unknown call join\n"
 }
-2026-11-17T20:19:03.181475514+00:00 rollback begin mutant=18 scenario=u-ORRN-m18-a2
-2026-11-17T20:19:03.183654691+00:00 rollback exemuta begin mutant=18
-2026-11-17T20:19:03.208469379+00:00 rollback exemuta end mutant=18 exit=0
-2026-11-17T20:19:03.211913351+00:00 {"rollback": {"scenario_id": "u-ORRN-m18-a2", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 18, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
-2026-11-17T20:19:03.213807865+00:00 {"equivalence": true, "mutant": 18, "model": "openai/gpt-6-luna"}
-2026-11-17T20:19:10.477252001+00:00 [u-ORRN] marked EQUIVALENT mutant 18
-2026-11-17T20:19:10.479218008+00:00 [u-ORRN] target=91 remaining=11
-2026-11-17T20:19:10.595076762+00:00 [u-ORRN] inspect begin mutant=91
-2026-11-17T20:19:10.601195987+00:00
+2026-12-06T11:17:47.268179167+00:00 rollback begin mutant=18 scenario=u-ORRN-m18-a2
+2026-12-06T11:17:47.270235533+00:00 rollback exemuta begin mutant=18
+2026-12-06T11:17:47.294241040+00:00 rollback exemuta end mutant=18 exit=0
+2026-12-06T11:17:47.297459710+00:00 {"rollback": {"scenario_id": "u-ORRN-m18-a2", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 18, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-12-06T11:17:47.299186905+00:00 {"equivalence": true, "mutant": 18, "model": "openai/gpt-6-luna"}
+2026-12-06T11:17:52.965625209+00:00 [u-ORRN] marked EQUIVALENT mutant 18
+2026-12-06T11:17:52.967650648+00:00 [u-ORRN] target=93 remaining=11
+2026-12-06T11:17:53.081976993+00:00 [u-ORRN] inspect begin mutant=93
+2026-12-06T11:17:53.087842666+00:00
 {
   "inspection": {
-    "mutant_id": 91,
+    "mutant_id": 93,
     "detected_function": "push",
     "get_on": "( (size <= 1) )",
     "operator": "u-ORRN"
   }
 }
-2026-11-17T20:19:10.603104891+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
-2026-11-17T20:24:21.596809075+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 310986.32954002824}
-2026-11-17T20:24:21.790623223+00:00 capture begin u-ORRN-m91-a1
-2026-11-17T20:24:22.449245210+00:00 capture end u-ORRN-m91-a1 exit=-11 657ms
-2026-11-17T20:24:22.584779315+00:00
+2026-12-06T11:17:53.089357621+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-12-06T11:18:53.238185860+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 60142.521681998915}
+2026-12-06T11:18:53.437778832+00:00 capture begin u-ORRN-m93-a1
+2026-12-06T11:18:53.909880403+00:00 capture end u-ORRN-m93-a1 exit=-11 470ms
+2026-12-06T11:18:54.047954851+00:00
 {
   "iteration": 1,
-  "start_time": "2026-11-17T20:24:21.682183753+00:00",
-  "end_time": "2026-11-17T20:24:22.451548287+00:00",
-  "generation_ms": 310986.32954002824,
+  "start_time": "2026-12-06T11:18:53.322183684+00:00",
+  "end_time": "2026-12-06T11:18:53.912228286+00:00",
+  "generation_ms": 60142.521681998915,
   "execution_ms": 0.0,
   "function_under_testing": "push",
-  "scenario_id": "u-ORRN-m91-a1",
+  "scenario_id": "u-ORRN-m93-a1",
   "scenario": {
-    "id": "u-ORRN-m91-a1",
+    "id": "u-ORRN-m93-a1",
     "steps": [
       {
         "call": "push",
         "args": {
-          "value": 10
-        }
-      },
-      {
-        "call": "push",
-        "args": {
-          "value": 20
-        }
-      },
-      {
-        "call": "pop",
-        "args": {}
-      },
-      {
-        "call": "push",
-        "args": {
-          "value": 30
+          "value": 5
         }
       },
       {
         "call": "removeBottom",
-        "args": {}
-      },
-      {
-        "call": "removeBottom",
-        "args": {}
-      },
-      {
-        "call": "removeBottom",
-        "args": {}
-      },
-      {
-        "call": "push",
-        "args": {
-          "value": 99
-        }
-      },
-      {
-        "call": "print_stack",
-        "args": {}
-      },
-      {
-        "call": "removeBottom",
-        "args": {}
-      }
-    ],
-    "observe": [
-      "return",
-      "stdout"
-    ]
-  },
-  "proteum_tcase_index": null,
-  "rationality": "push increments size before testing it, so `size == 1` (original) and `size <= 1` (mutant) differ only when push runs with size <= -1. Steps 1-4 build a two-node stack, pop the top (freeing its chunk), and push again so the new top node reuses the freed chunk; that node's never-initialized `above` field then holds stale non-NULL heap data instead of NULL. Steps 5-7 call removeBottom three times: the third executes while size is 0 but bottom still points at that stale node, so size is decremented to -1. Step 8's push then evaluates the mutated condition with size 0: the original (`size == 1`) leaves bottom unchanged (NULL), while the mutant (`size <= 1`) sets bottom to the new node. print_stack consequently reports the new element in the mutant but an empty stack in the original, and the final removeBottom returns 99 in the mutant while the original dereferences a NULL bottom, so stdout and the return channel differ.",
-  "validation": {
-    "original_runner_exit_code": -11,
-    "original_runner_ok": false,
-    "tcase_add_ok": false,
-    "exemuta_exec_ok": false
-  },
-  "outcome": {
-    "target_life": null,
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": 1052,
-    "output": 39754,
-    "total": 40806,
-    "cached": 0,
-    "reasoning": 39378,
-    "source": "provider"
-  },
-  "cost_usd": {
-    "input": 6.838e-05,
-    "output": 0.00954096,
-    "total": 0.00960934,
-    "source": "provider"
-  },
-  "llm_name": "z-ai/glm-5.3-flash",
-  "runner_ok": false
-}
-2026-11-17T20:24:22.586657066+00:00 rollback begin mutant=91 scenario=u-ORRN-m91-a1
-2026-11-17T20:24:22.588693442+00:00 rollback exemuta begin mutant=91
-2026-11-17T20:24:22.613534228+00:00 rollback exemuta end mutant=91 exit=0
-2026-11-17T20:24:22.617352675+00:00 {"rollback": {"scenario_id": "u-ORRN-m91-a1", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 91, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
-2026-11-17T20:24:22.619134058+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
-2026-11-17T20:24:58.615350292+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 35988.828212954104}
-2026-11-17T20:24:58.822265068+00:00 capture begin u-ORRN-m91-a2
-2026-11-17T20:24:59.487629756+00:00 capture end u-ORRN-m91-a2 exit=-11 663ms
-2026-11-17T20:24:59.619773294+00:00
-{
-  "iteration": 2,
-  "start_time": "2026-11-17T20:24:58.709049769+00:00",
-  "end_time": "2026-11-17T20:24:59.490239549+00:00",
-  "generation_ms": 35988.828212954104,
-  "execution_ms": 0.0,
-  "function_under_testing": "push",
-  "scenario_id": "u-ORRN-m91-a2",
-  "scenario": {
-    "id": "u-ORRN-m91-a2",
-    "steps": [
-      {
-        "call": "push",
-        "args": {
-          "value": 10
-        }
-      },
-      {
-        "call": "removeBottom",
-        "args": {}
-      },
-      {
-        "call": "push",
-        "args": {
-          "value": 20
-        }
-      },
-      {
-        "call": "removeBottom",
-        "args": {}
-      },
-      {
-        "call": "removeBottom",
-        "args": {}
-      },
-      {
-        "call": "push",
-        "args": {
-          "value": 30
-        }
-      },
-      {
-        "call": "removeBottom",
-        "args": {}
-      }
-    ],
-    "observe": [
-      "return"
-    ]
-  },
-  "proteum_tcase_index": null,
-  "rationality": "The removals drive size to -1 while leaving bottom pointing at the node containing 20. The final push increments size to 0, so the mutant's <= 1 condition replaces bottom with the new node, while the original's == 1 condition leaves bottom unchanged. The final removeBottom therefore returns 30 in the mutant and 20 in the original.",
-  "validation": {
-    "original_runner_exit_code": -11,
-    "original_runner_ok": false,
-    "tcase_add_ok": false,
-    "exemuta_exec_ok": false
-  },
-  "outcome": {
-    "target_life": null,
-    "target_killed": false,
-    "collateral_kills": []
-  },
-  "tokens": {
-    "input": 1243,
-    "output": 3017,
-    "total": 4260,
-    "cached": 0,
-    "reasoning": 2854,
-    "source": "provider"
-  },
-  "cost_usd": {
-    "input": 0.0001553,
-    "output": 0.0015085,
-    "total": 0.0016638,
-    "source": "provider"
-  },
-  "llm_name": "openai/gpt-6-luna",
-  "runner_ok": false
-}
-2026-11-17T20:24:59.621746792+00:00 rollback begin mutant=91 scenario=u-ORRN-m91-a2
-2026-11-17T20:24:59.623703535+00:00 rollback exemuta begin mutant=91
-2026-11-17T20:24:59.648583099+00:00 rollback exemuta end mutant=91 exit=0
-2026-11-17T20:24:59.652079737+00:00 {"rollback": {"scenario_id": "u-ORRN-m91-a2", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 91, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
-2026-11-17T20:24:59.653942351+00:00 {"equivalence": true, "mutant": 91, "model": "openai/gpt-6-luna"}
-2026-11-17T20:25:06.372989467+00:00 [u-ORRN] marked EQUIVALENT mutant 91
-2026-11-17T20:25:06.375102577+00:00 [u-ORRN] target=207 remaining=10
-2026-11-17T20:25:06.482655373+00:00 [u-ORRN] inspect begin mutant=207
-2026-11-17T20:25:06.488174788+00:00
-{
-  "inspection": {
-    "mutant_id": 207,
-    "detected_function": "pop",
-    "get_on": "( (top > ((void (*)) 0) ) )",
-    "operator": "u-ORRN"
-  }
-}
-2026-11-17T20:25:06.489752181+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
-2026-11-17T20:33:36.106817359+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 509610.2581110317}
-2026-11-17T20:33:36.301897650+00:00 capture begin u-ORRN-m207-a1
-2026-11-17T20:33:36.946590054+00:00 capture end u-ORRN-m207-a1 exit=-11 643ms
-2026-11-17T20:33:37.083800721+00:00
-{
-  "iteration": 1,
-  "start_time": "2026-11-17T20:33:36.193691178+00:00",
-  "end_time": "2026-11-17T20:33:36.949054145+00:00",
-  "generation_ms": 509610.2581110317,
-  "execution_ms": 0.0,
-  "function_under_testing": "pop",
-  "scenario_id": "u-ORRN-m207-a1",
-  "scenario": {
-    "id": "u-ORRN-m207-a1",
-    "steps": [
-      {
-        "call": "push",
-        "args": {
-          "value": 1
-        }
-      },
-      {
-        "call": "push",
-        "args": {
-          "value": 2
-        }
-      },
-      {
-        "call": "push",
-        "args": {
-          "value": 3
-        }
-      },
-      {
-        "call": "pop",
-        "args": {}
-      },
-      {
-        "call": "print_stack",
-        "args": {}
-      },
-      {
-        "call": "pop",
-        "args": {}
-      },
-      {
-        "call": "print_stack",
-        "args": {}
-      },
-      {
-        "call": "pop",
-        "args": {}
-      },
-      {
-        "call": "print_stack",
-        "args": {}
-      },
-      {
-        "call": "isEmpty",
-        "args": {}
-      },
-      {
-        "call": "pop",
         "args": {}
       },
       {
@@ -1163,15 +889,25 @@
         }
       },
       {
-        "call": "print_stack",
-        "args": {}
-      },
-      {
         "call": "pop",
         "args": {}
       },
       {
+        "call": "removeBottom",
+        "args": {}
+      },
+      {
+        "call": "push",
+        "args": {
+          "value": 9
+        }
+      },
+      {
         "call": "print_stack",
+        "args": {}
+      },
+      {
+        "call": "removeBottom",
         "args": {}
       }
     ],
@@ -1182,7 +918,7 @@
     ]
   },
   "proteum_tcase_index": null,
-  "rationality": "The scenario drives pop() repeatedly so the mutated guard `top > (void*)0` is decided with top in both states that can separate `>` from `!=`. Steps 1-3 build a three-node list; step 4 pops with top landing on the live node below, where the original takes the then-branch (frees the popped node, clears top->above); if the mutant's relational test judges that live pointer differently it skips the free/unlink and leaves bottom->above aimed at the popped node, which print_stack (step 5) then walks, printing the popped value again or faulting. The decisive case is step 8, popping the final element: top becomes NULL, the original evaluates `top != NULL` as false, takes the else-branch (bottom = NULL) and keeps running, while the mutant must evaluate `top > (void*)0` on a null pointer - exactly the boundary where `>` departs from `!=`; if it reads the null top as passing, it executes free(top->above) and top->above = NULL through a null pointer and dies (stderr), and if it reads a live node as failing it strands bottom. Steps 9-15 (print_stack, isEmpty, pop on the drained stack, repush 7, pop, print_stack) propagate any divergence in bottom/top/size into stdout text and return values, so any difference between `top != NULL` and `top > (void*)0` at the guard surfaces on the return, stdout, or stderr channel.",
+  "rationality": "The mutant guard 'size <= 1' differs from 'size == 1' only when size==0 at the check, i.e. size==-1 on entry; the only unguarded decrement is removeBottom. push(5) then removeBottom() empties the stack but leaves top pointing at the orphaned node N1 with size==0. push(7) (size==1, so both versions agree) links N1 below the new bottom N2. pop() then takes the top!=NULL branch, freeing N2 while bottom still points at it, leaving size==0 with a dangling bottom. removeBottom() reads that freed-but-mapped node without crashing and drives size to -1. Now push(9) evaluates the mutated condition with size==0: only the mutant installs the new node as bottom. print_stack() therefore lists '9' in the mutant but an empty stack in the original, and the final removeBottom() returns 9 in the mutant while the original dereferences a NULL/stale bottom and crashes.",
   "validation": {
     "original_runner_exit_code": -11,
     "original_runner_ok": false,
@@ -1195,56 +931,56 @@
     "collateral_kills": []
   },
   "tokens": {
-    "input": 1063,
-    "output": 26834,
-    "total": 27897,
+    "input": 1092,
+    "output": 17976,
+    "total": 19068,
     "cached": 0,
-    "reasoning": 26308,
+    "reasoning": 17621,
     "source": "provider"
   },
   "cost_usd": {
-    "input": 9.40755e-05,
-    "output": 0.00791603,
-    "total": 0.0080101055,
+    "input": 0.0001638,
+    "output": 0.008988,
+    "total": 0.0091518,
     "source": "provider"
   },
   "llm_name": "z-ai/glm-5.3-flash",
   "runner_ok": false
 }
-2026-11-17T20:33:37.085867149+00:00 rollback begin mutant=207 scenario=u-ORRN-m207-a1
-2026-11-17T20:33:37.087963033+00:00 rollback exemuta begin mutant=207
-2026-11-17T20:33:37.112779067+00:00 rollback exemuta end mutant=207 exit=0
-2026-11-17T20:33:37.116358291+00:00 {"rollback": {"scenario_id": "u-ORRN-m207-a1", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 207, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
-2026-11-17T20:33:37.118060058+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
-2026-11-17T20:34:13.832364886+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 36706.90174296033}
-2026-11-17T20:34:14.027394572+00:00 capture begin u-ORRN-m207-a2
-2026-11-17T20:34:14.046214073+00:00 capture end u-ORRN-m207-a2 exit=0 17ms
-2026-11-17T20:34:14.049715595+00:00 tcase-add begin u-ORRN-m207-a2
-2026-11-17T20:34:14.108019919+00:00 tcase-add end u-ORRN-m207-a2 exit=0 56ms
-2026-11-17T20:34:14.111281181+00:00 exemuta begin mutant=207
-2026-11-17T20:34:14.393923620+00:00 exemuta end mutant=207 exit=0 281ms
-2026-11-17T20:34:14.533166731+00:00
+2026-12-06T11:18:54.049993921+00:00 rollback begin mutant=93 scenario=u-ORRN-m93-a1
+2026-12-06T11:18:54.051833870+00:00 rollback exemuta begin mutant=93
+2026-12-06T11:18:54.075684991+00:00 rollback exemuta end mutant=93 exit=0
+2026-12-06T11:18:54.079095476+00:00 {"rollback": {"scenario_id": "u-ORRN-m93-a1", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 93, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-12-06T11:18:54.080651382+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-12-06T11:19:16.579018963+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 22491.428706998704}
+2026-12-06T11:19:16.775763901+00:00 capture begin u-ORRN-m93-a2
+2026-12-06T11:19:17.255524961+00:00 capture end u-ORRN-m93-a2 exit=-11 478ms
+2026-12-06T11:19:17.397133972+00:00
 {
   "iteration": 2,
-  "start_time": "2026-11-17T20:34:13.920977183+00:00",
-  "end_time": "2026-11-17T20:34:14.397206055+00:00",
-  "generation_ms": 36706.90174296033,
-  "execution_ms": 280.6275620823726,
-  "function_under_testing": "pop",
-  "scenario_id": "u-ORRN-m207-a2",
+  "start_time": "2026-12-06T11:19:16.662599330+00:00",
+  "end_time": "2026-12-06T11:19:17.258290910+00:00",
+  "generation_ms": 22491.428706998704,
+  "execution_ms": 0.0,
+  "function_under_testing": "push",
+  "scenario_id": "u-ORRN-m93-a2",
   "scenario": {
-    "id": "u-ORRN-m207-a2",
+    "id": "u-ORRN-m93-a2",
     "steps": [
       {
         "call": "push",
         "args": {
-          "value": 17
+          "value": 5
         }
+      },
+      {
+        "call": "removeBottom",
+        "args": {}
       },
       {
         "call": "push",
         "args": {
-          "value": 29
+          "value": 7
         }
       },
       {
@@ -1252,7 +988,142 @@
         "args": {}
       },
       {
+        "call": "removeBottom",
+        "args": {}
+      },
+      {
+        "call": "push",
+        "args": {
+          "value": 9
+        }
+      },
+      {
         "call": "print_stack",
+        "args": {}
+      }
+    ],
+    "observe": [
+      "stdout",
+      "stderr"
+    ]
+  },
+  "proteum_tcase_index": null,
+  "rationality": "The second removeBottom decrements size from 0 to -1; the following push increments it to 0, reaching the mutant\u2019s size <= 1 condition while the original size == 1 condition is false. Printing the stack observes the resulting bottom-pointer difference.",
+  "validation": {
+    "original_runner_exit_code": -11,
+    "original_runner_ok": false,
+    "tcase_add_ok": false,
+    "exemuta_exec_ok": false
+  },
+  "outcome": {
+    "target_life": null,
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 1259,
+    "output": 3529,
+    "total": 4788,
+    "cached": 0,
+    "reasoning": 3385,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.0001573,
+    "output": 0.0017645,
+    "total": 0.0019218,
+    "source": "provider"
+  },
+  "llm_name": "openai/gpt-6-luna",
+  "runner_ok": false
+}
+2026-12-06T11:19:17.399019259+00:00 rollback begin mutant=93 scenario=u-ORRN-m93-a2
+2026-12-06T11:19:17.400924146+00:00 rollback exemuta begin mutant=93
+2026-12-06T11:19:17.425270951+00:00 rollback exemuta end mutant=93 exit=0
+2026-12-06T11:19:17.428502723+00:00 {"rollback": {"scenario_id": "u-ORRN-m93-a2", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 93, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-12-06T11:19:17.430008884+00:00 {"equivalence": true, "mutant": 93, "model": "openai/gpt-6-luna"}
+2026-12-06T11:19:22.180577695+00:00 [u-ORRN] marked EQUIVALENT mutant 93
+2026-12-06T11:19:22.182660927+00:00 [u-ORRN] target=219 remaining=10
+2026-12-06T11:19:22.295537017+00:00 [u-ORRN] inspect begin mutant=219
+2026-12-06T11:19:22.300824504+00:00
+{
+  "inspection": {
+    "mutant_id": 219,
+    "detected_function": "pop",
+    "get_on": "( (top > ((void (*)) 0) ) )",
+    "operator": "u-ORRN"
+  }
+}
+2026-12-06T11:19:22.302174793+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-12-06T11:23:03.334865116+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 221026.49988099438}
+2026-12-06T11:23:03.524239466+00:00 capture begin u-ORRN-m219-a1
+2026-12-06T11:23:03.543743946+00:00 capture end u-ORRN-m219-a1 exit=0 18ms
+2026-12-06T11:23:03.547716398+00:00 tcase-add begin u-ORRN-m219-a1
+2026-12-06T11:23:03.609112936+00:00 tcase-add end u-ORRN-m219-a1 exit=0 60ms
+2026-12-06T11:23:03.612576988+00:00 exemuta begin mutant=219
+2026-12-06T11:23:03.911945548+00:00 exemuta end mutant=219 exit=0 297ms
+2026-12-06T11:23:04.048215191+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-12-06T11:23:03.413753604+00:00",
+  "end_time": "2026-12-06T11:23:03.915711690+00:00",
+  "generation_ms": 221026.49988099438,
+  "execution_ms": 297.41838699555956,
+  "function_under_testing": "pop",
+  "scenario_id": "u-ORRN-m219-a1",
+  "scenario": {
+    "id": "u-ORRN-m219-a1",
+    "steps": [
+      {
+        "call": "push",
+        "args": {
+          "value": 7
+        }
+      },
+      {
+        "call": "push",
+        "args": {
+          "value": 9
+        }
+      },
+      {
+        "call": "pop",
+        "args": {}
+      },
+      {
+        "call": "pop",
+        "args": {}
+      },
+      {
+        "call": "pop",
+        "args": {}
+      },
+      {
+        "call": "push",
+        "args": {
+          "value": 4
+        }
+      },
+      {
+        "call": "removeBottom",
+        "args": {}
+      },
+      {
+        "call": "push",
+        "args": {
+          "value": 5
+        }
+      },
+      {
+        "call": "pop",
+        "args": {}
+      },
+      {
+        "call": "pop",
+        "args": {}
+      },
+      {
+        "call": "pop",
         "args": {}
       }
     ],
@@ -1263,7 +1134,7 @@
     ]
   },
   "proteum_tcase_index": 3,
-  "rationality": "Popping from a two-element stack reaches the mutated pointer comparison with top still non-null; the return value and remaining stack output expose any difference in how that condition is evaluated.",
+  "rationality": "The mutated condition (top > (void*)0) is only evaluated inside pop when !isEmpty(), so the scenario drives pop through both branch outcomes: two pushes then a pop reaches the condition with top non-NULL (then-branch, free(top->above)), the next pop reaches it with top == NULL (else-branch, bottom = top), and a third pop exercises the empty-stack path. removeBottom is then used to desynchronize size/top/bottom (it leaves top dangling while zeroing size), and a subsequent push rebuilds a list whose below-chain still contains the stale node, so the following pops re-enter the mutated comparison under inconsistent top/bottom/size states. Any divergence in how the mutant evaluates the guard (top > NULL instead of top != NULL) propagates into a different returned value, different 'Stack is empty' output, or a different crash on stdout/return/stderr, while all three channels are observed to catch it.",
   "validation": {
     "original_runner_exit_code": 0,
     "original_runner_ok": true,
@@ -1276,77 +1147,172 @@
     "collateral_kills": []
   },
   "tokens": {
-    "input": 1314,
-    "output": 2753,
-    "total": 4067,
+    "input": 1082,
+    "output": 127343,
+    "total": 128425,
     "cached": 0,
-    "reasoning": 2654,
+    "reasoning": 126987,
     "source": "provider"
   },
   "cost_usd": {
-    "input": 0.000164175,
-    "output": 0.0013765,
-    "total": 0.001540675,
+    "input": 0.00012984,
+    "output": 0.0509372,
+    "total": 0.05106704,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-12-06T11:23:04.050123182+00:00 rollback begin mutant=219 scenario=u-ORRN-m219-a1
+2026-12-06T11:23:04.053164939+00:00 tcase-delete begin index=3
+2026-12-06T11:23:04.077724919+00:00 tcase-delete end index=3 exit=0
+2026-12-06T11:23:04.079592964+00:00 rollback exemuta begin mutant=219
+2026-12-06T11:23:04.104510776+00:00 rollback exemuta end mutant=219 exit=0
+2026-12-06T11:23:04.108110617+00:00 {"rollback": {"scenario_id": "u-ORRN-m219-a1", "testset_removed": ["testset.txt", "testset_u-ORRN.txt"], "files_removed": ["scenarios/u-ORRN-m219-a1.scenario.json", "scenarios/u-ORRN-m219-a1.steps", "golden/u-ORRN-m219-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 3, "exemuta_exec_ok": true, "mutant_id": 219, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-12-06T11:23:04.109757679+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-12-06T11:23:21.746018644+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 17629.56564000342}
+2026-12-06T11:23:21.949682434+00:00 capture begin u-ORRN-m219-a2
+2026-12-06T11:23:22.429363757+00:00 capture end u-ORRN-m219-a2 exit=-11 478ms
+2026-12-06T11:23:22.570735934+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-12-06T11:23:21.829388505+00:00",
+  "end_time": "2026-12-06T11:23:22.431903902+00:00",
+  "generation_ms": 17629.56564000342,
+  "execution_ms": 0.0,
+  "function_under_testing": "pop",
+  "scenario_id": "u-ORRN-m219-a2",
+  "scenario": {
+    "id": "u-ORRN-m219-a2",
+    "steps": [
+      {
+        "call": "push",
+        "args": {
+          "value": 17
+        }
+      },
+      {
+        "call": "removeBottom",
+        "args": {}
+      },
+      {
+        "call": "push",
+        "args": {
+          "value": 23
+        }
+      },
+      {
+        "call": "pop",
+        "args": {}
+      },
+      {
+        "call": "print_stack",
+        "args": {}
+      }
+    ],
+    "observe": [
+      "return",
+      "stdout",
+      "stderr"
+    ]
+  },
+  "proteum_tcase_index": null,
+  "rationality": "After removeBottom leaves the prior top link in place, the new push links through it. The pop then evaluates the mutated pointer comparison with a non-null top, exercising the changed condition and exposing any resulting difference in stack behavior.",
+  "validation": {
+    "original_runner_exit_code": -11,
+    "original_runner_ok": false,
+    "tcase_add_ok": false,
+    "exemuta_exec_ok": false
+  },
+  "outcome": {
+    "target_life": null,
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 1283,
+    "output": 2522,
+    "total": 3805,
+    "cached": 0,
+    "reasoning": 2404,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.0001603,
+    "output": 0.001261,
+    "total": 0.0014213,
     "source": "provider"
   },
   "llm_name": "openai/gpt-6-luna",
-  "runner_ok": true
+  "runner_ok": false
 }
-2026-11-17T20:34:14.535355468+00:00 rollback begin mutant=207 scenario=u-ORRN-m207-a2
-2026-11-17T20:34:14.538260899+00:00 tcase-delete begin index=3
-2026-11-17T20:34:14.563510878+00:00 tcase-delete end index=3 exit=0
-2026-11-17T20:34:14.565568620+00:00 rollback exemuta begin mutant=207
-2026-11-17T20:34:14.590522557+00:00 rollback exemuta end mutant=207 exit=0
-2026-11-17T20:34:14.594362462+00:00 {"rollback": {"scenario_id": "u-ORRN-m207-a2", "testset_removed": ["testset.txt", "testset_u-ORRN.txt"], "files_removed": ["scenarios/u-ORRN-m207-a2.scenario.json", "scenarios/u-ORRN-m207-a2.steps", "golden/u-ORRN-m207-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 3, "exemuta_exec_ok": true, "mutant_id": 207, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
-2026-11-17T20:34:14.596288146+00:00 {"equivalence": true, "mutant": 207, "model": "openai/gpt-6-luna"}
-2026-11-17T20:34:21.539512201+00:00 [u-ORRN] marked EQUIVALENT mutant 207
-2026-11-17T20:34:21.541343932+00:00 [u-ORRN] target=209 remaining=9
-2026-11-17T20:34:21.652337402+00:00 [u-ORRN] inspect begin mutant=209
-2026-11-17T20:34:21.658240879+00:00
+2026-12-06T11:23:22.572717430+00:00 rollback begin mutant=219 scenario=u-ORRN-m219-a2
+2026-12-06T11:23:22.574848725+00:00 rollback exemuta begin mutant=219
+2026-12-06T11:23:22.598756727+00:00 rollback exemuta end mutant=219 exit=0
+2026-12-06T11:23:22.601963988+00:00 {"rollback": {"scenario_id": "u-ORRN-m219-a2", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 219, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-12-06T11:23:22.603507752+00:00 {"equivalence": true, "mutant": 219, "model": "openai/gpt-6-luna"}
+2026-12-06T11:23:27.167583649+00:00 [u-ORRN] marked EQUIVALENT mutant 219
+2026-12-06T11:23:27.169817439+00:00 [u-ORRN] target=221 remaining=9
+2026-12-06T11:23:27.285360140+00:00 [u-ORRN] inspect begin mutant=221
+2026-12-06T11:23:27.290819876+00:00
 {
   "inspection": {
-    "mutant_id": 209,
+    "mutant_id": 221,
     "detected_function": "pop",
     "get_on": "( (top >= ((void (*)) 0) ) )",
     "operator": "u-ORRN"
   }
 }
-2026-11-17T20:34:21.659724982+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
-2026-11-17T20:34:27.245120504+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 5578.037915984169}
-2026-11-17T20:34:27.436235998+00:00 capture begin u-ORRN-m209-a1
-2026-11-17T20:34:27.454511219+00:00 capture end u-ORRN-m209-a1 exit=0 17ms
-2026-11-17T20:34:27.458087171+00:00 tcase-add begin u-ORRN-m209-a1
-2026-11-17T20:34:27.513886602+00:00 tcase-add end u-ORRN-m209-a1 exit=0 54ms
-2026-11-17T20:34:27.516876759+00:00 exemuta begin mutant=209
-2026-11-17T20:34:28.393835818+00:00 exemuta end mutant=209 exit=0 875ms
-2026-11-17T20:34:28.397549173+00:00 collateral begin 319-319
-2026-11-17T20:34:28.653598238+00:00 collateral end 319-319 exit=0 254ms
-2026-11-17T20:34:28.657631389+00:00 collateral begin 321-321
-2026-11-17T20:34:28.989782876+00:00 collateral end 321-321 exit=0 330ms
-2026-11-17T20:34:28.992984692+00:00 collateral begin 364-368
-2026-11-17T20:34:29.017362042+00:00 collateral end 364-368 exit=0 22ms
-2026-11-17T20:34:29.020852472+00:00 collateral begin 418-418
-2026-11-17T20:34:29.045517963+00:00 collateral end 418-418 exit=0 22ms
-2026-11-17T20:34:29.182157950+00:00
+2026-12-06T11:23:27.292266907+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-12-06T11:23:55.801437582+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 28502.605928995763}
+2026-12-06T11:23:55.997714397+00:00 capture begin u-ORRN-m221-a1
+2026-12-06T11:23:56.017885237+00:00 capture end u-ORRN-m221-a1 exit=0 18ms
+2026-12-06T11:23:56.021762465+00:00 tcase-add begin u-ORRN-m221-a1
+2026-12-06T11:23:56.080909786+00:00 tcase-add end u-ORRN-m221-a1 exit=0 57ms
+2026-12-06T11:23:56.084021681+00:00 exemuta begin mutant=221
+2026-12-06T11:23:56.815818988+00:00 exemuta end mutant=221 exit=0 730ms
+2026-12-06T11:23:56.818900502+00:00 collateral begin 331-331
+2026-12-06T11:23:57.093359459+00:00 collateral end 331-331 exit=0 273ms
+2026-12-06T11:23:57.096725076+00:00 collateral begin 333-333
+2026-12-06T11:23:57.364303087+00:00 collateral end 333-333 exit=0 266ms
+2026-12-06T11:23:57.367729896+00:00 collateral begin 376-380
+2026-12-06T11:23:57.391626836+00:00 collateral end 376-380 exit=0 22ms
+2026-12-06T11:23:57.395111260+00:00 collateral begin 430-430
+2026-12-06T11:23:57.715851076+00:00 collateral end 430-430 exit=0 319ms
+2026-12-06T11:23:57.857404524+00:00
 {
   "iteration": 1,
-  "start_time": "2026-11-17T20:34:27.331095733+00:00",
-  "end_time": "2026-11-17T20:34:29.049049035+00:00",
-  "generation_ms": 5578.037915984169,
-  "execution_ms": 1504.4474171008915,
+  "start_time": "2026-12-06T11:23:55.884881809+00:00",
+  "end_time": "2026-12-06T11:23:57.719238029+00:00",
+  "generation_ms": 28502.605928995763,
+  "execution_ms": 1609.8426609896705,
   "function_under_testing": "pop",
-  "scenario_id": "u-ORRN-m209-a1",
+  "scenario_id": "u-ORRN-m221-a1",
   "scenario": {
-    "id": "u-ORRN-m209-a1",
+    "id": "u-ORRN-m221-a1",
     "steps": [
       {
         "call": "push",
         "args": {
-          "value": 5
+          "value": 1
+        }
+      },
+      {
+        "call": "push",
+        "args": {
+          "value": 2
         }
       },
       {
         "call": "pop",
+        "args": {}
+      },
+      {
+        "call": "pop",
+        "args": {}
+      },
+      {
+        "call": "print_stack",
         "args": {}
       }
     ],
@@ -1357,7 +1323,7 @@
     ]
   },
   "proteum_tcase_index": 3,
-  "rationality": "push(5) creates a single-node stack where top == bottom. pop() then executes top = top->below, making top NULL. In the original, the guard (top != NULL) is false, so the else branch sets bottom = NULL and pop returns 5. In the mutant, the guard (top >= (void*)0) is TRUE even when top is NULL, so it evaluates free(top->above), dereferencing the NULL pointer and crashing. The original returns 5 on the return channel while the mutant aborts, producing a difference on return/stderr.",
+  "rationality": "After two pushes, top is node2 with node2->below = node1. The first pop leaves top = node1 (non-NULL), so the injected test (top >= NULL) behaves exactly like the original (top != NULL): both free node2 and return 2. The second pop executes top = top->below with node1->below == NULL, so the get-on expression is evaluated with top == NULL. NULL >= NULL is true, so the mutant enters the then-branch and evaluates top->above for free, dereferencing a NULL pointer and crashing; the original takes the else branch (bottom = NULL) and returns 1. The original then reaches print_stack and emits 'Bottom - up:', which the mutant never produces, so the runs differ on return (1 vs no return/crash), on stdout, and on stderr.",
   "validation": {
     "original_runner_exit_code": 0,
     "original_runner_ok": true,
@@ -1370,63 +1336,63 @@
     "collateral_kills": []
   },
   "tokens": {
-    "input": 1063,
-    "output": 1495,
-    "total": 2558,
+    "input": 1082,
+    "output": 6495,
+    "total": 7577,
     "cached": 0,
-    "reasoning": 1327,
+    "reasoning": 6254,
     "source": "provider"
   },
   "cost_usd": {
-    "input": 0.00015945,
-    "output": 0.0007475,
-    "total": 0.00090695,
+    "input": 7.033e-05,
+    "output": 0.0015588,
+    "total": 0.00162913,
     "source": "provider"
   },
   "llm_name": "z-ai/glm-5.3-flash",
   "runner_ok": true
 }
-2026-11-17T20:34:29.456928237+00:00
-{"mutant_number": 209, "status": "KILLED", "generation_ms": 5578.038, "execution_ms": 1504.447, "duration_ms": 7082.485, "number_of_iterations": 1}
-{"path": "/home/auri/insync/Documents/LaTeX/unpublished/mtd-cunit/programs-v1/Stack/mutants/u-ORRN.txt", "removed": [209], "missing": [], "remaining": 8}
-{"mutant_id": 209, "finalized": true, "removed": [209], "equivalent": false, "equivalent_mark": null}
-2026-11-17T20:34:29.458634049+00:00 [u-ORRN] KILLED mutant 209 with model z-ai/glm-5.3-flash collateral=0
-2026-11-17T20:34:29.460463540+00:00 [u-ORRN] target=319 remaining=8
-2026-11-17T20:34:29.569582765+00:00 [u-ORRN] inspect begin mutant=319
-2026-11-17T20:34:29.575397426+00:00
+2026-12-06T11:23:58.145752410+00:00
+{"mutant_number": 221, "status": "KILLED", "generation_ms": 28502.606, "execution_ms": 1609.843, "duration_ms": 30112.449, "number_of_iterations": 1}
+{"path": "/home/auri/insync-amrv/Documents/LaTeX/unpublished/mtd-cunit/programs-v1/Stack/mutants/u-ORRN.txt", "removed": [221], "missing": [], "remaining": 8}
+{"mutant_id": 221, "finalized": true, "removed": [221], "equivalent": false, "equivalent_mark": null}
+2026-12-06T11:23:58.147418483+00:00 [u-ORRN] KILLED mutant 221 with model z-ai/glm-5.3-flash collateral=0
+2026-12-06T11:23:58.149146403+00:00 [u-ORRN] target=331 remaining=8
+2026-12-06T11:23:58.262939908+00:00 [u-ORRN] inspect begin mutant=331
+2026-12-06T11:23:58.268627471+00:00
 {
   "inspection": {
-    "mutant_id": 319,
+    "mutant_id": 331,
     "detected_function": "isEmpty",
     "get_on": "( (size < 0) )",
     "operator": "u-ORRN"
   }
 }
-2026-11-17T20:34:29.576840854+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
-2026-11-17T20:34:32.980237965+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 3396.1938669672236}
-2026-11-17T20:34:33.168120442+00:00 capture begin u-ORRN-m319-a1
-2026-11-17T20:34:33.186471438+00:00 capture end u-ORRN-m319-a1 exit=0 17ms
-2026-11-17T20:34:33.189915882+00:00 tcase-add begin u-ORRN-m319-a1
-2026-11-17T20:34:33.246229660+00:00 tcase-add end u-ORRN-m319-a1 exit=0 54ms
-2026-11-17T20:34:33.249496305+00:00 exemuta begin mutant=319
-2026-11-17T20:34:33.538345657+00:00 exemuta end mutant=319 exit=0 287ms
-2026-11-17T20:34:33.542012799+00:00 collateral begin 321-321
-2026-11-17T20:34:33.839470231+00:00 collateral end 321-321 exit=0 295ms
-2026-11-17T20:34:33.843912431+00:00 collateral begin 364-368
-2026-11-17T20:34:33.868930569+00:00 collateral end 364-368 exit=0 23ms
-2026-11-17T20:34:33.873293422+00:00 collateral begin 418-418
-2026-11-17T20:34:33.898379306+00:00 collateral end 418-418 exit=0 23ms
-2026-11-17T20:34:34.061178287+00:00
+2026-12-06T11:23:58.270051910+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-12-06T11:24:04.316837373+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 6039.713047997793}
+2026-12-06T11:24:04.509338755+00:00 capture begin u-ORRN-m331-a1
+2026-12-06T11:24:04.526744846+00:00 capture end u-ORRN-m331-a1 exit=0 16ms
+2026-12-06T11:24:04.530566499+00:00 tcase-add begin u-ORRN-m331-a1
+2026-12-06T11:24:04.589301584+00:00 tcase-add end u-ORRN-m331-a1 exit=0 57ms
+2026-12-06T11:24:04.592585007+00:00 exemuta begin mutant=331
+2026-12-06T11:24:04.893112186+00:00 exemuta end mutant=331 exit=0 299ms
+2026-12-06T11:24:04.896805329+00:00 collateral begin 333-333
+2026-12-06T11:24:05.178533775+00:00 collateral end 333-333 exit=0 280ms
+2026-12-06T11:24:05.182362901+00:00 collateral begin 376-380
+2026-12-06T11:24:05.206669321+00:00 collateral end 376-380 exit=0 23ms
+2026-12-06T11:24:05.210085418+00:00 collateral begin 430-430
+2026-12-06T11:24:05.234154241+00:00 collateral end 430-430 exit=0 22ms
+2026-12-06T11:24:05.380471288+00:00
 {
   "iteration": 1,
-  "start_time": "2026-11-17T20:34:33.065388083+00:00",
-  "end_time": "2026-11-17T20:34:33.902549782+00:00",
-  "generation_ms": 3396.1938669672236,
-  "execution_ms": 627.7477911207825,
+  "start_time": "2026-12-06T11:24:04.399691266+00:00",
+  "end_time": "2026-12-06T11:24:05.237473107+00:00",
+  "generation_ms": 6039.713047997793,
+  "execution_ms": 623.8393840103527,
   "function_under_testing": "isEmpty",
-  "scenario_id": "u-ORRN-m319-a1",
+  "scenario_id": "u-ORRN-m331-a1",
   "scenario": {
-    "id": "u-ORRN-m319-a1",
+    "id": "u-ORRN-m331-a1",
     "steps": [
       {
         "call": "isEmpty",
@@ -1438,7 +1404,7 @@
     ]
   },
   "proteum_tcase_index": 4,
-  "rationality": "The global size is initialized to 0 and no prior calls change it. The original isEmpty checks size == 0 and returns 1, while the mutant checks (size < 0), which is false, so it returns 0. The differing return values on the return channel kill the mutant.",
+  "rationality": "The program starts with size == 0 and no stack elements. Calling isEmpty as the very first operation evaluates the mutated condition (size < 0), which is false, so the mutant returns 0. The original checks size == 0, which is true, so it returns 1. The return channel therefore differs (1 vs 0) on the first call, killing the mutant.",
   "validation": {
     "original_runner_exit_code": 0,
     "original_runner_ok": true,
@@ -1451,59 +1417,63 @@
     "collateral_kills": []
   },
   "tokens": {
-    "input": 984,
-    "output": 509,
-    "total": 1493,
+    "input": 1002,
+    "output": 1708,
+    "total": 2710,
     "cached": 0,
-    "reasoning": 419,
+    "reasoning": 1599,
     "source": "provider"
   },
   "cost_usd": {
-    "input": 0.0001107,
-    "output": 0.000190875,
-    "total": 0.000301575,
+    "input": 4.2084e-05,
+    "output": 0.000314272,
+    "total": 0.000356356,
     "source": "provider"
   },
   "llm_name": "z-ai/glm-5.3-flash",
   "runner_ok": true
 }
-2026-11-17T20:34:34.338101467+00:00
-{"mutant_number": 319, "status": "KILLED", "generation_ms": 3396.194, "execution_ms": 627.748, "duration_ms": 4023.942, "number_of_iterations": 1}
-{"path": "/home/auri/insync/Documents/LaTeX/unpublished/mtd-cunit/programs-v1/Stack/mutants/u-ORRN.txt", "removed": [319], "missing": [], "remaining": 7}
-{"mutant_id": 319, "finalized": true, "removed": [319], "equivalent": false, "equivalent_mark": null}
-2026-11-17T20:34:34.339867290+00:00 [u-ORRN] KILLED mutant 319 with model z-ai/glm-5.3-flash collateral=0
-2026-11-17T20:34:34.341688354+00:00 [u-ORRN] target=321 remaining=7
-2026-11-17T20:34:34.450235000+00:00 [u-ORRN] inspect begin mutant=321
-2026-11-17T20:34:34.455569728+00:00
+2026-12-06T11:24:05.658928706+00:00
+{"mutant_number": 331, "status": "KILLED", "generation_ms": 6039.713, "execution_ms": 623.839, "duration_ms": 6663.552, "number_of_iterations": 1}
+{"path": "/home/auri/insync-amrv/Documents/LaTeX/unpublished/mtd-cunit/programs-v1/Stack/mutants/u-ORRN.txt", "removed": [331], "missing": [], "remaining": 7}
+{"mutant_id": 331, "finalized": true, "removed": [331], "equivalent": false, "equivalent_mark": null}
+2026-12-06T11:24:05.660672988+00:00 [u-ORRN] KILLED mutant 331 with model z-ai/glm-5.3-flash collateral=0
+2026-12-06T11:24:05.662316751+00:00 [u-ORRN] target=333 remaining=7
+2026-12-06T11:24:05.769822606+00:00 [u-ORRN] inspect begin mutant=333
+2026-12-06T11:24:05.775290155+00:00
 {
   "inspection": {
-    "mutant_id": 321,
+    "mutant_id": 333,
     "detected_function": "isEmpty",
     "get_on": "( (size <= 0) )",
     "operator": "u-ORRN"
   }
 }
-2026-11-17T20:34:34.457127804+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
-2026-11-17T20:37:26.825211952+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 172361.22536100447}
-2026-11-17T20:37:27.008319317+00:00 capture begin u-ORRN-m321-a1
-2026-11-17T20:37:27.664968204+00:00 capture end u-ORRN-m321-a1 exit=-11 654ms
-2026-11-17T20:37:27.808554853+00:00
+2026-12-06T11:24:05.776760716+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-12-06T11:25:16.992567889+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 71209.36519899988}
+2026-12-06T11:25:17.191468567+00:00 capture begin u-ORRN-m333-a1
+2026-12-06T11:25:17.708307285+00:00 capture end u-ORRN-m333-a1 exit=-11 515ms
+2026-12-06T11:25:17.852147184+00:00
 {
   "iteration": 1,
-  "start_time": "2026-11-17T20:37:26.906969907+00:00",
-  "end_time": "2026-11-17T20:37:27.667455257+00:00",
-  "generation_ms": 172361.22536100447,
+  "start_time": "2026-12-06T11:25:17.075750945+00:00",
+  "end_time": "2026-12-06T11:25:17.710872720+00:00",
+  "generation_ms": 71209.36519899988,
   "execution_ms": 0.0,
   "function_under_testing": "isEmpty",
-  "scenario_id": "u-ORRN-m321-a1",
+  "scenario_id": "u-ORRN-m333-a1",
   "scenario": {
-    "id": "u-ORRN-m321-a1",
+    "id": "u-ORRN-m333-a1",
     "steps": [
       {
         "call": "push",
         "args": {
           "value": 1
         }
+      },
+      {
+        "call": "removeBottom",
+        "args": {}
       },
       {
         "call": "push",
@@ -1520,25 +1490,7 @@
         "args": {}
       },
       {
-        "call": "push",
-        "args": {
-          "value": 3
-        }
-      },
-      {
-        "call": "pop",
-        "args": {}
-      },
-      {
-        "call": "removeBottom",
-        "args": {}
-      },
-      {
         "call": "isEmpty",
-        "args": {}
-      },
-      {
-        "call": "pop",
         "args": {}
       }
     ],
@@ -1549,7 +1501,7 @@
     ]
   },
   "proteum_tcase_index": null,
-  "rationality": "The mutant only changes isEmpty's guard from size==0 to size<=0, so the two versions differ only when size is negative. removeBottom decrements size unconditionally, so size can be driven to -1 by calling removeBottom while bottom is non-NULL but size==0. push(1), push(2), pop, removeBottom leaves size==0 with top still pointing at the orphaned node n1 (removeBottom never updates top, and pop had explicitly cleared n1->above, so bottom becomes NULL cleanly). push(3) then pop frees the bottom node n3 while leaving bottom pointing at it, because top becomes the non-NULL n1 so pop does not reset bottom; this yields a dangling bottom with size==0. The next removeBottom then decrements size to -1. Calling isEmpty now makes the original return 0 (size==-1 fails size==0) while the mutant returns 1 (size<=0 holds), a direct difference on the return channel; the final pop diverges as well, since the original pops and returns data while the mutant prints 'Stack is empty' on stdout.",
+  "rationality": "The mutant (size <= 0) only differs from the original (size == 0) when size is negative, and isEmpty is only consulted by pop, so I must drive size below zero. removeBottom is the only unguarded decrement. Step 1 pushes node A (top=bottom=A). Step 2 calls removeBottom on the single-element stack: bottom becomes A->above = NULL and size becomes 0, but top is left dangling at A (removeBottom never touches top), giving a size-0 state with a live leaked node A still reachable from top. Step 3 pushes 2: since size becomes 1, bottom = new node B, and join(B, top=A) sets B->below = A and A->above = B, so A becomes a hidden node below the top while size is only 1. Step 4 pops: top = B->below = A, which is non-NULL, so the free branch runs: free(A->above) frees B, A->above = NULL, size goes to 0, but the else-branch that would set bottom = NULL is skipped, leaving bottom pointing at the just-freed node B. Step 5 calls removeBottom on this size-0 state: it does not crash because the freed chunk's above field reads back as NULL (first free of that size, tcache fd = NULL), it unconditionally executes size--, driving size to -1, and returns the stale data. Step 6 calls isEmpty with size == -1: the original evaluates size == 0 as false and returns 0, while the mutant evaluates size <= 0 as true and returns 1, so the return channel differs, killing the mutant. (A following pop would also diverge: the original would pop from the dangling top and return 1 while the mutant prints 'Stack is empty' and returns 0.)",
   "validation": {
     "original_runner_exit_code": -11,
     "original_runner_ok": false,
@@ -1562,41 +1514,41 @@
     "collateral_kills": []
   },
   "tokens": {
-    "input": 984,
-    "output": 16688,
-    "total": 17672,
+    "input": 1001,
+    "output": 22550,
+    "total": 23551,
     "cached": 0,
-    "reasoning": 15004,
+    "reasoning": 22045,
     "source": "provider"
   },
   "cost_usd": {
-    "input": 0.0001476,
-    "output": 0.008344,
-    "total": 0.0084916,
+    "input": 0.000105105,
+    "output": 0.007667,
+    "total": 0.007772105,
     "source": "provider"
   },
   "llm_name": "z-ai/glm-5.3-flash",
   "runner_ok": false
 }
-2026-11-17T20:37:27.810418944+00:00 rollback begin mutant=321 scenario=u-ORRN-m321-a1
-2026-11-17T20:37:27.812779568+00:00 rollback exemuta begin mutant=321
-2026-11-17T20:37:27.837591502+00:00 rollback exemuta end mutant=321 exit=0
-2026-11-17T20:37:27.841282595+00:00 {"rollback": {"scenario_id": "u-ORRN-m321-a1", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 321, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
-2026-11-17T20:37:27.842941845+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
-2026-11-17T20:38:13.904077808+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 46053.73917508405}
-2026-11-17T20:38:14.098803262+00:00 capture begin u-ORRN-m321-a2
-2026-11-17T20:38:14.754444285+00:00 capture end u-ORRN-m321-a2 exit=-11 653ms
-2026-11-17T20:38:14.895337591+00:00
+2026-12-06T11:25:17.853889554+00:00 rollback begin mutant=333 scenario=u-ORRN-m333-a1
+2026-12-06T11:25:17.855823954+00:00 rollback exemuta begin mutant=333
+2026-12-06T11:25:17.880379431+00:00 rollback exemuta end mutant=333 exit=0
+2026-12-06T11:25:17.883756809+00:00 {"rollback": {"scenario_id": "u-ORRN-m333-a1", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 333, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-12-06T11:25:17.885362942+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-12-06T11:25:45.917324379+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 28025.25964200322}
+2026-12-06T11:25:46.118717598+00:00 capture begin u-ORRN-m333-a2
+2026-12-06T11:25:46.637003340+00:00 capture end u-ORRN-m333-a2 exit=-11 516ms
+2026-12-06T11:25:46.780917364+00:00
 {
   "iteration": 2,
-  "start_time": "2026-11-17T20:38:13.992166793+00:00",
-  "end_time": "2026-11-17T20:38:14.757112403+00:00",
-  "generation_ms": 46053.73917508405,
+  "start_time": "2026-12-06T11:25:46.002984875+00:00",
+  "end_time": "2026-12-06T11:25:46.639521369+00:00",
+  "generation_ms": 28025.25964200322,
   "execution_ms": 0.0,
   "function_under_testing": "isEmpty",
-  "scenario_id": "u-ORRN-m321-a2",
+  "scenario_id": "u-ORRN-m333-a2",
   "scenario": {
-    "id": "u-ORRN-m321-a2",
+    "id": "u-ORRN-m333-a2",
     "steps": [
       {
         "call": "push",
@@ -1605,29 +1557,19 @@
         }
       },
       {
-        "call": "push",
-        "args": {
-          "value": 2
-        }
-      },
-      {
-        "call": "pop",
-        "args": {}
-      },
-      {
         "call": "removeBottom",
         "args": {}
       },
       {
         "call": "push",
         "args": {
-          "value": 3
+          "value": 2
         }
       },
       {
         "call": "push",
         "args": {
-          "value": 4
+          "value": 3
         }
       },
       {
@@ -1648,11 +1590,13 @@
       }
     ],
     "observe": [
-      "return"
+      "return",
+      "stdout",
+      "stderr"
     ]
   },
   "proteum_tcase_index": null,
-  "rationality": "The sequence leaves size at zero while bottom still refers to the last popped node. Removing that bottom decrements size below zero, where the original and mutant isEmpty conditions differ.",
+  "rationality": "The stale top left by removing the first bottom lets the two pops reduce size to zero while leaving bottom pointing at the removed node. Removing that bottom decrements size below zero; isEmpty then distinguishes size == 0 from size <= 0.",
   "validation": {
     "original_runner_exit_code": -11,
     "original_runner_ok": false,
@@ -1665,62 +1609,62 @@
     "collateral_kills": []
   },
   "tokens": {
-    "input": 1162,
-    "output": 3852,
-    "total": 5014,
+    "input": 1143,
+    "output": 4531,
+    "total": 5674,
     "cached": 0,
-    "reasoning": 3701,
+    "reasoning": 4381,
     "source": "provider"
   },
   "cost_usd": {
-    "input": 0.000145175,
-    "output": 0.001926,
-    "total": 0.002071175,
+    "input": 0.0001428,
+    "output": 0.0022655,
+    "total": 0.0024083,
     "source": "provider"
   },
   "llm_name": "openai/gpt-6-luna",
   "runner_ok": false
 }
-2026-11-17T20:38:14.897200716+00:00 rollback begin mutant=321 scenario=u-ORRN-m321-a2
-2026-11-17T20:38:14.899182532+00:00 rollback exemuta begin mutant=321
-2026-11-17T20:38:14.924099539+00:00 rollback exemuta end mutant=321 exit=0
-2026-11-17T20:38:14.927751715+00:00 {"rollback": {"scenario_id": "u-ORRN-m321-a2", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 321, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
-2026-11-17T20:38:14.929628310+00:00 {"equivalence": true, "mutant": 321, "model": "openai/gpt-6-luna"}
-2026-11-17T20:38:19.720441625+00:00 [u-ORRN] marked EQUIVALENT mutant 321
-2026-11-17T20:38:19.722295791+00:00 [u-ORRN] target=364 remaining=6
-2026-11-17T20:38:19.822483303+00:00 [u-ORRN] inspect begin mutant=364
-2026-11-17T20:38:19.827491005+00:00
+2026-12-06T11:25:46.782807959+00:00 rollback begin mutant=333 scenario=u-ORRN-m333-a2
+2026-12-06T11:25:46.784788149+00:00 rollback exemuta begin mutant=333
+2026-12-06T11:25:46.809184643+00:00 rollback exemuta end mutant=333 exit=0
+2026-12-06T11:25:46.812623481+00:00 {"rollback": {"scenario_id": "u-ORRN-m333-a2", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 333, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-12-06T11:25:46.814489356+00:00 {"equivalence": true, "mutant": 333, "model": "openai/gpt-6-luna"}
+2026-12-06T11:25:50.185496240+00:00 [u-ORRN] marked EQUIVALENT mutant 333
+2026-12-06T11:25:50.187474013+00:00 [u-ORRN] target=376 remaining=6
+2026-12-06T11:25:50.301506685+00:00 [u-ORRN] inspect begin mutant=376
+2026-12-06T11:25:50.307441558+00:00
 {
   "inspection": {
-    "mutant_id": 364,
+    "mutant_id": 376,
     "detected_function": "removeBottom",
     "get_on": "( (bottom < ((void (*)) 0) ) )",
     "operator": "u-ORRN"
   }
 }
-2026-11-17T20:38:19.829063978+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
-2026-11-17T20:39:29.331859315+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 69495.77955296263}
-2026-11-17T20:39:29.525984455+00:00 capture begin u-ORRN-m364-a1
-2026-11-17T20:39:29.580961741+00:00 capture end u-ORRN-m364-a1 exit=0 53ms
-2026-11-17T20:39:29.585363879+00:00 tcase-add begin u-ORRN-m364-a1
-2026-11-17T20:39:29.649021479+00:00 tcase-add end u-ORRN-m364-a1 exit=0 61ms
-2026-11-17T20:39:29.652415197+00:00 exemuta begin mutant=364
-2026-11-17T20:39:30.563956242+00:00 exemuta end mutant=364 exit=0 910ms
-2026-11-17T20:39:30.567576197+00:00 collateral begin 365-368
-2026-11-17T20:39:32.053152763+00:00 collateral end 365-368 exit=0 1484ms
-2026-11-17T20:39:32.057137035+00:00 collateral begin 418-418
-2026-11-17T20:39:32.317281656+00:00 collateral end 418-418 exit=0 258ms
-2026-11-17T20:39:32.456929574+00:00
+2026-12-06T11:25:50.309081507+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-12-06T11:27:25.562476972+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 95246.83963199641}
+2026-12-06T11:27:25.757452162+00:00 capture begin u-ORRN-m376-a1
+2026-12-06T11:27:25.776988932+00:00 capture end u-ORRN-m376-a1 exit=0 18ms
+2026-12-06T11:27:25.780599602+00:00 tcase-add begin u-ORRN-m376-a1
+2026-12-06T11:27:25.840930730+00:00 tcase-add end u-ORRN-m376-a1 exit=0 59ms
+2026-12-06T11:27:25.844142461+00:00 exemuta begin mutant=376
+2026-12-06T11:27:26.596497527+00:00 exemuta end mutant=376 exit=0 750ms
+2026-12-06T11:27:26.600406687+00:00 collateral begin 377-380
+2026-12-06T11:27:27.871765390+00:00 collateral end 377-380 exit=0 1269ms
+2026-12-06T11:27:27.875546199+00:00 collateral begin 430-430
+2026-12-06T11:27:28.153984539+00:00 collateral end 430-430 exit=0 277ms
+2026-12-06T11:27:28.297520700+00:00
 {
   "iteration": 1,
-  "start_time": "2026-11-17T20:39:29.419031553+00:00",
-  "end_time": "2026-11-17T20:39:32.320679896+00:00",
-  "generation_ms": 69495.77955296263,
-  "execution_ms": 2651.36129304301,
+  "start_time": "2026-12-06T11:27:25.645105087+00:00",
+  "end_time": "2026-12-06T11:27:28.157281739+00:00",
+  "generation_ms": 95246.83963199641,
+  "execution_ms": 2296.3713479985017,
   "function_under_testing": "removeBottom",
-  "scenario_id": "u-ORRN-m364-a1",
+  "scenario_id": "u-ORRN-m376-a1",
   "scenario": {
-    "id": "u-ORRN-m364-a1",
+    "id": "u-ORRN-m376-a1",
     "steps": [
       {
         "call": "push",
@@ -1733,16 +1677,6 @@
         "args": {
           "value": 2
         }
-      },
-      {
-        "call": "push",
-        "args": {
-          "value": 3
-        }
-      },
-      {
-        "call": "removeBottom",
-        "args": {}
       },
       {
         "call": "removeBottom",
@@ -1759,11 +1693,12 @@
     ],
     "observe": [
       "return",
-      "stdout"
+      "stdout",
+      "stderr"
     ]
   },
   "proteum_tcase_index": 5,
-  "rationality": "The mutant replaces 'if (bottom != NULL)' with the always-false 'if (bottom < NULL)', so it never executes 'bottom->below = NULL'. Build a 3-element stack. After the first removeBottom, the original NULLs node2->below while the mutant leaves node2->below pointing at the (still allocated, never freed) node1. After the second removeBottom, the original NULLs node3->below while the mutant leaves node3->below pointing at node2. Now pop(): original sees top==NULL after the move and sets bottom=NULL, leaving an empty stack; the mutant instead lands on node2, frees node3, clears node2->above, and leaves bottom=node2. print_stack then walks from bottom: the original prints 'Bottom - up: ' while the mutant prints 'Bottom - up: 2 ', a clear stdout difference, with no reads of freed memory.",
+  "rationality": "push(1) and push(2) build a two-node stack (bottom=N1, top=N2, N2->below=N1). removeBottom() reaches the mutated condition with bottom = N1->above = N2, a non-NULL heap pointer (bottom must be non-NULL here or bottom->above would crash first, so this is the only reachable evaluation of the get-on condition). The original's 'bottom != NULL' is true, so it executes bottom->below = NULL; the mutant's 'bottom < NULL' is false for a heap address, so it skips the assignment and leaves N2->below dangling at the removed node N1. pop() returns 2 on both sides, but in the mutant top becomes N1 (freeing N1->above = N2) while bottom still points to N2, which was just freed; the original sets top = NULL and bottom = NULL. print_stack() then walks up from bottom: the original prints only the 'Bottom - up:' header with an empty list, while the mutant dereferences the freed N2 as bottom and prints stale/garbage data (or crashes before flushing), so stdout differs between original and mutant, killing the mutant.",
   "validation": {
     "original_runner_exit_code": 0,
     "original_runner_ok": true,
@@ -1774,75 +1709,77 @@
     "target_life": "Dead",
     "target_killed": true,
     "collateral_kills": [
-      366,
-      368
+      378,
+      380
     ]
   },
   "tokens": {
-    "input": 1017,
-    "output": 6362,
-    "total": 7379,
+    "input": 1035,
+    "output": 25956,
+    "total": 26991,
     "cached": 0,
-    "reasoning": 6061,
+    "reasoning": 25606,
     "source": "provider"
   },
   "cost_usd": {
-    "input": 4.2714e-05,
-    "output": 0.001170608,
-    "total": 0.001213322,
+    "input": 0.0001242,
+    "output": 0.0103824,
+    "total": 0.0105066,
     "source": "provider"
   },
   "llm_name": "z-ai/glm-5.3-flash",
   "runner_ok": true
 }
-2026-11-17T20:39:33.116422530+00:00
-{"mutant_number": 364, "status": "KILLED", "generation_ms": 69495.78, "execution_ms": 2651.361, "duration_ms": 72147.141, "number_of_iterations": 1}
-{"mutant_number": 366, "initial_time": "2026-11-17T20:39:32.713819447+00:00"}
-{"mutant_number": 366, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
-{"mutant_number": 368, "initial_time": "2026-11-17T20:39:32.911049357+00:00"}
-{"mutant_number": 368, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
-{"path": "/home/auri/insync/Documents/LaTeX/unpublished/mtd-cunit/programs-v1/Stack/mutants/u-ORRN.txt", "removed": [364, 366, 368], "missing": [], "remaining": 3}
-{"mutant_id": 364, "finalized": true, "removed": [364, 366, 368], "equivalent": false, "equivalent_mark": null}
-2026-11-17T20:39:33.118156215+00:00 [u-ORRN] KILLED mutant 364 with model z-ai/glm-5.3-flash collateral=2
-2026-11-17T20:39:33.119958246+00:00 [u-ORRN] target=365 remaining=3
-2026-11-17T20:39:33.233924526+00:00 [u-ORRN] inspect begin mutant=365
-2026-11-17T20:39:33.239593132+00:00
+2026-12-06T11:27:29.042049230+00:00
+{"mutant_number": 376, "status": "KILLED", "generation_ms": 95246.84, "execution_ms": 2296.371, "duration_ms": 97543.211, "number_of_iterations": 1}
+{"mutant_number": 378, "initial_time": "2026-12-06T11:27:28.573581290+00:00"}
+{"mutant_number": 378, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
+{"mutant_number": 380, "initial_time": "2026-12-06T11:27:28.798770028+00:00"}
+{"mutant_number": 380, "status": "KILLED", "generation_ms": null, "execution_ms": null, "duration_ms": null, "number_of_iterations": 0}
+{"path": "/home/auri/insync-amrv/Documents/LaTeX/unpublished/mtd-cunit/programs-v1/Stack/mutants/u-ORRN.txt", "removed": [376, 378, 380], "missing": [], "remaining": 3}
+{"mutant_id": 376, "finalized": true, "removed": [376, 378, 380], "equivalent": false, "equivalent_mark": null}
+2026-12-06T11:27:29.043919535+00:00 [u-ORRN] KILLED mutant 376 with model z-ai/glm-5.3-flash collateral=2
+2026-12-06T11:27:29.045822346+00:00 [u-ORRN] target=377 remaining=3
+2026-12-06T11:27:29.161942912+00:00 [u-ORRN] inspect begin mutant=377
+2026-12-06T11:27:29.167169343+00:00
 {
   "inspection": {
-    "mutant_id": 365,
+    "mutant_id": 377,
     "detected_function": "removeBottom",
     "get_on": "( (bottom > ((void (*)) 0) ) )",
     "operator": "u-ORRN"
   }
 }
-2026-11-17T20:39:33.241077482+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
-2026-11-17T20:54:39.409452621+00:00 error: [u-ORRN] LLM propose failed for mutant 365 (model=z-ai/glm-5.3-flash): LLM response missing message.content
-2026-11-17T20:54:39.411809540+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
-2026-11-17T20:54:53.290320893+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 13871.18982791435}
-2026-11-17T20:54:53.478617064+00:00 capture begin u-ORRN-m365-a2
-2026-11-17T20:54:54.113426189+00:00 capture end u-ORRN-m365-a2 exit=-11 633ms
-2026-11-17T20:54:54.248230827+00:00
+2026-12-06T11:27:29.168783823+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-12-06T11:37:20.472776908+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 591297.4861120019}
+2026-12-06T11:37:20.671508606+00:00 capture begin u-ORRN-m377-a1
+2026-12-06T11:37:20.693156143+00:00 capture end u-ORRN-m377-a1 exit=0 20ms
+2026-12-06T11:37:20.697288637+00:00 tcase-add begin u-ORRN-m377-a1
+2026-12-06T11:37:20.757069287+00:00 tcase-add end u-ORRN-m377-a1 exit=0 58ms
+2026-12-06T11:37:20.760106554+00:00 exemuta begin mutant=377
+2026-12-06T11:37:21.050730818+00:00 exemuta end mutant=377 exit=0 289ms
+2026-12-06T11:37:21.194980787+00:00
 {
-  "iteration": 2,
-  "start_time": "2026-11-17T20:54:53.375764695+00:00",
-  "end_time": "2026-11-17T20:54:54.115761181+00:00",
-  "generation_ms": 13871.18982791435,
-  "execution_ms": 0.0,
+  "iteration": 1,
+  "start_time": "2026-12-06T11:37:20.556815686+00:00",
+  "end_time": "2026-12-06T11:37:21.053787105+00:00",
+  "generation_ms": 591297.4861120019,
+  "execution_ms": 289.00477300339844,
   "function_under_testing": "removeBottom",
-  "scenario_id": "u-ORRN-m365-a2",
+  "scenario_id": "u-ORRN-m377-a1",
   "scenario": {
-    "id": "u-ORRN-m365-a2",
+    "id": "u-ORRN-m377-a1",
     "steps": [
       {
         "call": "push",
         "args": {
-          "value": 17
+          "value": 42
         }
       },
       {
         "call": "push",
         "args": {
-          "value": 29
+          "value": 7
         }
       },
       {
@@ -1852,96 +1789,116 @@
       {
         "call": "print_stack",
         "args": {}
+      },
+      {
+        "call": "pop",
+        "args": {}
+      },
+      {
+        "call": "push",
+        "args": {
+          "value": 9
+        }
+      },
+      {
+        "call": "print_stack",
+        "args": {}
+      },
+      {
+        "call": "removeBottom",
+        "args": {}
+      },
+      {
+        "call": "print_stack",
+        "args": {}
+      },
+      {
+        "call": "isEmpty",
+        "args": {}
       }
     ],
     "observe": [
       "return",
-      "stdout"
+      "stdout",
+      "stderr"
     ]
   },
-  "proteum_tcase_index": null,
-  "rationality": "Removing the bottom of a two-element stack exercises the mutated condition with a non-null bottom pointer; the remaining stack should contain 29.",
+  "proteum_tcase_index": 6,
+  "rationality": "removeBottom's guard is the only mutated code: `bottom != NULL` became `bottom > NULL`. The scenario reaches that Get twice, once with each kind of operand the guard can see. Building a two-element stack and calling removeBottom advances bottom to the second node - a live heap pointer - so the original takes the branch and clears `bottom->below`; the mutant's relational comparison is evaluated against that same real address and must agree with `!=`, or the unlink is skipped and the pop that follows walks the stale `below` link the branch was supposed to clear. The stack is then rebuilt to a single element and removeBottom is called again, advancing bottom to NULL; the original skips the branch there, while a mutant that accepts NULL would execute `NULL->below = NULL` and segfault, which is reported on stderr. The return channel records removeBottom's results (42, then 9), the pop's 7, and isEmpty's 1, and stdout records the three stack dumps, so any divergence in the branch decision or the list structure is observable. Expected original trace: returns 1,1,42,7,1,9,1; dumps 'Bottom - up: 7', 'Bottom - up: 9', 'Bottom - up: '; empty stderr.",
   "validation": {
-    "original_runner_exit_code": -11,
-    "original_runner_ok": false,
-    "tcase_add_ok": false,
-    "exemuta_exec_ok": false
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
   },
   "outcome": {
-    "target_life": null,
+    "target_life": "Alive",
     "target_killed": false,
     "collateral_kills": []
   },
   "tokens": {
-    "input": 1057,
-    "output": 1113,
-    "total": 2170,
+    "input": 1035,
+    "output": 129401,
+    "total": 130436,
     "cached": 0,
-    "reasoning": 1023,
+    "reasoning": 128965,
     "source": "provider"
   },
   "cost_usd": {
-    "input": 0.00013205,
-    "output": 0.0005565,
-    "total": 0.00068855,
+    "input": 0.0001449,
+    "output": 0.03752629,
+    "total": 0.03767119,
     "source": "provider"
   },
-  "llm_name": "openai/gpt-6-luna",
-  "runner_ok": false
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
 }
-2026-11-17T20:54:54.250110465+00:00 rollback begin mutant=365 scenario=u-ORRN-m365-a2
-2026-11-17T20:54:54.252027287+00:00 rollback exemuta begin mutant=365
-2026-11-17T20:54:54.276727655+00:00 rollback exemuta end mutant=365 exit=0
-2026-11-17T20:54:54.280420089+00:00 {"rollback": {"scenario_id": "u-ORRN-m365-a2", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 365, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
-2026-11-17T20:54:54.282220048+00:00 {"equivalence": true, "mutant": 365, "model": "openai/gpt-6-luna"}
-2026-11-17T20:55:01.011982589+00:00 [u-ORRN] marked EQUIVALENT mutant 365
-2026-11-17T20:55:01.013761569+00:00 [u-ORRN] target=367 remaining=2
-2026-11-17T20:55:01.127381329+00:00 [u-ORRN] inspect begin mutant=367
-2026-11-17T20:55:01.132963629+00:00
+2026-12-06T11:37:21.196991020+00:00 rollback begin mutant=377 scenario=u-ORRN-m377-a1
+2026-12-06T11:37:21.200013914+00:00 tcase-delete begin index=6
+2026-12-06T11:37:21.224177126+00:00 tcase-delete end index=6 exit=0
+2026-12-06T11:37:21.225917434+00:00 rollback exemuta begin mutant=377
+2026-12-06T11:37:21.250156060+00:00 rollback exemuta end mutant=377 exit=0
+2026-12-06T11:37:21.253668232+00:00 {"rollback": {"scenario_id": "u-ORRN-m377-a1", "testset_removed": ["testset.txt", "testset_u-ORRN.txt"], "files_removed": ["scenarios/u-ORRN-m377-a1.scenario.json", "scenarios/u-ORRN-m377-a1.steps", "golden/u-ORRN-m377-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 6, "exemuta_exec_ok": true, "mutant_id": 377, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-12-06T11:37:21.255467313+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-12-06T11:37:37.980532429+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 16718.12950900494}
+2026-12-06T11:37:38.190861408+00:00 capture begin u-ORRN-m377-a2
+2026-12-06T11:37:38.211391659+00:00 capture end u-ORRN-m377-a2 exit=0 19ms
+2026-12-06T11:37:38.215268191+00:00 tcase-add begin u-ORRN-m377-a2
+2026-12-06T11:37:38.275685918+00:00 tcase-add end u-ORRN-m377-a2 exit=0 59ms
+2026-12-06T11:37:38.279532726+00:00 exemuta begin mutant=377
+2026-12-06T11:37:38.577564794+00:00 exemuta end mutant=377 exit=0 296ms
+2026-12-06T11:37:38.713882316+00:00
 {
-  "inspection": {
-    "mutant_id": 367,
-    "detected_function": "removeBottom",
-    "get_on": "( (bottom >= ((void (*)) 0) ) )",
-    "operator": "u-ORRN"
-  }
-}
-2026-11-17T20:55:01.134623252+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
-2026-11-17T20:55:10.469975278+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 9328.257179935463}
-2026-11-17T20:55:10.662080209+00:00 capture begin u-ORRN-m367-a1
-2026-11-17T20:55:10.683102384+00:00 capture end u-ORRN-m367-a1 exit=0 19ms
-2026-11-17T20:55:10.687556743+00:00 tcase-add begin u-ORRN-m367-a1
-2026-11-17T20:55:10.752808246+00:00 tcase-add end u-ORRN-m367-a1 exit=0 63ms
-2026-11-17T20:55:10.756954013+00:00 exemuta begin mutant=367
-2026-11-17T20:55:11.718828295+00:00 exemuta end mutant=367 exit=0 960ms
-2026-11-17T20:55:11.722369328+00:00 collateral begin 418-418
-2026-11-17T20:55:11.986089692+00:00 collateral end 418-418 exit=0 262ms
-2026-11-17T20:55:12.127518229+00:00
-{
-  "iteration": 1,
-  "start_time": "2026-11-17T20:55:10.559418323+00:00",
-  "end_time": "2026-11-17T20:55:11.989852473+00:00",
-  "generation_ms": 9328.257179935463,
-  "execution_ms": 1221.576059004292,
+  "iteration": 2,
+  "start_time": "2026-12-06T11:37:38.069254487+00:00",
+  "end_time": "2026-12-06T11:37:38.581828189+00:00",
+  "generation_ms": 16718.12950900494,
+  "execution_ms": 296.0271210031351,
   "function_under_testing": "removeBottom",
-  "scenario_id": "u-ORRN-m367-a1",
+  "scenario_id": "u-ORRN-m377-a2",
   "scenario": {
-    "id": "u-ORRN-m367-a1",
+    "id": "u-ORRN-m377-a2",
     "steps": [
       {
         "call": "push",
         "args": {
-          "value": 1
+          "value": 11
         }
       },
       {
         "call": "push",
         "args": {
-          "value": 2
+          "value": 22
         }
       },
       {
-        "call": "pop",
+        "call": "push",
+        "args": {
+          "value": 33
+        }
+      },
+      {
+        "call": "removeBottom",
         "args": {}
       },
       {
@@ -1960,7 +1917,7 @@
     ]
   },
   "proteum_tcase_index": 6,
-  "rationality": "push(1) creates node A and sets bottom=A; push(2) creates node B and join makes A->above=B. pop() takes B off the top: it frees B and sets A->above=NULL, while bottom remains A (non-NULL). Now removeBottom runs with bottom=A: b=A, then bottom=A->above=NULL. In the original, bottom==NULL so the guarded assignment 'bottom->below=NULL' is skipped, size-- executes, and removeBottom returns 1; print_stack then prints an empty 'Bottom - up:' line. In the mutant, the condition is 'bottom >= NULL', which is true even when bottom is NULL, so it executes 'bottom->below = NULL', dereferencing the NULL pointer and crashing. The original returns 1 and prints normally while the mutant aborts with no return value, differing on the return and stderr channels.",
+  "rationality": "Exercises removeBottom twice while a non-NULL bottom remains, then observes the resulting stack; this reaches the mutated condition with a surviving node.",
   "validation": {
     "original_runner_exit_code": 0,
     "original_runner_ok": true,
@@ -1968,95 +1925,72 @@
     "exemuta_exec_ok": true
   },
   "outcome": {
-    "target_life": "Dead",
-    "target_killed": true,
+    "target_life": "Alive",
+    "target_killed": false,
     "collateral_kills": []
   },
   "tokens": {
-    "input": 1017,
-    "output": 2482,
-    "total": 3499,
+    "input": 1225,
+    "output": 2292,
+    "total": 3517,
     "cached": 0,
-    "reasoning": 2199,
+    "reasoning": 2179,
     "source": "provider"
   },
   "cost_usd": {
-    "input": 0.00015255,
-    "output": 0.001241,
-    "total": 0.00139355,
+    "input": 0.00015305,
+    "output": 0.001146,
+    "total": 0.00129905,
     "source": "provider"
   },
-  "llm_name": "z-ai/glm-5.3-flash",
+  "llm_name": "openai/gpt-6-luna",
   "runner_ok": true
 }
-2026-11-17T20:55:12.402452040+00:00
-{"mutant_number": 367, "status": "KILLED", "generation_ms": 9328.257, "execution_ms": 1221.576, "duration_ms": 10549.833, "number_of_iterations": 1}
-{"path": "/home/auri/insync/Documents/LaTeX/unpublished/mtd-cunit/programs-v1/Stack/mutants/u-ORRN.txt", "removed": [367], "missing": [], "remaining": 1}
-{"mutant_id": 367, "finalized": true, "removed": [367], "equivalent": false, "equivalent_mark": null}
-2026-11-17T20:55:12.404154603+00:00 [u-ORRN] KILLED mutant 367 with model z-ai/glm-5.3-flash collateral=0
-2026-11-17T20:55:12.405951809+00:00 [u-ORRN] target=418 remaining=1
-2026-11-17T20:55:12.518362901+00:00 [u-ORRN] inspect begin mutant=418
-2026-11-17T20:55:12.524062878+00:00
+2026-12-06T11:37:38.716139150+00:00 rollback begin mutant=377 scenario=u-ORRN-m377-a2
+2026-12-06T11:37:38.718667894+00:00 tcase-delete begin index=6
+2026-12-06T11:37:38.743287220+00:00 tcase-delete end index=6 exit=0
+2026-12-06T11:37:38.745428758+00:00 rollback exemuta begin mutant=377
+2026-12-06T11:37:38.769772518+00:00 rollback exemuta end mutant=377 exit=0
+2026-12-06T11:37:38.773075684+00:00 {"rollback": {"scenario_id": "u-ORRN-m377-a2", "testset_removed": ["testset.txt", "testset_u-ORRN.txt"], "files_removed": ["scenarios/u-ORRN-m377-a2.scenario.json", "scenarios/u-ORRN-m377-a2.steps", "golden/u-ORRN-m377-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 6, "exemuta_exec_ok": true, "mutant_id": 377, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-12-06T11:37:38.774992948+00:00 {"equivalence": true, "mutant": 377, "model": "openai/gpt-6-luna"}
+2026-12-06T11:37:44.949314928+00:00 [u-ORRN] marked EQUIVALENT mutant 377
+2026-12-06T11:37:44.951477849+00:00 [u-ORRN] target=379 remaining=2
+2026-12-06T11:37:45.071039776+00:00 [u-ORRN] inspect begin mutant=379
+2026-12-06T11:37:45.076972971+00:00
 {
   "inspection": {
-    "mutant_id": 418,
-    "detected_function": "print_stack",
-    "get_on": "( (b > ((void (*)) 0) ) )",
+    "mutant_id": 379,
+    "detected_function": "removeBottom",
+    "get_on": "( (bottom >= ((void (*)) 0) ) )",
     "operator": "u-ORRN"
   }
 }
-2026-11-17T20:55:12.525646897+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
-2026-11-17T20:55:55.656220165+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 43123.524938942865}
-2026-11-17T20:55:55.851603640+00:00 capture begin u-ORRN-m418-a1
-2026-11-17T20:55:56.495769525+00:00 capture end u-ORRN-m418-a1 exit=-11 641ms
-2026-11-17T20:55:56.634834911+00:00
+2026-12-06T11:37:45.078474903+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-12-06T11:37:55.009417945+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 9922.838352002145}
+2026-12-06T11:37:55.219040965+00:00 capture begin u-ORRN-m379-a1
+2026-12-06T11:37:55.238982119+00:00 capture end u-ORRN-m379-a1 exit=0 18ms
+2026-12-06T11:37:55.242743600+00:00 tcase-add begin u-ORRN-m379-a1
+2026-12-06T11:37:55.301540774+00:00 tcase-add end u-ORRN-m379-a1 exit=0 57ms
+2026-12-06T11:37:55.304754891+00:00 exemuta begin mutant=379
+2026-12-06T11:37:56.073880528+00:00 exemuta end mutant=379 exit=0 767ms
+2026-12-06T11:37:56.077565069+00:00 collateral begin 430-430
+2026-12-06T11:37:56.351954227+00:00 collateral end 430-430 exit=0 273ms
+2026-12-06T11:37:56.494407550+00:00
 {
   "iteration": 1,
-  "start_time": "2026-11-17T20:55:55.744165532+00:00",
-  "end_time": "2026-11-17T20:55:56.498184260+00:00",
-  "generation_ms": 43123.524938942865,
-  "execution_ms": 0.0,
-  "function_under_testing": "print_stack",
-  "scenario_id": "u-ORRN-m418-a1",
+  "start_time": "2026-12-06T11:37:55.096712279+00:00",
+  "end_time": "2026-12-06T11:37:56.355717984+00:00",
+  "generation_ms": 9922.838352002145,
+  "execution_ms": 1039.9094499953208,
+  "function_under_testing": "removeBottom",
+  "scenario_id": "u-ORRN-m379-a1",
   "scenario": {
-    "id": "u-ORRN-m418-a1",
+    "id": "u-ORRN-m379-a1",
     "steps": [
       {
         "call": "push",
         "args": {
-          "value": 10
-        }
-      },
-      {
-        "call": "push",
-        "args": {
-          "value": 20
-        }
-      },
-      {
-        "call": "print_stack",
-        "args": {}
-      },
-      {
-        "call": "pop",
-        "args": {}
-      },
-      {
-        "call": "pop",
-        "args": {}
-      },
-      {
-        "call": "pop",
-        "args": {}
-      },
-      {
-        "call": "print_stack",
-        "args": {}
-      },
-      {
-        "call": "push",
-        "args": {
-          "value": 30
+          "value": 7
         }
       },
       {
@@ -2070,63 +2004,80 @@
     ],
     "observe": [
       "return",
-      "stdout"
+      "stdout",
+      "stderr"
     ]
   },
-  "proteum_tcase_index": null,
-  "rationality": "Drive print_stack over every state the mutated loop condition can see. After two pushes, bottom points at a real heap node, so the original's test b != NULL iterates and prints 'Bottom - up: 20 10'. The mutant replaced != with the strict relational test b > 0, so each pointer is re-tested with > against zero; a node pointer that does not compare strictly greater than zero terminates the traversal there, so stdout diverges from the original's full listing. Then the stack is emptied (two pops, plus a third pop that hits the 'Stack is empty' path) so print_stack runs with b == NULL, pinning the boundary case; finally a push followed by removeBottom empties the stack through the other code path and print_stack is called again on the empty list. All divergence lands on the stdout channel, with return values confirming the pop/removeBottom operations succeeded.",
+  "proteum_tcase_index": 6,
+  "rationality": "Pushing a single value makes bottom == top, so in removeBottom the assignment bottom = bottom->above yields NULL, reaching the mutated guard with bottom == NULL. In the original, `bottom != NULL` is false, the body is skipped, and removeBottom returns 7 normally; print_stack then prints 'Bottom - up: ' with an empty list. In the mutant, the condition was changed to `bottom >= (void*)0`, which is true even when bottom is NULL, so `bottom->below = NULL` dereferences a NULL pointer and crashes. The original returns 7 on the return channel and prints the empty-stack line on stdout, while the mutant aborts with a segfault on stderr, never returns, and produces no print_stack output \u2014 differences on return, stderr, and stdout.",
   "validation": {
-    "original_runner_exit_code": -11,
-    "original_runner_ok": false,
-    "tcase_add_ok": false,
-    "exemuta_exec_ok": false
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
   },
   "outcome": {
-    "target_life": null,
-    "target_killed": false,
+    "target_life": "Dead",
+    "target_killed": true,
     "collateral_kills": []
   },
   "tokens": {
-    "input": 1030,
-    "output": 5864,
-    "total": 6894,
+    "input": 1035,
+    "output": 2466,
+    "total": 3501,
     "cached": 0,
-    "reasoning": 5533,
+    "reasoning": 2229,
     "source": "provider"
   },
   "cost_usd": {
-    "input": 4.326e-05,
-    "output": 0.001078976,
-    "total": 0.001122236,
+    "input": 0.0001242,
+    "output": 0.0007398,
+    "total": 0.000864,
     "source": "provider"
   },
   "llm_name": "z-ai/glm-5.3-flash",
-  "runner_ok": false
+  "runner_ok": true
 }
-2026-11-17T20:55:56.636886610+00:00 rollback begin mutant=418 scenario=u-ORRN-m418-a1
-2026-11-17T20:55:56.639015030+00:00 rollback exemuta begin mutant=418
-2026-11-17T20:55:56.663954428+00:00 rollback exemuta end mutant=418 exit=0
-2026-11-17T20:55:56.667696011+00:00 {"rollback": {"scenario_id": "u-ORRN-m418-a1", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 418, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
-2026-11-17T20:55:56.669534652+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
-2026-11-17T20:56:26.477367493+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 29799.994286033325}
-2026-11-17T20:56:26.668540995+00:00 capture begin u-ORRN-m418-a2
-2026-11-17T20:56:27.329773666+00:00 capture end u-ORRN-m418-a2 exit=-11 659ms
-2026-11-17T20:56:27.468869694+00:00
+2026-12-06T11:37:56.786503688+00:00
+{"mutant_number": 379, "status": "KILLED", "generation_ms": 9922.838, "execution_ms": 1039.909, "duration_ms": 10962.747, "number_of_iterations": 1}
+{"path": "/home/auri/insync-amrv/Documents/LaTeX/unpublished/mtd-cunit/programs-v1/Stack/mutants/u-ORRN.txt", "removed": [379], "missing": [], "remaining": 1}
+{"mutant_id": 379, "finalized": true, "removed": [379], "equivalent": false, "equivalent_mark": null}
+2026-12-06T11:37:56.788371761+00:00 [u-ORRN] KILLED mutant 379 with model z-ai/glm-5.3-flash collateral=0
+2026-12-06T11:37:56.790213753+00:00 [u-ORRN] target=430 remaining=1
+2026-12-06T11:37:56.907139463+00:00 [u-ORRN] inspect begin mutant=430
+2026-12-06T11:37:56.912686234+00:00
 {
-  "iteration": 2,
-  "start_time": "2026-11-17T20:56:26.564749159+00:00",
-  "end_time": "2026-11-17T20:56:27.332139278+00:00",
-  "generation_ms": 29799.994286033325,
-  "execution_ms": 0.0,
+  "inspection": {
+    "mutant_id": 430,
+    "detected_function": "print_stack",
+    "get_on": "( (b > ((void (*)) 0) ) )",
+    "operator": "u-ORRN"
+  }
+}
+2026-12-06T11:37:56.914244146+00:00 {"attempt": 1, "model": "z-ai/glm-5.3-flash", "api_url_host": "openrouter.ai"}
+2026-12-06T11:38:09.126469101+00:00 {"proposal": 1, "model": "z-ai/glm-5.3-flash", "generation_ms": 12205.726307001896}
+2026-12-06T11:38:09.321232321+00:00 capture begin u-ORRN-m430-a1
+2026-12-06T11:38:09.342052851+00:00 capture end u-ORRN-m430-a1 exit=0 19ms
+2026-12-06T11:38:09.345918418+00:00 tcase-add begin u-ORRN-m430-a1
+2026-12-06T11:38:09.404738646+00:00 tcase-add end u-ORRN-m430-a1 exit=0 57ms
+2026-12-06T11:38:09.408097281+00:00 exemuta begin mutant=430
+2026-12-06T11:38:09.699465173+00:00 exemuta end mutant=430 exit=0 290ms
+2026-12-06T11:38:09.845061791+00:00
+{
+  "iteration": 1,
+  "start_time": "2026-12-06T11:38:09.208077427+00:00",
+  "end_time": "2026-12-06T11:38:09.703007266+00:00",
+  "generation_ms": 12205.726307001896,
+  "execution_ms": 289.6956769982353,
   "function_under_testing": "print_stack",
-  "scenario_id": "u-ORRN-m418-a2",
+  "scenario_id": "u-ORRN-m430-a1",
   "scenario": {
-    "id": "u-ORRN-m418-a2",
+    "id": "u-ORRN-m430-a1",
     "steps": [
       {
         "call": "push",
         "args": {
-          "value": 7
+          "value": 5
         }
       },
       {
@@ -2135,43 +2086,132 @@
       }
     ],
     "observe": [
-      "stdout"
+      "stdout",
+      "stderr",
+      "return"
     ]
   },
-  "proteum_tcase_index": null,
-  "rationality": "A single pushed node makes bottom non-null, so print_stack evaluates the mutated pointer condition and prints the stack contents.",
+  "proteum_tcase_index": 7,
+  "rationality": "The mutant rewrites the loop guard `b != NULL` as `b > ((void (*))0)`, comparing the object pointer b relationally against a null function-pointer constant. This is a constraint violation in C (relational comparison of incompatible pointer types), so the mutant is flagged at compile time and diverges from the original on stderr; at runtime the guard is still evaluated. Pushing one element guarantees bottom is a live node, so print_stack reaches and evaluates the mutated Get-on condition `(b > ((void (*))0))` with b non-NULL, executing the mutated comparison in the original-vs-mutant run.",
   "validation": {
-    "original_runner_exit_code": -11,
-    "original_runner_ok": false,
-    "tcase_add_ok": false,
-    "exemuta_exec_ok": false
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
   },
   "outcome": {
-    "target_life": null,
+    "target_life": "Alive",
     "target_killed": false,
     "collateral_kills": []
   },
   "tokens": {
-    "input": 1215,
-    "output": 2599,
-    "total": 3814,
+    "input": 1047,
+    "output": 3549,
+    "total": 4596,
     "cached": 0,
-    "reasoning": 2535,
+    "reasoning": 3368,
     "source": "provider"
   },
   "cost_usd": {
-    "input": 0.0001518,
-    "output": 0.0012995,
-    "total": 0.0014513,
+    "input": 0.000109935,
+    "output": 0.00120666,
+    "total": 0.001316595,
+    "source": "provider"
+  },
+  "llm_name": "z-ai/glm-5.3-flash",
+  "runner_ok": true
+}
+2026-12-06T11:38:09.846941681+00:00 rollback begin mutant=430 scenario=u-ORRN-m430-a1
+2026-12-06T11:38:09.849598464+00:00 tcase-delete begin index=7
+2026-12-06T11:38:09.873809705+00:00 tcase-delete end index=7 exit=0
+2026-12-06T11:38:09.875572631+00:00 rollback exemuta begin mutant=430
+2026-12-06T11:38:09.899483525+00:00 rollback exemuta end mutant=430 exit=0
+2026-12-06T11:38:09.902685026+00:00 {"rollback": {"scenario_id": "u-ORRN-m430-a1", "testset_removed": ["testset.txt", "testset_u-ORRN.txt"], "files_removed": ["scenarios/u-ORRN-m430-a1.scenario.json", "scenarios/u-ORRN-m430-a1.steps", "golden/u-ORRN-m430-a1.trace"], "tcase_deleted": true, "proteum_tcase_index": 7, "exemuta_exec_ok": true, "mutant_id": 430, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-12-06T11:38:09.904142706+00:00 {"attempt": 2, "model": "openai/gpt-6-luna", "api_url_host": "openrouter.ai"}
+2026-12-06T11:38:35.066748164+00:00 {"proposal": 2, "model": "openai/gpt-6-luna", "generation_ms": 25155.98039899487}
+2026-12-06T11:38:35.263974347+00:00 capture begin u-ORRN-m430-a2
+2026-12-06T11:38:35.283729104+00:00 capture end u-ORRN-m430-a2 exit=0 18ms
+2026-12-06T11:38:35.287537439+00:00 tcase-add begin u-ORRN-m430-a2
+2026-12-06T11:38:35.345003824+00:00 tcase-add end u-ORRN-m430-a2 exit=0 56ms
+2026-12-06T11:38:35.348143200+00:00 exemuta begin mutant=430
+2026-12-06T11:38:35.635057121+00:00 exemuta end mutant=430 exit=0 285ms
+2026-12-06T11:38:35.774601139+00:00
+{
+  "iteration": 2,
+  "start_time": "2026-12-06T11:38:35.149827857+00:00",
+  "end_time": "2026-12-06T11:38:35.638207902+00:00",
+  "generation_ms": 25155.98039899487,
+  "execution_ms": 285.38642799685476,
+  "function_under_testing": "print_stack",
+  "scenario_id": "u-ORRN-m430-a2",
+  "scenario": {
+    "id": "u-ORRN-m430-a2",
+    "steps": [
+      {
+        "call": "push",
+        "args": {
+          "value": 11
+        }
+      },
+      {
+        "call": "push",
+        "args": {
+          "value": 22
+        }
+      },
+      {
+        "call": "push",
+        "args": {
+          "value": 33
+        }
+      },
+      {
+        "call": "print_stack",
+        "args": {}
+      }
+    ],
+    "observe": [
+      "stdout",
+      "stderr",
+      "return"
+    ]
+  },
+  "proteum_tcase_index": 7,
+  "rationality": "Print a multi-node stack so the loop condition is evaluated repeatedly while traversing allocated nodes and then at the null terminator.",
+  "validation": {
+    "original_runner_exit_code": 0,
+    "original_runner_ok": true,
+    "tcase_add_ok": true,
+    "exemuta_exec_ok": true
+  },
+  "outcome": {
+    "target_life": "Alive",
+    "target_killed": false,
+    "collateral_kills": []
+  },
+  "tokens": {
+    "input": 1137,
+    "output": 2047,
+    "total": 3184,
+    "cached": 0,
+    "reasoning": 1955,
+    "source": "provider"
+  },
+  "cost_usd": {
+    "input": 0.00014205,
+    "output": 0.0010235,
+    "total": 0.00116555,
     "source": "provider"
   },
   "llm_name": "openai/gpt-6-luna",
-  "runner_ok": false
+  "runner_ok": true
 }
-2026-11-17T20:56:27.470774626+00:00 rollback begin mutant=418 scenario=u-ORRN-m418-a2
-2026-11-17T20:56:27.472825601+00:00 rollback exemuta begin mutant=418
-2026-11-17T20:56:27.497429509+00:00 rollback exemuta end mutant=418 exit=0
-2026-11-17T20:56:27.500870096+00:00 {"rollback": {"scenario_id": "u-ORRN-m418-a2", "testset_removed": [], "files_removed": [], "tcase_deleted": false, "proteum_tcase_index": null, "exemuta_exec_ok": true, "mutant_id": 418, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
-2026-11-17T20:56:27.502548993+00:00 {"equivalence": true, "mutant": 418, "model": "openai/gpt-6-luna"}
-2026-11-17T20:56:34.544380512+00:00 [u-ORRN] marked EQUIVALENT mutant 418
-2026-11-17T20:56:34.546395549+00:00 {"operator": "u-ORRN", "processed_targets": 15, "remaining_alive": 0, "llm_gen_models": ["z-ai/glm-5.3-flash", "openai/gpt-6-luna"], "status_json": "/home/auri/insync/Documents/LaTeX/unpublished/mtd-cunit/programs-v1/Stack/mutants/u-ORRN_execution_status.json"}
+2026-12-06T11:38:35.776439310+00:00 rollback begin mutant=430 scenario=u-ORRN-m430-a2
+2026-12-06T11:38:35.778874801+00:00 tcase-delete begin index=7
+2026-12-06T11:38:35.802919747+00:00 tcase-delete end index=7 exit=0
+2026-12-06T11:38:35.804545009+00:00 rollback exemuta begin mutant=430
+2026-12-06T11:38:35.828592355+00:00 rollback exemuta end mutant=430 exit=0
+2026-12-06T11:38:35.831504770+00:00 {"rollback": {"scenario_id": "u-ORRN-m430-a2", "testset_removed": ["testset.txt", "testset_u-ORRN.txt"], "files_removed": ["scenarios/u-ORRN-m430-a2.scenario.json", "scenarios/u-ORRN-m430-a2.steps", "golden/u-ORRN-m430-a2.trace"], "tcase_deleted": true, "proteum_tcase_index": 7, "exemuta_exec_ok": true, "mutant_id": 430, "life_after_rollback": "Alive", "is_dead_after_rollback": false}}
+2026-12-06T11:38:35.833143191+00:00 {"equivalence": true, "mutant": 430, "model": "openai/gpt-6-luna"}
+2026-12-06T11:38:41.414017746+00:00 [u-ORRN] marked EQUIVALENT mutant 430
+2026-12-06T11:38:41.416047510+00:00 {"operator": "u-ORRN", "processed_targets": 14, "remaining_alive": 0, "llm_gen_models": ["z-ai/glm-5.3-flash", "openai/gpt-6-luna"], "status_json": "/home/auri/insync-amrv/Documents/LaTeX/unpublished/mtd-cunit/programs-v1/Stack/mutants/u-ORRN_execution_status.json"}
